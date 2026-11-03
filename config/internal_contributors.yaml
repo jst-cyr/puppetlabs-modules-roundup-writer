@@ -46,6 +46,10 @@ internal:
   - chambersmp         # Puppet/Perforce (confirmed)
   - klab-systems       # Puppet/Perforce (confirmed)
   - tvpartytonight     # Puppet/Perforce (confirmed)
+  - bronachfalls       # Puppet/Perforce (confirmed public puppetlabs org member)
+  - coreymbe           # Puppet/Perforce (confirmed, peadm)
+  - copilot-swe-agent  # GitHub Copilot coding agent (bot, internal automation)
+  - github-actions     # GitHub Actions release-prep bot (internal automation)
 
 # Contributors confirmed NOT to be Puppet/Perforce employees. Listing them
 # explicitly (instead of just leaving them unclassified) lets the script tell
@@ -99,3 +103,7 @@ community:
   - rwaffen
   - viscountstyx
   - zivis
+  - stdietrich         # DESY (external)
+  - bovy89
+  - antaflos
+  - vchepkov
