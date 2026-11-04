@@ -2,13 +2,13 @@
 
 **Tags:** #puppet
 
-October 2026 brought 31 Puppetlabs module releases, a quieter month after September's sprawling Puppet Core 9 rollout. The biggest story this month is that rollout's continued push into the smaller resource-API building-block modules — with more of the catalog still to come in future months — alongside a batch of dependency-ceiling bumps and two unrelated security fixes worth a closer look. This roundup pulls the most important changes into one place.
+October 2026 brought 31 Puppetlabs module releases, a quieter month after September's sprawling Puppet Core 9 rollout. That rollout continued this month, with more of the catalog still to come in future months, alongside a batch of dependency-ceiling bumps and two unrelated security fixes worth a closer look. This roundup pulls the most important changes into one place.
 
 ## Highlighted Updates
 
 ### Puppet Core 9 Rollout Continues for the Core Resource-API Modules
 
-October continues the Puppet Core 9 compatibility push that dominated September's roundup, this time landing in the smaller resource-API building-block modules — the `_core` family (`augeas_core`, `cron_core`, `host_core`, `mount_core`, `selinux_core`, `sshkeys_core`, `yumrepo_core`, `zfs_core`, and `zone_core`) — plus `puppet_authorization`, `hocon`, `puppet_status_check`, and `facts`. Thirteen modules in all picked up Puppet Core 9 support this month, with more of the catalog expected to follow in upcoming releases.
+October continues the Puppet Core 9 compatibility push that dominated September's roundup, this time landing in the `_core` family of modules (`augeas_core`, `cron_core`, etc.) and also `puppet_authorization`, `hocon`, `puppet_status_check`, and `facts`. Thirteen modules in all picked up Puppet Core 9 support this past month, with more of the catalog expected to follow over the coming months.
 
 - Affected modules: augeas_core, cron_core, facts, hocon, host_core, mount_core, puppet_authorization, puppet_status_check, selinux_core, sshkeys_core, yumrepo_core, zfs_core, zone_core.
 
@@ -20,7 +20,7 @@ Several modules widened their upper dependency bounds to allow newer companion-m
 
 ### Puppet 7 Support Dropped in 12 Modules This Month
 
-As part of the Puppet Core 9 push, twelve modules dropped Puppet 7 support outright this month: `augeas_core`, `cron_core`, `hocon`, `host_core`, `mount_core`, `puppet_authorization`, `puppet_status_check`, `selinux_core`, `sshkeys_core`, `yumrepo_core`, `zfs_core`, and `zone_core`. Nine of those — the entire `_core` family — moved their Puppet floor straight from 6 to 8, while `hocon`, `puppet_authorization`, and `puppet_status_check` moved from 7 to 8. `puppet_authorization` 2.0.0 is also a major-version release, which required `node_encrypt` 4.1.0 to widen its dependency bound to allow it. If any of these modules are in your environment, confirm your Puppet version before upgrading.
+As part of the Puppet Core 9 push, twelve modules dropped Puppet 7 support outright this month. Nine of those (the entire `_core` family) moved their Puppet floor straight from 6 to 8, while `hocon`, `puppet_authorization`, and `puppet_status_check` moved from 7 to 8. `puppet_authorization` 2.0.0 is also a major-version release, which required `node_encrypt` 4.1.0 to widen its dependency bound to allow it. If any of these modules are in your environment, confirm your Puppet version before upgrading.
 
 - Affected modules: augeas_core, cron_core, hocon, host_core, mount_core, puppet_authorization, puppet_status_check, selinux_core, sshkeys_core, yumrepo_core, zfs_core, zone_core.
 
