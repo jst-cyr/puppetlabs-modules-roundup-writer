@@ -1,13 +1,18 @@
 # New Modules on Puppet Forge — Implementation Spec
 
 Status: **draft, not yet implemented.** Design for a second monthly article, **"New Modules
-on Puppet Forge"**, that celebrates modules published to the Forge **for the first time** by
-anyone other than `puppetlabs`. Nothing here has been built yet.
+on Puppet Forge"**, that promotes modules published to the Forge **for the first time** by
+anyone other than `puppetlabs`, and that readers can try with Puppet. Nothing here has been
+built yet.
 
-Revision 4 (proposal, awaiting sign-off) adds a **Puppet compatibility notice**: modules that
-declare no Puppet version requirement are still included, but flagged in the post with a
-warning and an invitation to try them and report back. See
-[Puppet compatibility notice](#puppet-compatibility-notice). Findings 11 and 12 back it.
+Revision 5 makes **compatibility a hard eligibility filter** and adds a **catch-up** path. A
+module is featured only if it declares the Puppet versions it supports or holds a
+Puppet-testing badge. Modules that don't yet qualify aren't dismissed: if they qualify within
+the lookback window and haven't been featured, a later post picks them up. At launch that
+includes this year's earlier modules, which get their chance in the list, marked "Published
+earlier". See
+[Eligibility](#eligibility) and
+[Catch-up](#catch-up-earlier-arrivals-that-now-qualify), and findings 11 to 13.
 
 Revision 3 makes spotlights operator-requested only (never chosen automatically) and sets
 calibration to six months. It also fixes the "Puppetlabs Modules Roundup" link as a literal
@@ -28,14 +33,25 @@ Rev 2 also adds verified findings on display names and owner-page URLs. The numb
 
 ## Goal
 
-Each month, publish a community-focused post that introduces every genuinely new module that
-landed on the Puppet Forge during the previous calendar month, excluding:
+Each month, publish a community-focused post that promotes the genuinely new modules that
+landed on the Puppet Forge during the previous calendar month and that readers can try with
+Puppet. A module is included when it:
 
-- modules published by `puppetlabs`, since the monthly Puppetlabs Modules Roundup already
-  covers those with its 🌟 *New Module* marker
-- modules that are new to their namespace but aren't new software: transfers (for example,
-  Vox Pupuli adopting an existing module), forks, and continuations of an abandoned module
-- test uploads and placeholder modules with too little substance to write about
+- made its **first-ever Forge release** in the month, and
+- shows it's ready for Puppet, meaning it **declares the Puppet versions it supports** in its
+  metadata or **holds the Validated badge** (see [Eligibility](#eligibility)).
+
+It's excluded when it is:
+
+- published by `puppetlabs`, since the monthly Puppetlabs Modules Roundup already covers
+  those with its 🌟 *New Module* marker
+- new to its namespace but not new software: transfers (for example, Vox Pupuli adopting an
+  existing module), forks, and continuations of an abandoned module
+- a test upload or placeholder with too little substance to write about
+
+A module that debuts without showing Puppet compatibility isn't lost. If it later qualifies,
+for example by earning the Validated badge, a later post features it once, in the main list
+with a "Published earlier" note.
 
 The post introduces each module (what it does, who made it, where to find it). A module gets a
 fuller **spotlight** write-up only when the operator asks for one.
@@ -57,7 +73,8 @@ fuller **spotlight** write-up only when the operator asks for one.
 | Employee accounts | Puppet and Perforce employees publishing under personal accounts are **treated exactly like any other community member**: no marker and no special handling. |
 | Post location | **Flat `posts/` folder**, next to the roundup posts and told apart by file name: `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md` |
 | Releases report | **No change.** `report_module_releases.py` works as-is. This feature only adds a new article. |
-| Puppet compatibility (rev 4, proposed) | Modules that **declare no `puppet` requirement** in their metadata and hold no Puppet-testing badge are **still included**, but carry a visible notice that Puppet Core and Puppet Enterprise compatibility isn't confirmed, plus a call to try them and report back. Detected in code, never a filter. See [Puppet compatibility notice](#puppet-compatibility-notice). |
+| Eligibility (rev 5) | **Hard filter.** A module is eligible only if its metadata declares a `puppet` requirement, or it holds the Validated or Supported badge. Read from the Forge API only. The harness's own results ledger isn't used (see [finding 13](#verified-findings)). |
+| Catch-up (rev 5) | Modules first published within a **lookback window** (12 months, never before the **series start** of 2026-01-01) that qualify now and have **never been featured** appear once, in the same list as the month's new modules and in first-release order, with a conditional "Published earlier" note on the entry and **no cap**. "Featured" is derived from our own published posts. The launch settings let this year's earlier modules in (see [Backlog at launch](#backlog-at-launch)). |
 
 ## Verified findings
 
@@ -117,22 +134,27 @@ find them.
 
 **7. Monthly output after filtering:**
 
-| Month | Candidates | Transfer/fork | Low quality | **Included** |
-|---|---|---|---|---|
-| 2026-01 | 9 | 4 | 2 | **3** |
-| 2026-02 | 6 | 1 | 0 | **5** |
-| 2026-03 | 12 | 3 | 0 | **9** |
-| 2026-04 | 6 | 0 | 0 | **6** |
-| 2026-05 | 9 | 1 | 0 | **8** |
-| 2026-06 | 4 | 0 | 1 | **3** |
-| 2026-07 | 6 | 1 | 0 | **5** |
-| 2026-08 | 3 | 0 | 0 | **3** |
-| 2026-09 | 11 | 2 | 0 | **9** |
-| 2026-10 | 16 | 4 | 0 | **12** |
-| 2026-11 (to 26th) | 23 | 3 | 1 | **19** |
+| Month | Candidates | Transfer/fork | Low quality | No Puppet compatibility (E3) | **Included** |
+|---|---|---|---|---|---|
+| 2026-01 | 9 | 4 | 2 | 1 | **2** |
+| 2026-02 | 6 | 1 | 0 | 2 | **3** |
+| 2026-03 | 12 | 3 | 0 | 0 | **9** |
+| 2026-04 | 6 | 0 | 0 | 2 | **4** |
+| 2026-05 | 9 | 1 | 0 | 0 | **8** |
+| 2026-06 | 4 | 0 | 1 | 1 | **2** |
+| 2026-07 | 6 | 1 | 0 | 5 | **0** |
+| 2026-08 | 3 | 0 | 0 | 1 | **2** |
+| 2026-09 | 11 | 2 | 0 | 4 | **5** |
+| 2026-10 | 16 | 4 | 0 | 6 | **6** |
+| 2026-11 (to 26th) | 23 | 3 | 1 | 1 | **18** |
+| **Total** | **105** | **19** | **4** | **23** | **59** |
 
-Expect 3–20 modules per post. No month has dropped to zero yet, but the pipeline must handle
-it (see [Empty months](#empty-months)).
+E3 counts only modules that passed the transfer/fork and quality rules, so the columns sum.
+Without E3 the totals were 82 included.
+
+Expect 0–18 modules per post. **July would have no debut modules**, and four other months
+would have 2 or 3, so the pipeline must handle thin and empty months (see
+[Empty months](#empty-months)). Catch-up is the main way those months fill up.
 
 **8. Fields that look useful but aren't populated.** `validation_score` and `malware_scan`
 were `null` for all 105 candidates. Every candidate had a `metadata.source` URL. None were
@@ -167,29 +189,43 @@ namespace page, which lists all of that user's modules. Its Next.js route is
 declare Puppet.** Each entry is `{name, version_requirement}`. Checking the 105 candidates for
 an entry named `puppet`:
 
-| | Candidates | Of the 82 included |
+| | Candidates | Of the 82 that pass the other rules |
 |---|---|---|
 | Declares a `puppet` requirement | 71 | 59 |
 | Doesn't | 34 | 23 |
 
-So **23 of the 82 included modules (28%)** would carry the notice. By month it ranges from 0
-(March, May) to 5 of 5 in July (three of those are `halyard` modules with an empty
-requirements list), and October is 6 of 12. The modules that don't declare Puppet include ones
-that list other requirements only (for example just `openbolt`, as in `miharp/ovadm`), ones
-with an empty list, and test uploads that the quality rules already drop.
+By month, E3 removes between 0 (March, May) and all 5 of 5 in July. Three of July's are
+`halyard` modules with an empty requirements list. The modules that don't declare Puppet
+include ones with an empty list, ones that list other requirements only, and test uploads
+that the quality rules already drop.
 
 **12. The Validated badge is `endorsement == "validated"`, and it's independent of the
 `puppet` requirement.** The module payload carries `endorsement` (`supported`, `validated`,
 `approved`, `partner` or null) and a separate boolean `supported`. In a 700-module sample, 46
 modules are `validated`, and **none of those 46 declares a `puppet` requirement**. So the
-badge can't be inferred from the requirements, and a missing `puppet` requirement doesn't mean
-a module is unvetted. The two signals have to be read separately. All 105 new candidates have
-`endorsement: null`, as expected for modules too new to be in a test harness. The check must
-still read the field at run time, since a badge could be awarded between a module's debut and
-the discovery run.
+badge can't be inferred from the requirements, and a module without a `puppet` requirement
+isn't necessarily unvetted. The two signals are read separately, and either one qualifies a
+module. All 105 new candidates have `endorsement: null`, as expected for modules too new to
+have been through testing.
 
-**Feedback links exist.** 31 of the 34 flagged candidates publish an `issues_url`
-(`metadata.issues_url` or the module-level `issues_url`). The other 3 have a `source` URL.
+**13. How compatibility reaches the Forge, from the harness owner (not measured here).**
+- The compatibility harness (`puppetlabs/puppet-module-compat-harness`) **tests any module on
+  request**, and a module with no `puppet` requirement can still be tested and earn
+  Validated. The harness exists so authors who can't test against Puppet Core or Puppet
+  Enterprise themselves can find out whether there's a problem.
+- Requests go through an issue form, "Request a module", labelled `module-request`.
+- **The badge isn't automatic.** Maintainers create tasks monthly to award Validated to
+  modules that have earned it, so there's a real **lag** between a request and the badge
+  appearing in the Forge API.
+- Authors almost never add a `puppet` requirement after their module's debut. So metadata
+  alone won't recover modules the filter holds back, but the badge will.
+- The harness publishes a results ledger (`status/ledger.json`), keyed by Forge slug. None of
+  the 105 new candidates was in it, and it isn't used: the Forge API's `endorsement` is the
+  only source this design reads. If compatibility detail is added to the API later, the
+  design can adopt it.
+
+Together these mean the filter would drop 23 of 82 modules, and the realistic route back for
+those authors is the badge, which only arrives weeks after the debut. That's why catch-up isn't optional.
 
 ## Definitions
 
@@ -205,6 +241,17 @@ the discovery run.
   the version the post shows. A module that debuted at 0.1.0 and reached 0.4.0 within the
   month is listed as 0.4.0, with "4 releases this month" noted. Releases after the window are
   ignored, matching the roundup's "latest within the month" convention.
+- **Eligible**: passes the [E3 rule](#eligibility) against the module's **current** release
+  and endorsement, read at discovery time.
+- **Series start**: `series_start` in config, the earliest debut date the series will ever
+  consider (default `2026-01-01`, so this year's modules get a chance). No module that
+  debuted before it is ever a catch-up candidate.
+- **Catch-up pool**: modules whose first release date falls in
+  `[max(series_start, window start − lookback), window start)`.
+- **Featured**: a module whose Forge link already appears in an earlier published new-modules
+  post (see [Catch-up](#catch-up-earlier-arrivals-that-now-qualify)).
+- **Catch-up module**: a pool member that is eligible, passes every other rule, and hasn't
+  been featured.
 
 ## Filter rules
 
@@ -232,6 +279,48 @@ Out-of-scope modules are counted in the report but not listed. The roundup cover
 |---|---|---|
 | `E1_all_releases_deleted` | Every release has a non-null `deleted_at` | 0 |
 | `E2_deprecated` | The module has a non-null `deprecated_at` | 0 |
+| `E3_no_puppet_compat` | `metadata.requirements` has **no entry named `puppet`** (case-insensitive), **and** `endorsement` is not in `waive_endorsements` | 34 of 105 candidates; 23 of the 82 that pass the other rules |
+
+**E3 reads the current release's metadata**, since that's what a reader installs today, and
+the module's current `endorsement`. A module that declares nothing, or lists other
+requirements only, fails E3 in the same way: no Puppet version is declared.
+
+**`puppet` is a metadata key, not a product name.** It's how Forge metadata expresses a
+Puppet version range. There's no separate entry for Puppet Core or Puppet Enterprise, so E3
+looks for that one key. The post then labels the range with a product name (see
+`requirement_labels` below), and because Puppet Enterprise includes Puppet Core, the range
+also tells readers which Puppet Enterprise versions match. In config:
+
+```yaml
+eligibility:
+  puppet_requirement_names: [puppet]
+  # product name shown in the post's facts line for a declared requirement (the post never
+  # uses the bare word "Puppet" for the product). Puppet Enterprise includes Puppet Core, so
+  # a Puppet Core version range also tells readers which Puppet Enterprise versions match.
+  requirement_labels: {puppet: "Puppet Core"}
+  waive_endorsements: [validated, supported]
+catch_up:
+  lookback_months: 12      # long enough to cover slow badge turnaround; not meant to shrink
+  series_start: 2026-01-01
+```
+
+**Why only `validated` and `supported` waive E3:** both describe testing against Puppet.
+`approved` is a documentation and maintenance review, and `partner` describes who published a
+module, so neither says it works on Puppet. All badges are rare on first releases (none of the
+105 candidates had any), so the waiver matters mostly for catch-up.
+
+**What E3 deliberately doesn't do:**
+
+- **No inference from the README.** A README saying "tested on Puppet 8" doesn't make a module
+  eligible. Metadata and the badge are the machine-readable declarations, and Forge readers
+  see the same thing.
+- **No reading of version ranges.** A `puppet` requirement counts as declared whatever its
+  range.
+- **No judgment about whether a module works.** E3 decides whether a module has shown its
+  readiness, not whether it's good.
+
+E3 uses only fields already in the paged module listing, so it runs **before** any per-module
+fetch. A module that fails E3 and isn't a catch-up candidate costs nothing further.
 
 ### Quality
 
@@ -300,153 +389,125 @@ datajt-proxmox_virtual_environment: {expected: include, reason: "genuinely new",
 reports any disagreement. This is the regression harness for rule changes. A rule edit that
 fixes this month's escapee mustn't break a previously labelled month.
 
-## Puppet compatibility notice
+## Catch-up: earlier arrivals that now qualify
 
-**Status: proposed in rev 4.** Some included modules don't declare Puppet compatibility in
-their metadata. They also haven't been through the test harness that earns the Validated
-badge, so nobody can yet assure readers they work on Puppet Core or Puppet Enterprise. The post
-still promotes them, but says so plainly and invites readers to try them and report back.
+A module can debut without being eligible and become eligible later, usually by earning the
+Validated badge. Without catch-up it would never be featured, because it's only "new" in its
+debut month. Catch-up lets the scan find modules that are **recently published, now eligible,
+and never advertised**.
 
-**Messaging focus.** The compatibility wording is about Puppet Core, Puppet Enterprise and the
-Validated badge, and about inviting readers to help test. It states only what a module has
-declared in its metadata and which badge it holds. See
-[Messaging focus](#messaging-focus-perforce-products) for how that's kept in place.
+### Selection
 
-This is a **classification, not a filter rule.** It never excludes a module. It lives in
-`scripts/lib/new_module_compat.py` as a pure function over the module's metadata and
-endorsement, with unit tests alongside the filter rules.
+For a target window, the discover script builds the **catch-up pool**: modules whose first
+release date is within `lookback_months` before the window start, and never earlier than
+`series_start`. A pool member becomes a **catch-up module** when all of these hold:
 
-### Detection
+1. it passes E3 now, including via a badge it didn't have at debut
+2. it passes every other filter rule now. Rules are re-run against current data, so a module
+   that was too thin at debut and has since improved can qualify as well
+3. its slug isn't in the **featured set**
+4. it isn't on the `force_exclude` list
 
-Inputs: `current_release.metadata.requirements` and the module's `endorsement`. The metadata
-is the **current release's**, since that's what a reader installs today. If the current release
-came after the window, the discover summary notes that.
+The pool excludes the target window itself. Modules that debuted in the window go through the
+normal list.
 
-A module gets **`compat_notice: true`** when both of these hold:
+### Featured set: derived from published posts
 
-1. its `requirements` has **no entry named `puppet`** (case-insensitive), and
-2. its `endorsement` is not in `waive_notice_endorsements` (default `[validated, supported]`).
+`scripts/lib/posts_featured.py` provides `build_featured_set(posts_dir, exclude_post=None)`,
+the same pattern as `posts_attribution_cache`. It:
 
-A module that declares nothing, or lists other requirements only, is treated the same way: no
-Puppet version is declared.
+- reads every `posts/*New Modules on Puppet Forge.md`
+- extracts each `forge.puppet.com/modules/{owner}/{name}` link, from module blocks, catch-up
+  entries and spotlights alike
+- returns `{owner}-{name}` slugs
 
-**Why only `validated` and `supported` waive the notice:** both describe testing against
-Puppet. `approved` is a documentation and maintenance review, and `partner` describes who
-published it, so neither says the module works on Puppet. All of these badges are rare on
-first releases (none of the 105 candidates had any), so this mostly future-proofs the rule.
-In config:
+There's no separate state file to forget to commit. **Rules:**
 
-```yaml
-compatibility:
-  waive_notice_endorsements: [validated, supported]
-  # a requirement name that counts as declaring Puppet support
-  puppet_requirement_names: [puppet]
-```
+- When generating or regenerating the post for window M, **that post is excluded**
+  (`exclude_post`), so re-running a month gives the same result.
+- The set only needs to cover posts that are already published, because `posts/` is tracked
+  output.
+- **If an editor deletes a module from a published post**, it drops out of the featured set and
+  can reappear as a catch-up. To keep a module out for good, add it to `force_exclude` with a
+  reason.
+- Only module links count. Mentions in prose don't.
 
-**What the check deliberately doesn't do:**
+### Backlog at launch
 
-- **No inference from the README.** A README that says "tested on Puppet 8" doesn't change the
-  result. Metadata is the machine-readable declaration, and readers of the Forge page see the
-  same thing. Whether a README mentions Puppet versions is recorded as evidence in the filter
-  report so you can see likely false positives, the same near-miss approach the filter rules
-  use.
-- **No judgment about whether it works.** These modules may well run fine on Puppet. The
-  notice says compatibility *isn't confirmed*, never that the module is incompatible.
-- **No reading of version ranges.** A `puppet` requirement counts as declared whatever its
-  range. Checking that a range is sensible is a different problem.
+This is the first time the scan has run, and plenty of modules published earlier this year
+haven't been featured. With no earlier posts, **every** module that has debuted since
+`series_start` counts as "never featured", so those modules get their chance. Measured on
+2026-11-26, the number of modules that debuted each month and pass every rule today is:
 
-### Discovery JSON additions
+| Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | **Jan–Oct** |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2 | 3 | 9 | 4 | 8 | 2 | 0 | 2 | 5 | 6 | **41** |
 
-These replace the single `puppet_requirement` field:
+The launch settings are:
 
-```json
-"requirements": [{"name": "openbolt", "version_requirement": ">= 5.0.0 < 6.0.0"}],
-"puppet_declared": false,
-"puppet_requirement": null,              // the puppet range, e.g. ">= 7.0.0 < 9.0.0", when declared
-"endorsement": null,
-"compat_notice": true,
-"compat_notice_text": "No Puppet version is listed in its metadata. It hasn't earned the Validated badge yet.",
-"compat_evidence": {"readme_mentions_puppet_versions": false},
-"feedback_url": "https://github.com/datajt/puppet-glpi/issues"
-```
+- `series_start: 2026-01-01`, so all of this year's modules are in play.
+- `lookback_months: 12`, permanently. It lets the November post's pool reach back to January
+  (a 6-month lookback would only reach May and leave January–April, 18 modules, unreachable).
+  It also gives a module a full year to earn its badge, which comfortably covers a slow
+  turnaround, because badges are awarded in monthly batches after a request.
 
-`feedback_url` is `issues_url` when present, then `source_url`, then null (the template then
-omits the link).
+**There is no cap on catch-up modules.** Every qualifying catch-up is featured in the first
+post that sees it. After launch the queue should stay small, because badges are processed by
+hand in a monthly batch, so few modules newly qualify in any month.
 
-`compat_notice_text` is built by code from fixed sentences held in config, so the wording
-can't drift into a claim the data doesn't support. It's two sentences joined:
+**The launch post is the one large exception, and it doesn't depend on badges.** The 41
+backlog modules already qualify because their metadata declares a Puppet requirement. So the
+November post would feature **59 modules**: 18 new ones plus 41 catch-ups. If that's too long
+for one post, raising `series_start` (for example to 2026-05-01) is a config-only way to
+leave out the oldest modules, with no code change. The decision for launch is to keep the
+full year, as the first puppetlabs roundup did when it covered several months at once.
 
-| Part | Condition | Sentence |
-|---|---|---|
-| Declaration | always | "No Puppet version is listed in its metadata." |
-| Badge | `endorsement` is null | "It hasn't earned the Validated badge yet." |
-| Badge | `approved` or `partner` | "It holds the {Approved or Partner} badge, which isn't a Puppet compatibility test." |
+### What a catch-up entry shows
 
-### Output in the post
+A catch-up module is a normal entry in the main list, with one extra conditional line under its
+first-release line: **"Published earlier:"** followed by a fixed note built by code, never free
+text. The note says when the module debuted and why it's ready, using product names:
 
-The template gets three additions (see `templates/new-modules-roundup.md`):
+| Qualified by | Note |
+|---|---|
+| `validated` | "This module was first released in {Month Year} and has since been validated against Puppet Core, so it also works with the matching version of Puppet Enterprise." |
+| `supported` | "This module was first released in {Month Year} and has since earned the Supported badge." |
+| `puppet_requirement` | "This module was first released in {Month Year}. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata." |
 
-1. **A short conditional callout** in the intro, emitted only when at least one module has
-   `compat_notice: true`. It sits after the optional intro hook and before the "This month"
-   lead-in sentence, so the intro stays one continuous block and readers reach the module list
-   quickly. It's a blockquote with a bold "Puppet compatibility" lead, with no heading of its
-   own: a heading there would leave the lead-in sentence stranded under it. It stays to about
-   three sentences: the count, why those modules are marked, a one-line invitation to try them
-   and report back, and a link to the full explanation (see item 3).
-2. **A per-module notice line** under the facts line of each flagged module, with the
-   generated `compat_notice_text` and a link to `feedback_url`.
-3. **A conditional "What the Compatibility Warning Means" section** after "How Modules Make
-   This List", holding the full explanation: what the marker means, that it isn't a verdict on
-   whether the module works, the invitation to test and report back, and a tip that authors
-   can remove the warning by listing tested Puppet versions in `metadata.json`. The callout
-   links to it by anchor (`#what-the-compatibility-warning-means`), so the heading text is
-   fixed. It's emitted exactly when the callout is, so the link never dangles.
+The last one is the usual case for the launch backlog, whose modules declared support at debut.
+Its wording doesn't claim anything recently changed. The three strings live in config so the
+text can't drift.
 
-A **spotlighted** module with `compat_notice: true` repeats the notice line in its Spotlight
-block, so a longer write-up never promotes it without the warning. Modules without
-`compat_notice` render exactly as before, and the callout and explanation section are removed
-when no module is flagged. When a module declares a Puppet requirement, the facts line shows it
-(`Puppet >= 7.0.0 < 9.0.0`). When it doesn't, the facts line omits the requirement, as it
-does for any fact with no data. Only the Puppet requirement is ever shown there.
+Other differences from a new module's entry:
 
-### Messaging focus: Perforce products
+- The module's **current latest** non-deleted version is shown, not a window version, since a
+  catch-up module has no release in the window.
+- Its **first-release line** still shows the real debut date.
+- It's otherwise identical: description, facts line and author credit.
 
-The compatibility messaging is about Puppet Core, Puppet Enterprise and the Validated badge,
-and about inviting readers to help test. It reports only what a module declared in its
-metadata and which badge it holds. Three things keep it that way:
+**One list, one sort.** New modules and catch-ups share the same list, ordered by
+first-release timestamp, so earlier arrivals naturally appear before the month's new modules.
+The intro still states the count of new modules and, separately, how many earlier arrivals the
+list includes. Spotlights may name a catch-up module.
 
-1. **Generated text is built from fixed strings.** The callout, the per-module notice, the
-   explanation section and the facts line use fixed sentences plus a short allowlist of
-   fields: the module's Puppet requirement, its badge name and its feedback link. No other
-   requirement entry or free text from the metadata reaches them. A unit test renders every
-   generated string for each case and asserts that it contains only the fixed sentences and
-   those allowlisted fields.
-2. **Content guidance is positive.** The skill's `references/content-yaml.md` tells the writer
-   to describe what each module does for Puppet users, in factual terms, focused on the
-   module's own function. `intro_hook` and any spotlight write-up follow the same rule.
-3. **The polish pass reads for it.** The post-polish checklist includes a read-through of the
-   module descriptions for tone and focus.
+### Cost
 
-Module names, links and verbatim README usage snippets are facts about the module and are
-used as they are.
+The listing is paged newest-first, as in [finding 1](#verified-findings), reaching back to
+the start of the pool: about 7 pages for a 12-month lookback, as measured over the 11 months
+of 2026. E3 runs first on the listing payload alone. Only pool members that pass E3
+and aren't featured need the per-module fetches. The first run needs up to 41 of them, with
+the usual short delay between requests, and later runs far fewer.
 
 ### Reporting and calibration
 
-- The **filter report** gets a "Compatibility notices (n)" section listing each flagged
-  module, its declared requirements, its endorsement and the README evidence. This is part
-  of the six-month calibration review.
-- The discover summary prints how many modules were flagged.
-- Corrections follow the same rule as filters: if a flagged module shouldn't be flagged,
-  change the rule or config, add a label, and avoid per-module overrides. Labelled entries in
-  `new_modules_labels.yaml` gain an optional `expected_compat_notice: true|false`, and
-  `--check-labels` verifies it.
-
-### Open points for you
-
-- **Tone and wording** of the note and notice line are a first draft for you to edit.
-- **Whether `approved` and `partner` should waive the notice** (proposed: no).
-- **Whether modules that do declare a `puppet` requirement** need any mention (proposed: no,
-  they render as normal).
+- The **filter report** gets a "Catch-up pool" section listing every pool member and its status:
+  featured already, qualifies now (included), still ineligible (with the rule), or held back
+  by `force_exclude`.
+- Because of the backlog, the first posts will have catch-ups that qualified through a declared
+  Puppet requirement, not a badge. Catch-ups that arrive through a newly earned badge are the
+  signal that the harness-to-badge loop is working.
+- Corrections follow the same rule as filters: change the rule or config and add a label,
+  rather than adding per-module overrides.
 
 ## Pipeline
 
@@ -457,7 +518,7 @@ roundup."
 
 | Step | Who | Command / output |
 |---|---|---|
-| 1. Discover + filter | script | `new_modules_discover.py --month November --year 2026` → `data/november_2026_new_modules.json`, `data/november_2026_new_modules_filter_report.md`, `data/new_modules_readmes/{slug}.md` |
+| 1. Discover + filter + catch-up | script | `new_modules_discover.py --month November --year 2026` → `data/november_2026_new_modules.json`, `data/november_2026_new_modules_filter_report.md`, `data/new_modules_readmes/{slug}.md` |
 | 2. Filter review gate | human | **Calibration phase only.** The skill stops and presents the filter report. See [Calibration](#calibration-and-rollout). |
 | 3. Content YAML | Claude | `data/november_2026_new_modules_content.yaml` (descriptions, highlights, and any operator-requested spotlights) |
 | 4. Generate | script | `new_modules_generate.py --discovery … --content …` → `posts/2026-11 November 2026 New Modules on Puppet Forge.md` |
@@ -470,47 +531,61 @@ roundup."
 Usage:
     python scripts/new_modules_discover.py --month November --year 2026
     python scripts/new_modules_discover.py --start-date 2026-01-01 --end-date 2026-11-30 --report-only
+    python scripts/new_modules_discover.py --month December --year 2026 --series-start 2026-01-01   # backtest override
     python scripts/new_modules_discover.py --check-labels
 ```
 
-1. Resolve the window and print `Resolved range: <start> to <end>` to stderr. As with the
-   releases report, the script computes dates; the skill doesn't.
-2. Page `v3/modules?sort_by=latest_release` with no scope filters, stopping per
-   [finding 1](#verified-findings).
-3. Compute each module's first release date. Keep candidates, and count `S1` exclusions.
-4. For each candidate, fetch `v3/modules/{slug}` (full README and changelog) and
+1. Resolve the window and print `Resolved range: <start> to <end>` to stderr. Also print the
+   catch-up pool range and the series start. As with the releases report, the script computes
+   dates; the skill doesn't.
+2. Page `v3/modules?sort_by=latest_release` with no scope filters, stopping once a page's
+   oldest `current_release` predates the pool start (or the window start when the pool is
+   empty), per [finding 1](#verified-findings).
+3. Compute each module's first release date. Split modules into **candidates** (debut in the
+   window) and the **catch-up pool**. Count `S1` exclusions.
+4. Run E3 on every candidate and pool member from the listing payload alone. Drop pool members
+   that are already **featured** (from `posts_featured`) before any fetching.
+5. For each remaining module, fetch `v3/modules/{slug}` (full README and changelog) and
    `v3/modules?query={name}` (same-name modules). For each **distinct owner**, fetch
    `v3/users/{username}` once for the display name and account age (see
    [finding 9](#verified-findings)).
-5. Run the rule engine and apply overrides.
-6. Write the outputs below, then print a summary: the resolved range, candidates, included,
-   excluded by rule, near-misses, overrides applied and label disagreements.
+6. Run the rest of the rule engine and apply overrides. A pool member that now passes every
+   rule becomes a catch-up module.
+7. Write the outputs below, then print a summary: the resolved range, candidates, included,
+   catch-up modules, excluded by rule (including E3), near-misses, overrides applied and
+   label disagreements.
 
 `--report-only` writes only the filter report and skips the per-module JSON detail needed for
 writing. Use it for multi-month backtests during calibration.
 
-**Discovery JSON** (`data/{month}_{year}_new_modules.json`): one object per candidate,
-included and excluded alike. Document it in `data/SCHEMA.md`.
+**Discovery JSON** (`data/{month}_{year}_new_modules.json`): one object per candidate and per
+pool member, included and excluded alike. Document it in `data/SCHEMA.md`.
 
 ```json
 {
   "window": {"start": "2026-11-01", "end": "2026-11-30"},
+  "series_start": "2026-01-01",
+  "catch_up_window": {"start": "2026-01-01", "end": "2026-10-31"},
   "generated_at": "…",
   "filters_config_sha": "…",
+  "featured_count": 0,
   "out_of_scope_count": 0,
   "modules": [{
     "slug": "datajt-proxmox_virtual_environment",
     "owner": "datajt",
     "author_name": "Data JT",          // display_name, or username if blank
     "name": "proxmox_virtual_environment",
-    "decision": "include",
+    "decision": "include",             // include | exclude
+    "kind": "debut",                   // debut | catch_up
     "rule_hits": [],
     "signals": [],
     "override": null,
     "first_release_at": "2026-11-06T14:02:11Z",   // UTC; the sort key
     "first_release_date": "2026-11-06",
+    "debut_month": "2026-11",
     "debut_version": "0.1.0",
     "window_version": "0.1.2", "window_version_date": "2026-11-20",
+    "latest_version": "0.1.2",
     "releases_in_window": 3,
     "forge_url": "https://forge.puppet.com/modules/datajt/proxmox_virtual_environment",
     "owner_url": "https://forge.puppet.com/modules/datajt",
@@ -518,10 +593,10 @@ included and excluded alike. Document it in `data/SCHEMA.md`.
     "summary": "Manages Proxmox Virtual Environment resources declaratively via the PVE REST API.",
     "license": "Apache-2.0",
     "operatingsystems": ["Debian", "Ubuntu"],
-    "puppet_declared": true,
     "puppet_requirement": ">= 7.0.0 < 9.0.0",
-    "compat_notice": false,
-    // plus the other compatibility fields; see "Puppet compatibility notice"
+    "endorsement": null,
+    "eligible_via": "puppet_requirement",   // puppet_requirement | validated | supported
+    "catch_up_note": null,                  // fixed string; set only when kind is catch_up
     "dependencies": ["puppetlabs/stdlib"],
     "task_count": 0, "plan_count": 0,
     "pdk": true,
@@ -531,6 +606,10 @@ included and excluded alike. Document it in `data/SCHEMA.md`.
 }
 ```
 
+For `kind: catch_up`, `window_version` fields are null, `latest_version` is shown, and
+`catch_up_note` holds one of the fixed strings described under
+[What a catch-up entry shows](#what-a-catch-up-entry-shows).
+
 READMEs are saved as separate files rather than inlined in the JSON. Some run to hundreds of
 KB, and the content step needs to read them selectively.
 
@@ -539,13 +618,15 @@ because a person reads it.
 
 ```markdown
 # New modules filter report — November 2026
-Resolved range: 2026-11-01 to 2026-11-30 · Candidates: 23 · Included: 19 · Excluded: 4 · Out of scope (puppetlabs): 0
+Resolved range: 2026-11-01 to 2026-11-30 · Candidates: 23 · Included: 18 · Excluded: 5 · Out of scope (puppetlabs): 0
+Catch-up pool: 2026-01-01 to 2026-10-31 (series start 2026-01-01) · Catch-up modules: 41
 
-## Excluded (4)
+## Excluded (5)
 | Module | Debut | Rule | Evidence |
 |---|---|---|---|
 | arakmar/clamav | 3.0.0 | T4_mature_debut | debut major 3; 7 older same-name modules (simp/clamav 2016, …) |
 | arakmar/etckeeper | 3.0.0 | T2_continues_version_line | changelog shares 7 versions with bodgit/etckeeper |
+| bwitt/unspamify | 0.1.0 | E3_no_puppet_compat | requirements list has no puppet entry; endorsement none |
 | freepenguins/omsa | 4.0.0 | T2_continues_version_line | changelog shares 1 version (3.0.1) with vpgrp/omsa |
 | icann/debian | 0.1.1 | Q2_readme_too_short | README 284 chars < 500 |
 
@@ -556,10 +637,11 @@ Resolved range: 2026-11-01 to 2026-11-30 · Candidates: 23 · Included: 19 · Ex
 ## Included, no signals (n)
 (names only)
 
-## Compatibility notices (n)
-| Module | Requirements declared | Endorsement | README mentions Puppet versions |
-|---|---|---|---|
-| datajt/glpi | none | none | no |
+## Catch-up pool (n)
+| Module | Debut | Status |
+|---|---|---|
+| example/mod | 2026-09 | still ineligible: E3_no_puppet_compat, endorsement none |
+| example/other | 2026-10 | already featured in 2026-10 post |
 
 ## Overrides applied (n)
 ## Label disagreements (n)
@@ -570,7 +652,8 @@ Each excluded row links the module's Forge page so you can check it in one click
 ### Content YAML (`data/{month}_{year}_new_modules_content.yaml`)
 
 Claude writes this file from the discovery JSON and the saved READMEs. The spec for it
-belongs in the skill's `references/content-yaml.md`.
+belongs in the skill's `references/content-yaml.md`. Catch-up modules get the same `modules`
+entries as debut modules, so the file has exactly one entry per included slug of either kind.
 
 ```yaml
 month: November
@@ -619,33 +702,37 @@ Generation:
 
 1. Load the template from `templates/new-modules-roundup.md`.
 2. Validate the content YAML against the discovery JSON before writing anything:
-   - every `include` slug has exactly one `modules` entry
+   - every `include` slug, debut or catch-up, has exactly one `modules` entry
    - no `exclude` slug or unknown slug appears
    - each spotlight slug appears in `modules` (and so is an included module)
    - each description is 1–4 sentences (warn outside 2–3)
    - there are at most 3 highlights per module
-3. Fill the template. If `spotlights` is empty, remove the Spotlight section entirely. Module
-   blocks and spotlights are sorted by `first_release_at`
-   ascending, with ties broken by slug. Order is never decided by name, owner or category.
-   The author link is `[{author_name}](https://forge.puppet.com/modules/{owner})`. Facts
-   lines are built from discovery JSON fields only, and a fact with no data is omitted rather
-   than left as a blank placeholder. For modules with `compat_notice: true`, add the notice
-   line. If at least one module is flagged, keep the compatibility callout (filling its counts)
-   and the "What the Compatibility Warning Means" section, otherwise remove both.
+3. Fill the template.
+   - Debut modules and catch-up modules go in **one list**. Catch-up entries get the
+     "Published earlier" line, and the intro gets its sentence about earlier arrivals, only
+     when there is at least one. If there are **no debut modules** but there are catch-ups, use
+     the intro wording that says no new module met the bar this month.
+   - Sort the list, and any spotlights, by `first_release_at` ascending with ties broken by
+     slug. Order is never decided by name, owner, category or whether a module is a catch-up.
+   - If `spotlights` is empty, remove the Spotlight section entirely.
+   - The author link is `[{author_name}](https://forge.puppet.com/modules/{owner})`. Facts
+     lines are built from discovery JSON fields only, and a fact with no data is omitted
+     rather than left as a blank placeholder. A declared requirement is shown under its
+     product label from `requirement_labels`. Catch-up entries show the fixed `catch_up_note`.
 4. Write to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`.
 
 `--validate` runs the post-polish checks against an edited post:
 
 - no `{{`/`}}` tokens remain
-- every included module still has a block
-- no excluded module appears
-- module blocks are still in first-release order (hand edits can reorder them)
+- every included module still has a block, and no excluded module appears
+- modules are still in first-release order (hand edits can reorder them)
 - every module block has a Forge link and an author link to `forge.puppet.com/modules/{owner}`
 - the AI Disclosure section is present
-- every module with `compat_notice: true` still has its notice line
-- the compatibility callout and the "What the Compatibility Warning Means" section are both
-  present exactly when at least one module is flagged, and the callout's anchor link matches
-  that heading's slug
+- every catch-up module has its "Published earlier" line, no other module does, and the
+  intro's earlier-arrivals sentence is present exactly when at least one catch-up module is
+  included
+- **no module already featured in an earlier post appears**, using `build_featured_set` with
+  this post excluded
 
 **Unlike Stages 3 and 4 of the roundup, validation failures exit non-zero.** The roundup's
 "warnings, exit 0" behaviour is a known trap (see CLAUDE.md), and a new script shouldn't
@@ -657,9 +744,14 @@ emits the template's disclosure section unchanged, with no Python copy.
 
 ### Empty months
 
-If no candidate is included, the discover step says so plainly. The skill reports it and
-asks whether to skip the month or fold it into the next post. It never generates an empty
-post.
+A month is **empty** only if there are no debut modules **and** no catch-up modules. The
+discover step says so plainly, and the skill reports it and asks whether to skip the month. It
+never generates an empty post. There's no "fold into the next post" step any more, because
+catch-up already carries qualifying modules forward on its own.
+
+A month with **catch-up modules but no debut modules** is not empty. It publishes with the
+intro wording described in the generator section, and the list contains only earlier arrivals.
+Expect this in months like July, where E3 removes every debut module.
 
 ## Calibration and rollout
 
@@ -674,16 +766,15 @@ Calibration is a mode switch in `config/new_modules_filters.yaml`
 3. Fix rules until `--check-labels` reports zero disagreements.
 
 These candidates from the measured sample deserve an early look. The rules currently
-**include** all of them.
+**include** all of them. Three modules from the earlier review list, `puppet/openproject`,
+`puppet/networkmanager` and `davidiss/linux_basics`, are now excluded by E3, so they're not on
+the list.
 
 | Module | Debut | Why it's worth a look |
 |---|---|---|
-| [puppet/openproject](https://forge.puppet.com/modules/puppet/openproject) | 1.1.0 | Possible missed Vox Pupuli migration: its changelog has a 1.0.0 that isn't on the Forge |
-| [puppet/networkmanager](https://forge.puppet.com/modules/puppet/networkmanager) | 0.1.0 | Possible missed migration: older `camptocamp/networkmanager` and `jednoprsak/networkmanager` exist |
 | [arakmar/nagios](https://forge.puppet.com/modules/arakmar/nagios) | 1.0.0 | Generic name shared with 14 older modules; no fork phrase or version overlap found |
 | [slauger/etckeeper](https://forge.puppet.com/modules/slauger/etckeeper) | 1.0.0 | Generic name shared with 3 older modules; no fork phrase or version overlap found |
-| [davidiss/linux_basics](https://forge.puppet.com/modules/davidiss/linux_basics) | 1.0.0 | Possibly a personal baseline rather than a reusable community module |
-| [davidiss/server_configuration_baseline](https://forge.puppet.com/modules/davidiss/server_configuration_baseline) | 1.0.0 | Same as above |
+| [davidiss/server_configuration_baseline](https://forge.puppet.com/modules/davidiss/server_configuration_baseline) | 1.0.0 | Possibly a personal baseline rather than a reusable community module |
 | [jaiganesh6999/seowebchecker](https://forge.puppet.com/modules/jaiganesh6999/seowebchecker) | 1.0.0 | Possibly off-topic: an SEO-auditing tool packaged as a module |
 
 **Phase 1: calibration (live months).** The skill stops after discovery and presents:
@@ -712,8 +803,9 @@ Corrections found during the article review still go back through rules and labe
 config/
   new_modules_filters.yaml          # NEW — excluded_owners, thresholds, patterns, rule toggles,
                                     #       calibration_mode, calibration_started,
-                                    #       force_include/force_exclude,
-                                    #       compatibility (waive_notice_endorsements, …)
+                                    #       eligibility (puppet_requirement_names,
+                                    #       waive_endorsements), catch_up (lookback_months,
+                                    #       series_start), force_include/force_exclude
   new_modules_labels.yaml           # NEW — human-labelled answer key
 scripts/
   lib/
@@ -721,13 +813,13 @@ scripts/
                                     #          get_module(session, slug),
                                     #          find_modules_by_name(session, name),
                                     #          get_user(session, slug)
-    new_module_filters.py           # NEW — rule engine (pure; no network)
-    new_module_compat.py            # NEW — Puppet compatibility classification (pure)
+    new_module_filters.py           # NEW — rule engine, including E3 (pure; no network)
+    posts_featured.py               # NEW — build_featured_set(posts_dir, exclude_post)
     date_utils.py                   # REUSE — month → (start, end) window
   new_modules_discover.py           # NEW
   new_modules_generate.py           # NEW
 templates/
-  new-modules-roundup.md            # NEW — first pass included with this spec
+  new-modules-roundup.md            # NEW — draft template included with this spec
 .claude/
   commands/new-modules.md           # NEW — /new-modules [Month] [Year]
   skills/new-modules-roundup/
@@ -736,6 +828,8 @@ templates/
     references/post-polish.md       # NEW — intro/closing rewrite, checklist
 tests/
   test_new_module_filters.py        # NEW — unit tests per rule, fixtures from the 2026 sample
+  test_posts_featured.py            # NEW — featured-set extraction and exclusion
+  test_catch_up.py                  # NEW — pool boundaries, series start, replay
 ```
 
 **Flat `posts/` is safe.** The only code that reads `posts/` is
@@ -762,21 +856,22 @@ when the fixtures are cached.
    line. Check whether `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
    already exists. Match the full name, since the roundup post for the same month sits next
    to it.
-1. Run discover and read the summary. If nothing is included, see
+1. Run discover and read the summary. If the month is empty, see
    [Empty months](#empty-months).
-2. **If `calibration_mode` is true, stop.** Present the filter report and wait for
-   confirmation or corrections. Apply corrections through rules and labels, and re-run
-   discover if the rules changed.
-3. Write the content YAML, reading each included module's saved README. Leave `spotlights`
-   empty unless the operator named modules to spotlight, and never pick spotlight modules
-   yourself.
+2. **If `calibration_mode` is true, stop.** Present the filter report, including E3
+   exclusions and the catch-up pool, and wait for confirmation or corrections. Apply
+   corrections through rules and labels, and re-run discover if the rules changed.
+3. Write the content YAML, reading each included module's saved README, debut and catch-up
+   alike. Leave `spotlights` empty unless the operator named modules to spotlight, and never
+   pick spotlight modules yourself.
 4. Generate the post. A non-zero exit means fix the YAML.
 5. Polish: rewrite the intro and closing, and check every description against its README.
    Then run `--validate`.
 6. Report:
-   - the post path and module count
+   - the post path, with debut and catch-up module counts
+   - which catch-up modules appeared and why (the badge or metadata that qualified them)
    - which modules were spotlighted, if the operator requested any
-   - the filter summary
+   - the filter summary, including how many modules E3 held back
    - in calibration, any rule or label changes made this run
 
    Leave the post uncommitted.
@@ -792,45 +887,66 @@ when the fixtures are cached.
 
 ## Verification plan
 
-1. **Backtest reproduces the baseline.** `--report-only` over 2026-01-01 → 2026-11-26 should
-   give about 105 candidates, 19 T-rule exclusions and 4 Q-rule exclusions. Small drift is
+1. **Backtest reproduces the baseline.** `--report-only` over 2026-01-01 → 2026-11-26, with
+   `series_start` overridden to 2026-01-01, should give about 105 candidates, 19 T-rule
+   exclusions, 4 Q-rule exclusions, 23 E3 exclusions and **59 included**. Small drift is
    expected as modules change, but any large delta must be explained.
 2. **Unit tests per rule** cover the positive and false-positive cases from
    [finding 5](#verified-findings):
    - "removed from" must not trigger T3
    - a passing mention of an unrelated project's fork must not trigger T3
    - a new `nginx` module with no other signals must be included
-3. **`--check-labels` is clean** once the Phase 0 labels exist.
-   - **Compatibility notice baseline:** the backtest should flag about 23 of 82 modules.
-     Spot-check that `puppet/openproject` is flagged and that a module declaring a `puppet`
-     requirement is not.
-   - **Generated-text test:** render every generated string for each case and assert it
-     contains only the fixed sentences and the allowlisted fields (see
-     [Messaging focus](#messaging-focus-perforce-products)).
-   - **Unit tests** (fixtures from real modules, such as Validated Vox Pupuli modules like
-     `puppet/systemd`):
-     - a `puppet` requirement, alone or alongside others, is not flagged
-     - requirements without a `puppet` entry are flagged
-     - empty requirements are flagged
-     - a module listing only `openbolt` is flagged
-     - `endorsement: validated` waives the notice
-     - `endorsement: approved` doesn't
-4. **Dry-run post for October 2026** (12 modules). Generate it, run `--validate`, and
-   confirm:
+3. **E3 unit tests**, with fixtures from real modules such as Validated Vox Pupuli modules like
+   `puppet/systemd`:
+   - a `puppet` requirement, alone or alongside others, passes
+   - requirements without a `puppet` entry fail
+   - empty requirements fail
+   - `endorsement: validated` and `supported` waive the rule
+   - `endorsement: approved` and `partner` don't
+4. **Catch-up tests**:
+   - a pool member that now qualifies is included, and one that doesn't is reported as still
+     ineligible
+   - a module already in the featured set is not repeated
+   - nothing before `series_start` is ever a catch-up candidate
+   - the lookback boundary is exact: a module debuting on the first day of the lookback is in
+     the pool, and one a day earlier is not
+   - generating month M ignores M's own post, so a re-run gives the same result
+   - `build_featured_set` finds module links in main entries, catch-up entries and
+     spotlights, and ignores prose mentions
+5. **Sequential replay.** Run January through November in order with `series_start` set to
+   2026-01-01 and posts written to a temporary folder. Assert that no module appears in two
+   posts, and that every module appears at most once overall.
+6. **`--check-labels` is clean** once the Phase 0 labels exist.
+7. **Launch simulation.** With the launch settings, generate the November 2026 post and
+   confirm it has a single list of 59 modules in first-release order: the 41 catch-ups, each
+   with its "Published earlier" line and all debuting before November, followed by the 18
+   November debuts with none. Then generate December and confirm none of the 41 repeats.
+8. **Dry-run post for October 2026** (6 debut modules after E3). Generate it, run
+   `--validate`, and confirm:
    - blocks are in first-release order
-   - `puppet/victorialogs` is credited to **Vox Pupuli** and links to
-     `https://forge.puppet.com/modules/puppet`
+   - `puppet/victorialogs` is **not** present (no declared Puppet requirement), and the
+     modules that are present are credited by display name and link to
+     `https://forge.puppet.com/modules/{owner}`
    - `kfrlabs` modules fall back to the username
    - no excluded module appears
-5. **No regression in existing tools.** `forge_api.py` gains functions but
+9. **No regression in existing tools.** `forge_api.py` gains functions but
    `iter_forge_modules()` is unchanged, so `report_module_releases.py` output for a known
    window should be byte-identical apart from timestamps. The releases report itself isn't
    modified.
 
 ## Open questions
 
-None outstanding at the design level. The remaining unknowns are the filter rulings, which
-the Phase 0 backtest review settles.
+Defaults I've assumed, flagged for you to confirm or change:
+
+1. **Lookback window:** 12 months, permanently. It comfortably exceeds the typical wait for a
+   Validated badge, which is awarded in monthly batches after a request, and lets the first
+   post's pool reach January.
+2. **Series start:** 2026-01-01, so this year's modules get a chance. The first post is then
+   large (59 modules), and raising the series start is the way to shorten it.
+3. **Featured memory:** derived from published posts, not a separate state file.
+4. **Thin months:** a month is skipped only when it has no debut and no catch-up modules.
+
+The remaining unknowns are the filter rulings, which the Phase 0 backtest review settles.
 
 ## Not in scope
 
@@ -840,3 +956,7 @@ the Phase 0 backtest review settles.
 - Detecting off-topic uploads by rule. These use `force_exclude` until a pattern emerges.
 - Covering forks and transfers in any form. Excluded by decision. Could be revisited as a
   separate "New homes" section later.
+- Reading the compatibility harness's results ledger. Badges in the Forge API are the only
+  eligibility source until compatibility detail is exposed there.
+- Promoting modules that haven't declared Puppet compatibility or earned a badge. They're held
+  back until they qualify, and aren't flagged or discussed in the post.

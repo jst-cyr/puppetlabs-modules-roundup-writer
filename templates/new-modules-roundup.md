@@ -6,11 +6,13 @@ Welcome to the {{MONTH_NAME}} {{YEAR}} recap of new modules, where we shine a li
 
 {{INTRO_HOOK}}
 
-<!-- CONDITIONAL: emitted only when at least one module this month has compat_notice = true. Remove this whole block otherwise.
-Keep it short: it's a callout with no heading, so the "This month" lead-in below stays part of the intro. The detail lives in the "What the Compatibility Warning Means" section further down, which is emitted together with this callout. -->
-> **⚠️ Puppet compatibility:** {{COMPAT_NOTICE_COUNT}} of this month's {{NEW_MODULE_COUNT}} new modules are marked with ⚠️ below because they don't list a compatible Puppet version and haven't earned the Validated badge yet. They may work fine, but nobody has confirmed it. Try them out and tell the authors how it goes! [Read more about what the warning means](#what-the-compatibility-warning-means) at the end of this post.
+<!-- LAUNCH POST ONLY: the first post covers earlier months as well as the current one, so the opening paragraph above ("over the past month") and the "This month" sentence below should be reworded to say so. Remove this comment otherwise. -->
 
 This month, **{{NEW_MODULE_COUNT}} new modules** arrived from **{{PUBLISHER_COUNT}} publishers**. Let's take a look at the list!
+
+<!-- CONDITIONAL: emit the next sentence only when at least one entry below carries a "Published earlier" note. Remove it otherwise.
+If there are NO new modules this month but there are earlier arrivals, replace the "This month" sentence above with one saying no new module met the bar this month. -->
+The list also includes **{{CATCH_UP_COUNT}} earlier arrivals** that are now ready to try. Look for the "Published earlier" note on their entries.
 
 ## Spotlight
 
@@ -24,8 +26,6 @@ AUTHOR is the owner's Forge display name (falls back to username); OWNER_URL is 
 
 {{SPOTLIGHT_WRITE_UP_1}}
 
-<!-- CONDITIONAL: if this module has compat_notice = true, repeat its ⚠️ notice line here, exactly as in its listing entry below. A spotlight must never promote a module without the notice. -->
-
 <!-- Optional: usage snippet copied verbatim from the module's README. Remove if unused. -->
 ```puppet
 {{SPOTLIGHT_USAGE_1}}
@@ -37,15 +37,22 @@ AUTHOR is the owner's Forge display name (falls back to username); OWNER_URL is 
 
 {{SPOTLIGHT_WRITE_UP_2}}
 
-## New Puppet Forge Modules from {{MONTH_NAME}} {{YEAR}}
+## New Puppet Forge Modules for {{MONTH_NAME}} {{YEAR}}
 
-The following lists every module that made its first Puppet Forge release in {{MONTH_NAME}} {{YEAR}}, in the order they were first published. If a module shipped more than one release during the month, we show the latest version from that month.
+The following lists every module that made its first Puppet Forge release in {{MONTH_NAME}} {{YEAR}} and is ready to try with Puppet Core or Puppet Enterprise, in the order they were first published. If a module shipped more than one release during the month, we show the latest version from that month. Entries with a **Published earlier** note first appeared in a previous month and haven't been featured here before. They're included now because they now have confirmation of compatibility with Puppet Core and Puppet Enterprise.
 
 ---
 
 ### {{OWNER_1}}/{{MODULE_NAME_1}} {{VERSION_1}}
 
 🌟 ***First release:*** {{FIRST_RELEASE_DATE_1}} · 👤 [{{AUTHOR_1}}]({{OWNER_URL_1}}) · 🌐 [View on the Forge]({{FORGE_URL_1}}) · 💻 [Source]({{SOURCE_URL_1}})
+
+<!-- CONDITIONAL: emit the next line only for earlier arrivals (modules first released before this month). Remove it for every other module.
+CATCH_UP_NOTE is generated from fixed strings, never free text, e.g.:
+"This module was first released in October 2026 and has since been validated against Puppet Core, so it also works with the matching version of Puppet Enterprise."
+"This module was first released in October 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata."
+Earlier arrivals show their CURRENT latest version, since they have no release this month. -->
+⏪ ***Published earlier:*** {{CATCH_UP_NOTE_1}}
 
 {{MODULE_DESCRIPTION_1}}
 
@@ -55,15 +62,9 @@ The following lists every module that made its first Puppet Forge release in {{M
 🧩 {{FACTS_LINE_1}}
 
 <!-- FACTS_LINE is generated from metadata, omitting anything without data, e.g.:
-"Supports: RHEL, Debian, Ubuntu · Puppet >= 7.0.0 < 9.0.0 · 3 Bolt tasks, 1 plan · 4 releases this month"
-The Puppet requirement is shown only when the module declares one; otherwise it is omitted.
+"Supports: RHEL, Debian, Ubuntu · Puppet Core >= 7.0.0 < 9.0.0 · 3 Bolt tasks, 1 plan · 4 releases this month"
+The compatibility requirement is shown only when the module declares one, under the product label set in config (a module can instead be eligible through the Validated badge); otherwise it is omitted.
 -->
-
-<!-- CONDITIONAL: emit the next line only for modules with compat_notice = true. Remove it for every other module.
-COMPAT_NOTICE_TEXT is generated from fixed sentences, e.g.:
-"No Puppet version is listed in its metadata. It hasn't earned the Validated badge yet."
-FEEDBACK_URL is the module's issue tracker, falling back to its source repository. Omit the link if neither exists. -->
-⚠️ ***Puppet compatibility not yet confirmed:*** {{COMPAT_NOTICE_TEXT_1}} Try it in your environment and [let the author know how it goes]({{FEEDBACK_URL_1}}).
 
 ---
 
@@ -75,34 +76,27 @@ FEEDBACK_URL is the module's issue tracker, falling back to its source repositor
 
 🧩 {{FACTS_LINE_2}}
 
-<!-- Repeat module blocks as needed. Order is by first-release timestamp, oldest first (ties broken by slug), and never by name, owner, or category. Highlights are optional (0–3). -->
+<!-- Repeat module blocks as needed. Order is by first-release timestamp, oldest first (ties broken by slug), and never by name, owner, or category. Earlier arrivals therefore appear before this month's new modules. Highlights are optional (0–3). -->
 
 ---
 
 ## How Modules Make This List
 
-This roundup includes every module whose **first-ever Puppet Forge release** happened during the month, listed in the order they were published, with a few exceptions:
+This roundup includes modules whose **first-ever Puppet Forge release** happened during the month, listed in the order they were published, as long as they're ready to try with Puppet Core or Puppet Enterprise. A module is ready when it lists the Puppet Core versions it supports in its metadata, or when it has earned the Forge's Validated badge, which shows compatibility with Perforce Puppet. There are a few other exceptions:
 
 - **`puppetlabs` modules** are covered in the monthly [Puppetlabs Modules Roundup](https://dev.to/jasonstcyr/series/34389) instead.
 - **Moves, forks, and continuations** of modules that already existed on the Forge are left out, even when they're new to their namespace. We want this list to be about new work.
 - **Test and placeholder uploads** that don't have enough documentation to describe aren't included.
 
-Modules are included whether or not they've been confirmed to work with Puppet. See below for how we flag the ones that haven't.
+A module that doesn't show compatibility with Puppet Core yet isn't dismissed. If it earns the Validated badge, or lists the Puppet Core versions it supports, within {{CATCH_UP_LOOKBACK_MONTHS}} months of its debut, it appears in a later post, once, with a "Published earlier" note.
 
 The filtering is automated, so it won't always get it right. If we missed your module or listed something that doesn't belong, let us know!
 
-## What the Compatibility Warning Means
-
-<!-- CONDITIONAL: emitted together with the compatibility callout in the intro, and only when at least one module has compat_notice = true. Remove this whole section otherwise, so the callout's link never dangles.
-The heading text must stay exactly as written: the callout links to its generated anchor, #what-the-compatibility-warning-means. -->
-
-Modules marked with ⚠️ may not be compatible with Puppet Core or Puppet Enterprise. A module is marked when it doesn't list a compatible Puppet version in its metadata and hasn't been given the Forge's 'Validated' badge, which shows it has been tested for compatibility.
-
-That doesn't mean they won't work with Puppet Core or Puppet Enterprise. It means nobody has confirmed it yet, and the metadata hasn't been updated with that information. That's where you come in! If one of these catches your eye, try it in your environment and tell the author how it went, whether it works or whether you hit a problem. Each marked entry links to where to share feedback. If you're an author and you've tested your module on Puppet, listing the Puppet versions in your module's `metadata.json` removes the warning.
-
 ## Publish Your Own
 
-Have a module that solves a problem for you? It might solve it for someone else too. The [Puppet Development Kit (PDK)](https://help.puppet.com/pdk/current/topics/pdk.htm) will scaffold, validate, and build a module for you, and the [module publishing guide](https://help.puppet.com/core/current/Content/PuppetCore/modules_publishing.htm) walks through getting it live. Listing the Puppet versions you've tested against in your module's `metadata.json` helps readers know where it works. Your module could be in next month's post.
+Have a module that solves a problem for you? It might solve it for someone else too. The [Puppet Development Kit (PDK)](https://help.puppet.com/pdk/current/topics/pdk.htm) will scaffold, validate, and build a module for you, and the [module publishing guide](https://help.puppet.com/core/current/Content/PuppetCore/modules_publishing.htm) walks through getting it live.
+
+To appear in this post, your module needs to show it works with Puppet Core, and so with the matching version of Puppet Enterprise. You can list the Puppet Core versions you've tested against in your module's `metadata.json`, or you can earn the Validated badge. If you can't test against Puppet Core yourself, the [Puppet Module Compatibility Harness](https://github.com/puppetlabs/puppet-module-compat-harness) can do it for you. Just [request your module](https://github.com/puppetlabs/puppet-module-compat-harness/issues/new?template=module-request.yml) and it will be tested against Puppet Core, so you can find out whether there's a problem. Validated badges are added in a monthly batch, so allow some time. Once your module has earned one, it can appear in a later post.
 
 ## Until Next Time!
 
