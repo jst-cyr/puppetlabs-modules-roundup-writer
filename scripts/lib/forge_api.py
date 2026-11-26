@@ -3,7 +3,7 @@
 This is a different (and cheaper) data source than the HTML-scraping approach
 in 01_discover_modules.py: the v3 API returns every module's full release
 history (and, for Forge-hosted changelogs, the full changelog markdown)
-inline, in a handful of paged requests. See MODULE_RELEASES_REPORT_SPEC.md
+inline, in a handful of paged requests. See docs/specs/module-releases-report.md
 for how this was verified for the puppetlabs-scoped case.
 """
 

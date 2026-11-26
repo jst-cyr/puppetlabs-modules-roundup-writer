@@ -9,7 +9,7 @@ pipeline's parsing/classification logic (via scripts/lib/) but has its own
 data flow: it talks to Forge's v3/modules JSON API directly rather than
 scraping HTML, since that API already returns every module's full release
 history (and, for Forge-hosted changelogs, the full changelog markdown)
-inline. See MODULE_RELEASES_REPORT_SPEC.md for the full design rationale.
+inline. See docs/specs/module-releases-report.md for the full design rationale.
 
 --all-publishers extends the same report to every Forge publisher, for
 comparing puppetlabs against Vox Pupuli (owner slug `puppet`) and everyone

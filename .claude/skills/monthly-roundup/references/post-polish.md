@@ -38,7 +38,7 @@ context where a bullet is cryptic on its own.
   links — all script-generated from verified data. If one looks wrong, fix the upstream JSON
   and regenerate rather than editing the post.
 - The **AI Disclosure** section. Its text is emitted verbatim by `AI_DISCLOSURE` in
-  `scripts/04_generate_roundup.py` and mirrored in `MONTHLY_ROUNDUP_TEMPLATE.md`. If it ever
+  `scripts/04_generate_roundup.py` and mirrored in `templates/monthly-roundup.md`. If it ever
   needs changing, change both and say so — they must stay identical.
 
 ## Pre-ship checklist

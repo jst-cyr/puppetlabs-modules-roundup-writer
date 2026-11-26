@@ -25,7 +25,7 @@ one row per release.
 
 **On `num_unknown_contributions`:** this uses the meaning `05_count_contributions.py` already
 established — a GitHub handle *was* resolved for the bullet, but it isn't classified yet in
-[config/internal_contributors.yaml](config/internal_contributors.yaml), so it needs a human to
+[config/internal_contributors.yaml](../../config/internal_contributors.yaml), so it needs a human to
 file it as internal or community. It is a **to-do counter**, and a nonzero value means
 `num_community_contributions` may be undercounting until the config is updated.
 
@@ -348,10 +348,10 @@ script with defaults (it resolves and reports the exact range) or ask for a cust
 
 Rev 2 omitted these; the repo documents this pipeline by convention:
 
-- [CLAUDE.md](CLAUDE.md) — add the command to the command table and `report_module_releases.py`
+- [CLAUDE.md](../../CLAUDE.md) — add the command to the command table and `report_module_releases.py`
   to Key Files; note it's a standalone report, not a pipeline stage.
-- [scripts/README.md](scripts/README.md) — per-script section matching the existing style.
-- [data/SCHEMA.md](data/SCHEMA.md) — document the CSV schema and the blank-vs-zero rule.
+- [scripts/README.md](../../scripts/README.md) — per-script section matching the existing style.
+- [data/SCHEMA.md](../../data/SCHEMA.md) — document the CSV schema and the blank-vs-zero rule.
 
 ## Verification plan
 

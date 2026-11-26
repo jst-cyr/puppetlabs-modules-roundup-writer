@@ -3,9 +3,16 @@ This repository helps automate some of the writing for the Puppetlabs module rou
 
 Each post highlights the module releases of the last month, providing an overview of the changes that happened in each module.
 
-## Template
+## Templates
 
-Use the monthly Markdown template at [MONTHLY_ROUNDUP_TEMPLATE.md](MONTHLY_ROUNDUP_TEMPLATE.md) as the base input when generating a new month of updates.
+Post templates live in [templates/](templates/):
+
+- [templates/monthly-roundup.md](templates/monthly-roundup.md) is the base input for each month's Puppetlabs Modules Roundup.
+
+## Documentation
+
+- [docs/quickstart.md](docs/quickstart.md) walks through the roundup pipeline stage by stage.
+- [docs/specs/](docs/specs/) holds feature design specs. [docs/README.md](docs/README.md) explains the layout and spec conventions.
 
 ## Agent Instructions (LLM)
 

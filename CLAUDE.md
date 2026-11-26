@@ -37,7 +37,13 @@ the polish pass on the generated post before publishing.
 `scripts/report_module_releases.py` is a **separate, standalone tool** — not a pipeline stage.
 It reuses the same parsing/classification engine (`scripts/lib/`) but talks to Forge's
 `v3/modules` JSON API directly instead of scraping HTML, and produces a CSV rather than a post.
-See the `module-releases-report` skill and [MODULE_RELEASES_REPORT_SPEC.md](MODULE_RELEASES_REPORT_SPEC.md).
+See the `module-releases-report` skill and [docs/specs/module-releases-report.md](docs/specs/module-releases-report.md).
+
+## Repository layout
+
+- Root: entry points only (`README.md`, `AGENTS.md`, `CLAUDE.md`, `LICENSE`, `requirements.txt`).
+- `docs/specs/`: feature design specs. `docs/analysis/`: investigations. Conventions are in `docs/README.md`.
+- `templates/`: post templates, one per article type.
 
 ## Key Files
 
@@ -46,8 +52,8 @@ See the `module-releases-report` skill and [MODULE_RELEASES_REPORT_SPEC.md](MODU
 | `.claude/skills/monthly-roundup/` | Pipeline workflow, YAML spec, polish and validation guidance |
 | `.claude/skills/module-releases-report/` | Standalone releases-report workflow |
 | `AGENTS.md` | Generation rules and validation checklist for any LLM |
-| `MONTHLY_ROUNDUP_TEMPLATE.md` | Post template with `{{PLACEHOLDER}}` tokens |
-| `MODULE_RELEASES_REPORT_SPEC.md` | Design spec for the module-releases-report tool |
+| `templates/monthly-roundup.md` | Roundup post template with `{{PLACEHOLDER}}` tokens |
+| `docs/specs/module-releases-report.md` | Design spec for the module-releases-report tool |
 | `scripts/lib/` | Shared parsing/classification engine used by both the pipeline stages and the report |
 | `config/release_notes_sources.yaml` | Overrides default Forge source for specific modules |
 | `config/internal_contributors.yaml` | Hand-maintained internal vs. community handle map |
@@ -69,4 +75,4 @@ No API keys required. Stage 3 uses Claude directly in this configuration.
 - Raw HTML snapshots land in `data/raw_html/` for audit purposes.
 - `config/release_notes_sources.yaml` maps modules that use external docs (help.puppet.com) instead of the default Forge changelog.
 - Stage 1 automatically recovers modules whose *current* release lands just after the target month but which also shipped a release inside it — see `recover_overshot_releases()`. No manual patching of the discovery JSON should be needed.
-- The AI Disclosure text is duplicated in `MONTHLY_ROUNDUP_TEMPLATE.md` and `AI_DISCLOSURE` in `scripts/04_generate_roundup.py`; keep the two identical.
+- The AI Disclosure text is duplicated in `templates/monthly-roundup.md` and `AI_DISCLOSURE` in `scripts/04_generate_roundup.py`; keep the two identical.

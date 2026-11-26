@@ -1,6 +1,6 @@
 # Agent Instructions (LLM)
 
-If you are an agent generating a new monthly roundup, treat [MONTHLY_ROUNDUP_TEMPLATE.md](MONTHLY_ROUNDUP_TEMPLATE.md) as the source structure and fill all placeholders using verified release data.
+If you are an agent generating a new monthly roundup, treat [templates/monthly-roundup.md](templates/monthly-roundup.md) as the source structure and fill all placeholders using verified release data.
 
 ## A Note on Module Discovery Completeness
 
@@ -38,7 +38,7 @@ Collect the following before writing:
 
 ## Output Procedure
 
-1. Copy [MONTHLY_ROUNDUP_TEMPLATE.md](MONTHLY_ROUNDUP_TEMPLATE.md).
+1. Copy [templates/monthly-roundup.md](templates/monthly-roundup.md).
 2. Fill title, intro month/year, and highlighted updates.
 3. Add one module block per updated module.
 4. Remove optional placeholder lines if unused (for example, release notes lines).

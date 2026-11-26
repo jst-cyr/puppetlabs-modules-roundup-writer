@@ -149,7 +149,7 @@ section the template expects, or a module lacks bullets. Fix the input, don't ed
 ## Reference
 
 - [AGENTS.md](../../../AGENTS.md) — canonical generation ruleset and validation checklist
-- [MONTHLY_ROUNDUP_TEMPLATE.md](../../../MONTHLY_ROUNDUP_TEMPLATE.md) — post structure
+- [templates/monthly-roundup.md](../../../templates/monthly-roundup.md) — post structure
 - [data/SCHEMA.md](../../../data/SCHEMA.md) — intermediate file schemas
 - [scripts/README.md](../../../scripts/README.md) — per-stage script detail
 - `posts/` — prior posts; match their tone

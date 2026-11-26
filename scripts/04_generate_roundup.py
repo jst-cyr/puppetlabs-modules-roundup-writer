@@ -41,7 +41,7 @@ class RoundupGenerator:
 
     def __init__(self, template_path: Optional[Path] = None):
         """Initialize generator with optional template file."""
-        self.template_path = template_path or Path('MONTHLY_ROUNDUP_TEMPLATE.md')
+        self.template_path = template_path or Path('templates/monthly-roundup.md')
         self.template_content = None
         
         if self.template_path.exists():
@@ -684,7 +684,7 @@ def main():
     )
     parser.add_argument(
         '--template',
-        default='MONTHLY_ROUNDUP_TEMPLATE.md',
+        default='templates/monthly-roundup.md',
         help='Path to template file'
     )
     

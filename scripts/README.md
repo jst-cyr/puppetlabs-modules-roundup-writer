@@ -152,7 +152,7 @@ python scripts/04_generate_roundup.py \
 **What it does:**
 - Reads curated highlights YAML (after curator has deleted rows)
 - Reads release notes JSON
-- Fills `MONTHLY_ROUNDUP_TEMPLATE.md` with:
+- Fills `templates/monthly-roundup.md` with:
   - Title: "Puppetlabs Modules Roundup – Month Year"
   - Intro: Month/year paragraph
   - Highlighted Updates: Themes, breaking changes, security updates (from curated YAML)
@@ -313,7 +313,7 @@ If Forge crawling fails, you can manually populate the JSON files:
 report tool for "how many modules released, and how much community contribution was in them"
 over an arbitrary date range, output as a CSV rather than a blog post. Use the
 `module-releases-report` skill / `/module-releases-report` command rather than invoking it
-directly; see [MODULE_RELEASES_REPORT_SPEC.md](../MODULE_RELEASES_REPORT_SPEC.md) for the full
+directly; see [docs/specs/module-releases-report.md](../docs/specs/module-releases-report.md) for the full
 design.
 
 ```bash

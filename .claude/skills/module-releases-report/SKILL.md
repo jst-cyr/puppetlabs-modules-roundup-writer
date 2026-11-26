@@ -128,7 +128,7 @@ rather skip that entirely.
 
 ## Reference
 
-- [MODULE_RELEASES_REPORT_SPEC.md](../../../MODULE_RELEASES_REPORT_SPEC.md) — full design spec
+- [docs/specs/module-releases-report.md](../../../docs/specs/module-releases-report.md) — full design spec
 - [scripts/report_module_releases.py](../../../scripts/report_module_releases.py) — the script
 - [scripts/lib/](../../../scripts/lib/) — shared parsing/classification engine (also used by
   the numbered pipeline stages)
