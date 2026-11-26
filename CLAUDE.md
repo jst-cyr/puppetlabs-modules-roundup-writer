@@ -39,6 +39,11 @@ It reuses the same parsing/classification engine (`scripts/lib/`) but talks to F
 `v3/modules` JSON API directly instead of scraping HTML, and produces a CSV rather than a post.
 See the `module-releases-report` skill and [docs/specs/module-releases-report.md](docs/specs/module-releases-report.md).
 
+A second article type, **New Modules on Puppet Forge** (first-ever releases from non-`puppetlabs`
+publishers), is specced but **not yet implemented**. See
+[docs/specs/new-modules-roundup.md](docs/specs/new-modules-roundup.md) and its first-pass
+template, `templates/new-modules-roundup.md`.
+
 ## Repository layout
 
 - Root: entry points only (`README.md`, `AGENTS.md`, `CLAUDE.md`, `LICENSE`, `requirements.txt`).
@@ -53,7 +58,9 @@ See the `module-releases-report` skill and [docs/specs/module-releases-report.md
 | `.claude/skills/module-releases-report/` | Standalone releases-report workflow |
 | `AGENTS.md` | Generation rules and validation checklist for any LLM |
 | `templates/monthly-roundup.md` | Roundup post template with `{{PLACEHOLDER}}` tokens |
+| `templates/new-modules-roundup.md` | First-pass template for the New Modules on Puppet Forge article (not yet wired up) |
 | `docs/specs/module-releases-report.md` | Design spec for the module-releases-report tool |
+| `docs/specs/new-modules-roundup.md` | Design spec for the New Modules on Puppet Forge article (draft) |
 | `scripts/lib/` | Shared parsing/classification engine used by both the pipeline stages and the report |
 | `config/release_notes_sources.yaml` | Overrides default Forge source for specific modules |
 | `config/internal_contributors.yaml` | Hand-maintained internal vs. community handle map |

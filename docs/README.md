@@ -15,6 +15,13 @@ Related locations outside `docs/`:
 - [data/SCHEMA.md](../data/SCHEMA.md) documents the intermediate data files. It sits next to the data it describes.
 - `.claude/skills/` holds the operating procedures for running each pipeline.
 
+## Current specs
+
+| Spec | Status |
+|---|---|
+| [module-releases-report.md](specs/module-releases-report.md) | Implemented |
+| [new-modules-roundup.md](specs/new-modules-roundup.md) | Draft, not implemented |
+
 ## Spec conventions
 
 - **File name:** kebab-case feature name, with no `_SPEC` suffix since the folder already

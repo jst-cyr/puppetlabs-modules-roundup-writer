@@ -1,7 +1,7 @@
 # Module Releases Report — Implementation Spec (for review)
 
-Status: **draft, not yet implemented.** Design for a new `/module-releases-report` command.
-Nothing here has been built yet.
+Status: **implemented** (`scripts/report_module_releases.py`, `/module-releases-report`).
+Originally written as a pre-implementation design; see the `--all-publishers` extension at the end.
 
 Revision note: this is the third revision. Rev 2 added per-release change/contribution counts.
 Rev 3 (this one) incorporates a review pass in which several rev-2 assumptions were tested

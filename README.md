@@ -8,6 +8,7 @@ Each post highlights the module releases of the last month, providing an overvie
 Post templates live in [templates/](templates/):
 
 - [templates/monthly-roundup.md](templates/monthly-roundup.md) is the base input for each month's Puppetlabs Modules Roundup.
+- [templates/new-modules-roundup.md](templates/new-modules-roundup.md) is a first-pass template for the planned community "New Modules on Puppet Forge" article (see its [spec](docs/specs/new-modules-roundup.md)).
 
 ## Documentation
 
