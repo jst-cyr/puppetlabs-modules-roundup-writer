@@ -114,11 +114,22 @@ def test_published_earlier_lines_and_the_intro_sentence_must_match_the_earlier_a
     assert any("alice-widget" in f and "not an earlier arrival" in f for f in failures(extra, discovery, tmp_path))
     reworded = edit(post, "was first released in September 2026 but", "was first released in 2026 but")
     assert any("carol-older" in f and "not the fixed wording" in f for f in failures(reworded, discovery, tmp_path))
-    no_sentence = re.sub(r"^That includes .*\n", "", post, flags=re.MULTILINE)
+    no_sentence = re.sub(r" That includes [^\n]*", "", post)
     assert any("earlier-arrivals sentence is missing" in f for f in failures(no_sentence, discovery, tmp_path))
     only_debuts = make_discovery([debut("alice", "widget", "2026-11-05")])
     claimed = inject(generate(only_debuts), OPENING, "It has **1 earlier arrival** in it.")
     assert any("no earlier arrival is included" in f for f in failures(claimed, only_debuts, tmp_path))
+
+
+def test_the_list_invitation_must_be_the_intros_final_paragraph_and_appear_once(tmp_path):
+    discovery, post = good(tmp_path, spotlight=True)
+    assert failures(post, discovery, tmp_path) == []
+    moved = edit(post, OPENING + "\n\n", "")
+    moved = edit(moved, "This month we have", OPENING + "\n\nThis month we have")        # first paragraph, not last
+    assert any("final paragraph" in f for f in failures(moved, discovery, tmp_path))
+    glued = edit(post, OPENING, "Thanks for reading. " + OPENING)                        # not its own paragraph
+    assert any("final paragraph" in f for f in failures(glued, discovery, tmp_path))
+    assert any("appears 2 times" in f and "take a look" in f for f in failures(inject(post, BLOCK, OPENING), discovery, tmp_path))
 
 
 def test_spotlights_must_be_in_first_release_order(tmp_path):

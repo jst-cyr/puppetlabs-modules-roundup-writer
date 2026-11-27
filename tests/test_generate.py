@@ -119,7 +119,7 @@ def test_catch_ups_sit_in_the_same_list_after_newer_modules_and_spotlights_follo
 def test_the_list_lead_in_is_the_fixed_sentence_and_the_source_rule_is_in_the_post():
     post = generate(make_discovery(WITH_CATCH_UP))
     assert ("## New Puppet Forge Modules for November 2026\n\nThe following lists new modules that have not been "
-            "featured yet in our monthly recaps and is ready to try with Puppet Core, or Puppet Enterprise, in the "
+            "featured yet in our monthly recaps and are ready to try with Puppet Core, or Puppet Enterprise, in the "
             "order they were first published (newest first).\n\n---\n") in post
     assert "**Modules whose source can't be opened** are left out." in post
 
@@ -140,8 +140,9 @@ def test_published_earlier_appears_only_on_catch_up_entries():
 
 def test_the_intro_counts_new_modules_publishers_and_earlier_arrivals_with_the_right_wording():
     with_catch_up = generate(make_discovery(WITH_CATCH_UP))
-    assert "This month we have **3 new modules** being featured from **3 publishers**." in with_catch_up
-    assert "That includes **1 earlier arrival** that is now ready to try." in with_catch_up
+    assert ("This month we have **3 new modules** being featured from **3 publishers**. That includes **1 earlier "
+            "arrival** that is now ready to try. Look for the \"Published earlier\" note on its entry.\n\n"
+            "Let's take a look at the list!\n\n## New Puppet Forge Modules for") in with_catch_up
     same_owner = generate(make_discovery([debut("alice", "widget", "2026-11-05"), debut("alice", "older", "2026-09-05")]))
     assert "**2 new modules** being featured from **1 publisher**" in same_owner       # publishers are distinct owners
     assert "Look for the \"Published earlier\" note on its entry." in with_catch_up
@@ -149,6 +150,7 @@ def test_the_intro_counts_new_modules_publishers_and_earlier_arrivals_with_the_r
     assert "**2 earlier arrivals** that are now ready to try" in plural and "on their entries" in plural
     one = generate(make_discovery([debut("alice", "solo", "2026-11-05")]))
     assert "**1 new module** being featured from **1 publisher**" in one and "earlier arrival" not in one.split(ngen.LIST_HEADING)[0]
+    assert "**1 publisher**.\n\nLet's take a look at the list!\n\n## New Puppet" in one         # no earlier-arrivals sentence
     two = generate(make_discovery([debut("alice", "a_one", "2026-11-05"), debut("alice", "a_two", "2026-11-06"),
                                    debut("bob", "b_one", "2026-11-07")]))
     assert "**3 new modules** being featured from **2 publishers**" in two
@@ -157,10 +159,11 @@ def test_the_intro_counts_new_modules_publishers_and_earlier_arrivals_with_the_r
     only_old = generate(make_discovery([debut("carol", "older", "2026-09-05"), debut("dave", "older_two", "2026-10-05")]))
     intro = only_old.split(ngen.LIST_HEADING)[0]
     assert ngen.NO_NEW_MODULES_SENTENCE in intro and "being featured" not in intro
-    assert "The list includes **2 earlier arrivals**" in intro
+    assert ("No new module met the bar this month. The list includes **2 earlier arrivals** that are now ready to try. "
+            "Look for the \"Published earlier\" note on their entries.\n\nLet's take a look at the list!\n\n") in intro
     single = generate(make_discovery([debut("carol", "older", "2026-09-05")])).split(ngen.LIST_HEADING)[0]
     assert ngen.NO_NEW_MODULES_SENTENCE in single and "The list includes **1 earlier arrival** that is now ready to try." in single
-    assert "on its entry" in single
+    assert "on its entry" in single and single.count("Let's take a look") == 1
 
 
 def test_an_empty_month_is_refused():

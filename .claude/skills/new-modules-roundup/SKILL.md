@@ -138,7 +138,8 @@ exists), not the post. Warnings (a description outside 2-3 sentences, a bare "Pu
 product) don't fail the run, so read them and fix them.
 
 If the script prints a launch-post note, the "This month" sentence needs rewording by the user, since it
-comes from the template. Report that; don't edit the post yourself.
+comes from the template. Report that; don't edit the post yourself. (Their rewording must keep "Let's take
+a look at the list!" as its own final paragraph of the intro; `--validate` checks that.)
 
 ## Step 5 — Review and validate (read-only)
 

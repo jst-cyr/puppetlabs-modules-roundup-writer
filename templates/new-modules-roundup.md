@@ -4,14 +4,16 @@
 
 Welcome to the {{MONTH_NAME}} {{YEAR}} recap of new modules, where we shine a light on the modules the Puppet community published for the first time to the [Puppet Forge](https://forge.puppet.com). Every one of these modules is the result of someone deciding to share their work with the rest of us.
 
-<!-- LAUNCH POST ONLY: the first post covers earlier months as well as the current one, so the "This month" sentence below should be reworded to say so. Remove this comment otherwise. -->
+<!-- LAUNCH POST ONLY: the first post covers earlier months as well as the current one, so the "This month" sentence below should be reworded to say so (keep "Let's take a look at the list!" as the final paragraph of the intro). Remove this comment otherwise. -->
 
-This month we have **{{NEW_MODULE_COUNT}} new modules** being featured from **{{PUBLISHER_COUNT}} publishers**. Let's take a look at the list!
+This month we have **{{NEW_MODULE_COUNT}} new modules** being featured from **{{PUBLISHER_COUNT}} publishers**. That includes **{{CATCH_UP_COUNT}} earlier arrivals** that are now ready to try. Look for the "Published earlier" note on their entries.
+
+Let's take a look at the list!
 
 <!-- The counts cover every module in the list: debuts and earlier arrivals together, and the publishers are the distinct owners among them.
-CONDITIONAL: emit the next sentence only when at least one entry below carries a "Published earlier" note. Remove it otherwise.
-If there are NO debut modules this month but there are earlier arrivals, replace the "This month" sentence above with one saying no new module met the bar this month. -->
-That includes **{{CATCH_UP_COUNT}} earlier arrivals** that are now ready to try. Look for the "Published earlier" note on their entries.
+CONDITIONAL: the "That includes ..." sentences stay in the SAME paragraph as the "This month" sentence, and are emitted only when at least one entry below carries a "Published earlier" note. Remove them otherwise.
+If there are NO debut modules this month but there are earlier arrivals, replace the "This month" sentence with "No new module met the bar this month." and start the next sentence with "The list includes" instead of "That includes".
+"Let's take a look at the list!" is always its own paragraph and the last line before the next heading, in every variant. -->
 
 ## Spotlight
 
@@ -33,7 +35,7 @@ AUTHOR is the owner's Forge display name (falls back to username); OWNER_URL is 
 
 ## New Puppet Forge Modules for {{MONTH_NAME}} {{YEAR}}
 
-The following lists new modules that have not been featured yet in our monthly recaps and is ready to try with Puppet Core, or Puppet Enterprise, in the order they were first published (newest first).
+The following lists new modules that have not been featured yet in our monthly recaps and are ready to try with Puppet Core, or Puppet Enterprise, in the order they were first published (newest first).
 
 ---
 

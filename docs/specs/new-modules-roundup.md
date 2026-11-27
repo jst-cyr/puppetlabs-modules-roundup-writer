@@ -586,8 +586,11 @@ Other differences from a new module's entry:
 first-release timestamp, newest first, so earlier arrivals naturally appear after the month's new modules.
 The intro's "This month" sentence counts every module in the list, debuts and earlier arrivals
 together, and the distinct publishers among them ("This month we have 59 new modules being
-featured from 39 publishers"), and a following sentence says how many of them are earlier
-arrivals. Spotlights may name a catch-up module.
+featured from 39 publishers"), and the sentences saying how many of them are earlier
+arrivals follow it **in the same paragraph** ("That includes 41 earlier arrivals that are now
+ready to try. Look for the "Published earlier" note on their entries."). "Let's take a look at
+the list!" is always its own paragraph and the last line of the intro, before the next `##`
+heading, in every variant. Spotlights may name a catch-up module.
 
 ### Cost
 
@@ -831,8 +834,11 @@ Generation:
      "Published earlier" line, and the intro gets its sentence about earlier arrivals, only
      when there is at least one. The "This month" sentence counts all modules in the list and
      the distinct owners among them, singular where it is 1 ("1 new module being featured from
-     1 publisher"). If there are **no debut modules** but there are catch-ups, use the intro
-     wording that says no new module met the bar this month instead.
+     1 publisher"). The earlier-arrivals sentences continue that same paragraph (single space
+     between sentences). If there are **no debut modules** but there are catch-ups, the first
+     sentence becomes "No new module met the bar this month." and the next starts "The list
+     includes" instead of "That includes". "Let's take a look at the list!" is always its own
+     final paragraph of the intro, in every variant.
    - Sort the list, and any spotlights, by `first_release_at` **descending** (newest first) with
      ties broken by slug ascending. Order is never decided by name, owner, category or whether a module is a catch-up.
    - If `spotlights` is empty, remove the Spotlight section entirely.
@@ -853,6 +859,8 @@ Generation:
 - every catch-up module has its "Published earlier" line with exactly the fixed wording for its
   first-release month, no other module does, and the intro's earlier-arrivals sentence is present exactly when at least one catch-up module is
   included
+- "Let's take a look at the list!" is the intro's own final paragraph (the last one before the first
+  `##` heading) and appears once in the post
 - **no module already featured in an earlier post appears**, using `build_featured_set` with
   this post excluded
 - every link in the post is read as a whole destination (an inline link up to its unbalanced paren, a

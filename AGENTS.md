@@ -162,7 +162,9 @@ Before finalizing, verify (`--validate` checks the first eight, plus the link an
 - Every block has a Forge link and an author link to `forge.puppet.com/modules/{owner}`.
 - Every earlier arrival has its "Published earlier" line, with exactly the fixed wording, and no other module does.
 - The intro's earlier-arrivals sentence is present exactly when at least one earlier arrival is
-  included.
+  included, and it sits in the same paragraph as the "This month" sentence.
+- "Let's take a look at the list!" is its own paragraph and the last line of the intro, right before the
+  first `##` heading, and appears once.
 - No module already featured in an earlier new-modules post appears.
 - The AI Disclosure section is present.
 - Every link goes to the Forge or the module's own source URL, and there is no raw HTML. *(validate)*

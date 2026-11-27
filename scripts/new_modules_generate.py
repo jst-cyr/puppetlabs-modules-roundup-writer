@@ -62,7 +62,8 @@ SPOTLIGHT_HEADING = "## Spotlight"
 DISCLOSURE_HEADING = "## 🤖 AI Disclosure"
 PUBLISHED_EARLIER_MARKER = "⏪ ***Published earlier:***"
 
-NO_NEW_MODULES_SENTENCE = "No new module met the bar this month. Let's take a look at the list!"
+NO_NEW_MODULES_SENTENCE = "No new module met the bar this month."
+LIST_INVITATION = "Let's take a look at the list!"      # always the intro's own, final paragraph
 
 _COMMENT_RE = re.compile(r'<!--.*?-->', re.DOTALL)
 _TOKEN_RE = re.compile(r'\{\{|\}\}')
@@ -550,12 +551,11 @@ def render_header(header: str, featured_count: int, publisher_count: int, catch_
     debut_count = featured_count - catch_up_count
     if debut_count == 0:
         # Only earlier arrivals: say that no new module met the bar instead of counting the earlier ones as new.
-        header = re.sub(r"^This month we have .*$", NO_NEW_MODULES_SENTENCE, header, flags=re.MULTILINE)
+        header = re.sub(r"This month we have .*?\*\*\d+ publishers?\*\*\.", NO_NEW_MODULES_SENTENCE, header)
 
-    # The conditional paragraph: only when at least one earlier arrival is in the list.
-    earlier_re = re.compile(r'^That includes .*\n?', re.MULTILINE)
+    # The conditional sentences, in the same paragraph as the first: only when an earlier arrival is in the list.
     if catch_up_count == 0:
-        header = earlier_re.sub('', header)
+        header = re.sub(r' That includes [^\n]*', '', header)
     else:
         count_phrase = _plural(catch_up_count, 'earlier arrival')
         header = header.replace('{{CATCH_UP_COUNT}} earlier arrivals', count_phrase)
@@ -1072,6 +1072,18 @@ def validate_post(
     if not catch_up_count and has_intro_sentence:
         failures.append("the intro mentions earlier arrivals but no earlier arrival is included")
 
+    # "Let's take a look at the list!" is the intro's own final paragraph, before the first H2, and appears once.
+    h2_positions = [p for p in (spot_pos, list_pos) if p is not None]
+    if h2_positions:
+        first_h2 = min(h2_positions)
+        paragraphs = [p.strip() for p in re.split(r'\n[ \t]*\n', post[:first_h2]) if p.strip()]
+        if not paragraphs or paragraphs[-1] != LIST_INVITATION:
+            failures.append(f"the intro must end with \"{LIST_INVITATION}\" as its own final paragraph, "
+                            "right before the first '##' heading")
+    if post.count(LIST_INVITATION) > 1:
+        failures.append(f"\"{LIST_INVITATION}\" appears {post.count(LIST_INVITATION)} times; it belongs once, "
+                        "at the end of the intro")
+
     # Spotlights: only included modules, in first-release order (newest first, the same as the list).
     spotlight_text = ''
     if spot_pos is not None and list_pos is not None and list_pos > spot_pos:
@@ -1193,7 +1205,8 @@ def run_generate(args) -> int:
     if catch_up and not discovery.get('featured_count'):
         print("NOTE: no earlier new-modules post exists, so this looks like the launch post. The 'This month' "
               "sentence comes from the template, so the person publishing should reword it by hand so it says the "
-              "list covers earlier months as well (the skill never edits post prose).",
+              "list covers earlier months as well, keeping \"Let's take a look at the list!\" as the intro's final "
+              "paragraph (the skill never edits post prose).",
               file=sys.stderr)
 
     failures = validate_post(post, discovery, posts_dir, output, template_text)

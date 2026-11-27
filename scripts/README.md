@@ -466,7 +466,9 @@ entities, single-line descriptions and highlights, and the length limits in `con
   month), the intro's earlier-arrivals sentence, and the "no new module met the bar" intro when only
   earlier arrivals qualify
 - the intro's "This month we have N new modules being featured from M publishers" sentence, where N counts
-  every module in the list (debuts and earlier arrivals) and M the distinct owners among them
+  every module in the list (debuts and earlier arrivals) and M the distinct owners among them. The
+  earlier-arrivals sentences continue the same paragraph, and "Let's take a look at the list!" is always
+  its own final paragraph of the intro
 - author link `[{author_name}](https://forge.puppet.com/modules/{owner})`
 - all HTML comments stripped, and a failure if any `{{` token remains
 - the AI Disclosure emitted exactly as the template has it (no copy in Python)
@@ -474,13 +476,15 @@ entities, single-line descriptions and highlights, and the length limits in `con
 The post is written to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
 (`--output` overrides), then validated. A discovery window that spans several months needs
 `--month` and `--year`. For a launch post (earlier arrivals but no earlier post) it prints a
-reminder that the person publishing should reword the "This month" sentence by hand.
+reminder that the person publishing should reword the "This month" sentence by hand (keeping "Let's take a
+look at the list!" as the intro's final paragraph).
 
 `--validate` checks a finished or hand-edited post: no tokens or comments, no Liquid marker (`{%`) anywhere,
 each template heading once and in order, a block for every included module and none for an excluded one,
 first-release order, Forge and author links, "Published earlier" lines on exactly the earlier arrivals and with
 exactly the fixed wording, the
-intro sentence present exactly when needed, nothing already featured in another post (this post excluded), and
+intro sentence present exactly when needed, "Let's take a look at the list!" as the intro's final paragraph
+(and only once), nothing already featured in another post (this post excluded), and
 the AI Disclosure heading. It also checks **every link in the post**: in a module's block only the Forge or that
 module's own source URL, and everywhere else the Forge, a link the template itself carries (derived from the
 template, `--template`), or a link passed with `--allow-link URL` (repeatable, for related articles added by hand).

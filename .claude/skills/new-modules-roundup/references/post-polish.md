@@ -27,7 +27,9 @@ anything Claude typed straight into the post could carry a link or markup that n
 4. **Hand the post to the user** and say what is theirs to change by hand: the opening paragraph, the
    "This month" sentence and the closing all come from the template. For a **launch post** (the
    generator prints a launch note) the "This month" sentence needs rewording by the user so it says the
-   list covers the earlier months as well. Say so in your report.
+   list covers the earlier months as well. Say so in your report. The earlier-arrivals sentences share
+   the "This month" paragraph, and "Let's take a look at the list!" stays its own final paragraph of the
+   intro (`--validate` fails otherwise).
 5. **When the user has edited their copy,** run `--validate` on that copy. If they added a link of their
    own, such as a related article, pass it with `--allow-link` (repeatable).
 
@@ -79,6 +81,7 @@ each link the user added by hand.
   order
 - every block has its Forge link and author link, and a "Published earlier" line only on the earlier
   arrivals, each with exactly the fixed wording for its first-release month, with the matching intro sentence
+  (in the "This month" paragraph), and "Let's take a look at the list!" as the intro's own final paragraph
 - no module already featured in another post appears
 - **every link in the post that is outside inline code** (see the known gap below). In a module's block a link may only go to the Forge or to
   that module's own checked source URL. Everywhere else it may go to the Forge, to a link that the
@@ -115,7 +118,7 @@ each link the user added by hand.
 - [ ] No bare "Puppet" for the product in text you wrote, in the content YAML.
 - [ ] Source links, author names and facts lines look right, as above.
 - [ ] The opening and closing read acceptably. The user changes them by hand if not. For a launch post
-      the "This month" sentence is reworded by the user.
+      the "This month" sentence is reworded by the user, and "Let's take a look at the list!" stays last.
 - [ ] Title and every in-body month and year name the target month.
 - [ ] Spotlights, if any, are exactly the modules the user named.
 - [ ] File name is `{year}-{MM} {Month} {year} New Modules on Puppet Forge.md`, with the target
