@@ -18,6 +18,7 @@ from roundup_fixtures import FakeResponse, FakeSession, listing_html, load_scrip
 
 discover = load_script("01_discover_modules.py")
 fetch_notes = load_script("02_fetch_release_notes.py")
+extract = load_script("03_extract_highlights.py")
 generate = load_script("04_generate_roundup.py")
 count = load_script("05_count_contributions.py")
 report = load_script("report_module_releases.py")
@@ -76,6 +77,61 @@ def test_a_module_whose_current_release_is_next_month_is_recovered_from_its_hist
 ])
 def test_stage_2_works_out_its_target_month(metadata, filename, expected):
     assert fetch_notes.infer_target_month_year({"metadata": metadata}, Path(filename)) == expected
+
+
+# --- Stage 3 -------------------------------------------------------------------------------------------
+
+HIGHLIGHTS = "themes: []\nbreaking_changes: []\nmajor_features:\n  - {title: Big thing, module: apache}\nsecurity_updates: []\n"
+
+
+def test_stage_3_installs_a_valid_highlights_file_where_stage_4_reads_it(tmp_path, monkeypatch, capsys):
+    notes = tmp_path / "march_2026_release_notes_raw.json"
+    notes.write_text('{"release_notes": [{"name": "apache"}]}', encoding="utf-8")
+    source = tmp_path / "mine.yaml"
+    source.write_text(HIGHLIGHTS, encoding="utf-8")
+
+    assert run_main(extract, monkeypatch, ["--input", notes, "--from-file", source]) == 0
+    assert (tmp_path / "march_2026_highlights_candidates.yaml").read_text(encoding="utf-8") == HIGHLIGHTS
+    assert "Validation warnings" not in capsys.readouterr().err
+
+
+def test_stage_3_warns_about_an_empty_or_incomplete_file_but_still_installs_it(tmp_path, monkeypatch, capsys):
+    notes = tmp_path / "x.json"
+    notes.write_text("{}", encoding="utf-8")
+    source = tmp_path / "mine.yaml"
+    source.write_text("themes: [{title: T}]\nbreaking_changes: []\nmajor_features: []\nsecurity_updates: []\n", encoding="utf-8")
+    assert run_main(extract, monkeypatch, ["--input", notes, "--from-file", source, "--output", tmp_path / "out" / "h.yaml"]) == 0
+    assert "Theme 'T' missing affected_modules" in capsys.readouterr().err and (tmp_path / "out" / "h.yaml").exists()
+
+
+@pytest.mark.parametrize("content", ["", "just a string\n", "themes: []\n"])
+def test_stage_3_exits_1_and_installs_nothing_when_the_yaml_is_not_a_highlights_file(tmp_path, monkeypatch, capsys, content):
+    notes = tmp_path / "march_2026_release_notes_raw.json"
+    notes.write_text("{}", encoding="utf-8")
+    source = tmp_path / "mine.yaml"
+    source.write_text(content, encoding="utf-8")
+    assert run_main(extract, monkeypatch, ["--input", notes, "--from-file", source]) == 1
+    assert "missing required keys" in capsys.readouterr().err and not (tmp_path / "march_2026_highlights_candidates.yaml").exists()
+
+
+@pytest.mark.parametrize("themes", ["[a, b]", "{x: 1}", "5", "null", '"text"'])
+@pytest.mark.parametrize("key", ["themes", "major_features"])
+def test_stage_3_exits_1_cleanly_when_a_category_is_not_a_list_of_mappings(tmp_path, monkeypatch, capsys, key, themes):
+    notes = tmp_path / "march_2026_release_notes_raw.json"
+    notes.write_text("{}", encoding="utf-8")
+    cats = {"themes": "[]", "breaking_changes": "[]", "major_features": "[]", "security_updates": "[]", key: themes}
+    source = tmp_path / "mine.yaml"
+    source.write_text("".join(f"{k}: {v}\n" for k, v in cats.items()), encoding="utf-8")
+    assert run_main(extract, monkeypatch, ["--input", notes, "--from-file", source]) == 1      # no TypeError / AttributeError
+    assert f"'{key}' must be a list of mappings" in capsys.readouterr().err
+    assert not (tmp_path / "march_2026_highlights_candidates.yaml").exists()
+
+
+def test_stage_3_no_longer_has_a_prompt_handoff_mode(tmp_path, monkeypatch, capsys):
+    notes = tmp_path / "x.json"
+    notes.write_text("{}", encoding="utf-8")
+    assert run_main(extract, monkeypatch, ["--input", notes]) == 2                                   # --from-file is required
+    assert "--from-file" in capsys.readouterr().err
 
 
 # --- Stage 4 -------------------------------------------------------------------------------------------

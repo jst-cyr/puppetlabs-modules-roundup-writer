@@ -86,7 +86,7 @@ unattended — that config is the durable fix, the JSON edit is not.
 
 ## Step 3 — Author the highlights YAML
 
-This stage's script was built to hand a prompt to Copilot. Skip that: you do the analysis.
+The script for this stage only validates and installs the YAML (`--from-file` is required): you do the analysis.
 
 Read `data/{month}_{year}_release_notes_raw.json`, analyze `parsed_bullets` across all
 modules, and write `data/{month}_{year}_highlights_candidates.yaml` yourself.

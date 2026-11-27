@@ -28,10 +28,11 @@ Stages at a glance, for a target month/year:
 
 Run from the repo root with `.venv\Scripts\python.exe`.
 
-Stage 3 was originally a copy-paste handoff to GitHub Copilot; in this configuration Claude
-writes the YAML directly and the script is used only to validate and install it. Stage 3
-reports problems as warnings and still exits 0 — read its output rather than trusting the exit
-code. **Stages 1, 2 and 4 fail loudly:** Stage 1 exits 1 (nothing written) when the Forge
+Stage 3 does no analysis: Claude writes the highlights YAML directly (see
+`.claude/skills/monthly-roundup/references/highlights-yaml.md`) and the script only validates and
+installs it (`--from-file` is required). It reports content problems as warnings and still
+exits 0 — read its output rather than trusting the exit code; a file without the required keys
+exits 1. **Stages 1, 2 and 4 fail loudly:** Stage 1 exits 1 (nothing written) when the Forge
 listing can't be read completely and 2 when a hidden-release lookup failed; Stage 2 exits 2
 when any discovered module has no entry in its output; Stage 4 exits 1 when its checks fail
 (structure, a module missing or out of order, or an injection-style problem), still writing the
@@ -117,7 +118,7 @@ Things to know about this pipeline:
 pip install -r requirements.txt
 ```
 
-No API keys required. Stage 3 uses Claude directly in this configuration.
+No API keys required. Claude writes the Stage 3 YAML directly.
 
 ## Notes
 

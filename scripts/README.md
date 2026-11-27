@@ -8,7 +8,7 @@ This pipeline automates the mechanical parts of the roundup process while preser
 
 1. **Stage 1 (Discover)**: Crawl Puppet Forge to find modules released in target month
 2. **Stage 2 (Parse)**: Fetch and extract release notes from Forge and external docs
-3. **Stage 3 (Curate)**: Auto-detect themes/highlights for human review
+3. **Stage 3 (Curate)**: Validate and install the highlights YAML (written by an agent or a person) for human review
 4. **Stage 4 (Generate)**: Fill template with curated highlights and module entries
 
 Shared parsing/classification logic (Forge changelog parsing, external-docs parsing, PR
@@ -29,7 +29,7 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-**No API keys needed!** Stage 3 uses GitHub Copilot (Opus model) in VS Code. Just use `Ctrl+I` to invoke it.
+**No API keys needed.** Stage 3 only validates and installs a YAML file that an agent or a person has written.
 
 ## Usage
 
@@ -100,62 +100,42 @@ entry, so fix the cause and re-run (or add the entry by hand) before generating.
 - CD modules (cd4peadm, comply): help.puppet.com with fixed URLs
 - Others: manual_review (for complex cases)
 
-### Stage 3: Extract Highlights (GitHub Copilot Analysis)
+### Stage 3: Highlights (write, validate, install)
 
-Use GitHub Copilot to intelligently analyze release notes and identify trends, themes, and highlights.
+An agent (or a person) reads the Stage 2 release notes, decides which themes, breaking changes, major
+features and security updates deserve a mention, and writes the highlights YAML. This script does not
+analyse anything: it checks that file and copies it to the path Stage 4 expects.
 
 ```bash
-python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json
+python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json --from-file <highlights.yaml>
 ```
+
+`--from-file` is required. `--output` overrides the destination (default:
+`data/march_2026_highlights_candidates.yaml`, derived from `--input`).
 
 **Output:**
-- `data/march_2026_highlights_candidates.yaml` (for curator to review and edit)
+- `data/march_2026_highlights_candidates.yaml` (for the curator to review and edit)
 
 **What it does:**
-1. Reads all release notes from Stage 2
-2. Generates a detailed analysis task/prompt
-3. Displays the prompt for you to copy
-4. You paste the prompt into GitHub Copilot (Ctrl+I)
-5. Copilot analyzes and returns structured YAML results
-6. You run the script again with `--from-file` to save results
+1. Reads `--input` (it must exist and be UTF-8)
+2. Loads the YAML and exits 1 if it is not a mapping with the `themes`, `breaking_changes`,
+   `major_features` and `security_updates` keys
+3. Prints warnings (and still exits 0) for an empty file or a theme with no `affected_modules`
+4. Copies the file to the output path
 
-**Step-by-step workflow:**
+Read the warnings: they do not change the exit status.
 
-```bash
-# Step 1: Generate analysis prompt
-python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json
-
-# Step 2: In VS Code, press Ctrl+I to open GitHub Copilot
-# Then paste the prompt from the terminal output
-
-# Step 3: Copilot returns YAML—copy it to a temporary file
-# (e.g., highlight_results.yaml)
-
-# Step 4: Load the results
-python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json --from-file highlight_results.yaml
-
-# Step 5: Results saved to data/march_2026_highlights_candidates.yaml
-```
-
-**Why this approach?**
-- No external API keys needed—uses your existing Copilot access
-- Copilot's Opus model is excellent at semantic analysis
-- Highlights are **dynamically determined** based on actual content
-- Curator maintains editorial control before final generation
-
-**Copilot identifies:**
-- **Cross-module themes**: Patterns in multiple modules (e.g., "Puppet 8 support appears in 5 modules")
-- **Breaking changes**: Removals, deprecations, incompatibilities
-- **Major features**: Significant new capabilities
-- **Security updates**: CVE fixes and vulnerabilities
-- **Important one-offs**: Standout single-module changes
+**How to write the YAML:** the schema, the selection rules and the cross-checks are in
+[the monthly-roundup skill's `references/highlights-yaml.md`](../.claude/skills/monthly-roundup/references/highlights-yaml.md).
+The Stage 4 generator reads the `bullet` field of each entry, so the file is not done until you have
+checked the generated post's Highlighted Updates section.
 
 **Editor mode (optional):**
-After loading the results, you can directly edit `data/march_2026_highlights_candidates.yaml` to:
-- ✅ Keep highlights that are noteworthy
-- ❌ Delete trivial or module-specific items
-- 📝 Edit descriptions to match your wording
-- ➕ Add new highlights if Copilot missed important patterns
+Before Stage 4 you can edit `data/march_2026_highlights_candidates.yaml` directly to:
+- Keep highlights that are noteworthy
+- Delete trivial or module-specific items
+- Edit descriptions to match your wording
+- Add highlights for patterns the first pass missed
 
 ### Stage 4: Generate Roundup
 
@@ -253,15 +233,8 @@ python scripts/01_discover_modules.py --month March --year 2026
 # Stage 2: Fetch release notes for those modules
 python scripts/02_fetch_release_notes.py --input data/march_2026_modules_discovered.json
 
-# Stage 3a: Generate analysis prompt for GitHub Copilot
-python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json
-
-# ✨ Copy the prompt that appeared in the terminal
-# Open GitHub Copilot in VS Code with Ctrl+I
-# Paste the prompt and wait for Copilot to respond
-# Copy the YAML results to a file (e.g., highlight_results.yaml)
-
-# Stage 3b: Load the Copilot results
+# Stage 3: Write the highlights YAML (see the monthly-roundup skill's references/highlights-yaml.md),
+# then validate it and install it where Stage 4 reads it
 python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json --from-file highlight_results.yaml
 
 # 📝 (Optional) Curator review: Edit data/march_2026_highlights_candidates.yaml
@@ -327,25 +300,20 @@ See `data/SCHEMA.md` for complete documentation of:
 - For external docs modules, check config/release_notes_sources.yaml for correct URL pattern
 - Check raw_html/ directory for downloaded HTML (debug what was parsed)
 
-**Stage 3: Copilot not responding**
-- Verify GitHub Copilot is installed in VS Code
-- Press Ctrl+I to open the Copilot chat panel
-- Check VS Code is signed in (bottom-left profile icon)
-- If prompts are truncated, manually save the full prompt from terminal output to a text file and paste into Copilot
-
 **Stage 3: "not valid UTF-8"**
 - The YAML or JSON was saved in a Windows code page (smart quotes and dashes are the usual cause). Every
   script reads and writes UTF-8 explicitly now; re-save the file as UTF-8.
 
 **Stage 3: YAML parsing fails**
-- Check that Copilot returned pure YAML (no markdown code blocks)
-- If Copilot wrapped it in ```yaml ... ```, remove the code block markers before saving
+- The file must be plain YAML with no markdown code fence or commentary around it; remove any
+  ```yaml ... ``` markers before saving
+- Exit 1 with "missing required keys" means the top level is not a mapping with `themes`,
+  `breaking_changes`, `major_features` and `security_updates`
 - Validate YAML with: `python -m yaml <file.yaml>`
 
 **Stage 3: Highlights incomplete**
-- Copilot analyzes intelligently—different patterns each month based on content
-- If important themes missing: edit YAML manually to add them
-- You can also re-run Copilot with a slightly modified prompt asking specifically about those themes
+- The patterns differ each month, so nothing here is fixed
+- If important themes are missing: edit the YAML to add them, or ask whoever wrote it to look again at specific modules
 
 **Stage 1: exit 1 or 2**
 - Exit 1 with nothing written: Forge was unreachable, a page failed after retries, or page 1 had no modules.
