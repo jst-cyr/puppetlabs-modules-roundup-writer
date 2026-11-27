@@ -165,9 +165,6 @@ def test_madcap_page_is_split_into_dated_version_sections_without_navigation_ite
     assert external_docs.parse_madcap_flare(MADCAP, anchor="Version2100") == NEWEST
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (MEDIUM): _find_version_section_root runs headings through clean_text, which "
-                   "blanks any text starting 'Version ', so a 'Version 2.10.0' heading is never found and every version's "
-                   "bullets come back. Only reachable without an anchor on a multi-version page.")
 def test_madcap_version_scoping_finds_a_version_heading():
     assert external_docs.parse_madcap_flare(MADCAP, version="2.10.0") == NEWEST
 

@@ -5,6 +5,7 @@ The failure paths of the stages are in test_roundup_pipeline.py.
 """
 
 import csv
+import json
 import re
 from datetime import date
 from pathlib import Path
@@ -123,11 +124,58 @@ def test_validate_reports_each_structural_problem(damage, expected):
     assert any(expected in p for p in problems)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (MEDIUM): Stage 2 fills 'See release notes on Puppet Forge' in when a module has no "
-                   "bullets, and Stage 4 renders it as 'This release focuses on see release notes on Puppet Forge.' plus a bullet.")
-def test_the_stage_2_placeholder_bullet_is_not_presented_as_the_release_focus():
-    post = post_for(entry("mysql", bullets=["See release notes on Puppet Forge"]))
-    assert "focuses on see release notes" not in post.lower()
+@pytest.mark.parametrize("placeholder", ["See release notes on Puppet Forge", "See release notes on help.puppet.com",
+                                         "Manual curator review required for this module."])
+def test_a_stage_2_placeholder_bullet_is_not_presented_as_a_change(placeholder):
+    """Older Stage 2 data files hold a placeholder in parsed_bullets; it must not read as 'This release focuses on ...'."""
+    post = post_for(entry("mysql", bullets=[placeholder]))
+    assert "This release focuses on" not in post and placeholder.lower() not in post.lower()
+    assert "mysql 2.0.0 was released this month" in post and "see the release notes on the Forge" in post
+    assert generate.RoundupGenerator(None).validate(post, ["mysql"]) == []
+
+
+def test_a_module_with_no_bullets_reads_the_same_as_one_with_a_placeholder_and_has_no_bullet_list():
+    block = post_for(entry("mysql", bullets=[])).split("### mysql 2.0.0")[1].split("## ")[0]
+    assert "was released this month" in block and "\n- " not in block
+    assert block == post_for(entry("mysql", bullets=["See release notes on Puppet Forge"])).split("### mysql 2.0.0")[1].split("## ")[0]
+
+
+def test_an_external_docs_module_with_no_bullets_gets_a_plain_pointer_to_the_official_notes():
+    post = post_for(entry("sce_linux", "2.9.0", source="external_docs", source_url="https://help.puppet.com/sce/x.htm",
+                          bullets=["See release notes on help.puppet.com"]))
+    block = post.split("### sce_linux 2.9.0")[1].split("## ")[0]
+    assert "A few highlights" not in block and "This release focuses on" not in block
+    assert "sce_linux 2.9.0 was released this month" in block
+    assert "[release notes for sce_linux 2.9.0](https://help.puppet.com/sce/x.htm)" in block
+
+
+def test_stage_2_leaves_parsed_bullets_empty_when_nothing_was_found():
+    fetcher = fetch_notes.ReleaseNotesFetcher()
+    fetcher.session = FakeSession({"/releases": FakeResponse(200, "<html><body>nothing here</body></html>")})
+    got = fetcher.fetch_from_forge("mysql", "2.0.0", target_month=3, target_year=2026, fallback_release_date="2026-03-10")
+    assert got["parsed_bullets"] == []
+
+
+def test_stage_2_leaves_parsed_bullets_empty_for_external_docs_with_nothing_parsed():
+    fetcher = fetch_notes.ReleaseNotesFetcher()
+    fetcher.session = FakeSession({"docs.example": FakeResponse(200, "<html><body><p>nothing here</p></body></html>")})
+    got = fetcher.fetch_from_external_docs("mod", "2.0.0", "https://docs.example/notes.htm", fallback_release_date="2026-03-10")
+    assert got["parsed_bullets"] == [] and got["parsed_bullets_full"] == []
+
+
+def test_a_manual_review_module_has_no_bullets_and_stage_4_does_not_claim_a_focus_for_it(tmp_path, monkeypatch):
+    discovery = {"metadata": {"target_month": "March", "target_year": 2026}, "modules": [
+        {"name": "tricky", "slug": "tricky", "latest_version": "2.0.0", "release_date": "2026-03-02",
+         "release_notes_source": "manual_review", "release_notes_url": None}]}
+    source = tmp_path / "march_2026_modules_discovered.json"
+    source.write_text(json.dumps(discovery), encoding="utf-8")
+    config = tmp_path / "sources.yaml"
+    config.write_text("default_source: forge_changelog" + chr(10) + "external_docs: {}" + chr(10) + "manual_review: [tricky]" + chr(10), encoding="utf-8")
+    assert run_main(fetch_notes, monkeypatch, ["--input", source, "--snapshot-dir", tmp_path / "html", "--config", config]) == 0
+    entry_ = json.loads((tmp_path / "march_2026_release_notes_raw.json").read_text(encoding="utf-8"))["release_notes"][0]
+    assert entry_["parsed_bullets"] == []
+    summary = generate.RoundupGenerator()._summarize_module(entry_)
+    assert "see the release notes on the Forge" in summary and "This release focuses on" not in summary
 
 
 def test_the_ai_disclosure_in_the_template_matches_the_one_the_generator_emits():

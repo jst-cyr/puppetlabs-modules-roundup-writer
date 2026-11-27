@@ -54,6 +54,27 @@ The automation is an [open-source project](https://github.com/jst-cyr/puppetlabs
 _NON_TEXT_KEYS = frozenset({'slug', 'forge_url', 'source_url', 'source', 'html_snapshot_path', 'release_notes_url'})
 
 
+# Bullets that earlier versions of Stage 2 wrote into `parsed_bullets` when a module had no changelog content (current
+# Stage 2 writes an empty list). They are not changes, so they are treated as "no bullets" and never shown as one.
+_PLACEHOLDER_BULLETS = frozenset({
+    'see release notes on puppet forge',
+    'see release notes on help.puppet.com',
+    'manual curator review required for this module.',
+})
+
+
+def _real_bullets(module: Dict, key: str = 'parsed_bullets') -> List[str]:
+    """The module's non-blank bullets, leaving out a Stage 2 placeholder (which is not a change)."""
+    bullets = []
+    for bullet in module.get(key, []) or []:
+        if not (bullet and bullet.strip()):
+            continue
+        if re.sub(r'\s+', ' ', bullet).strip().lower() in _PLACEHOLDER_BULLETS:
+            continue
+        bullets.append(bullet)
+    return bullets
+
+
 def _clean(value: Any) -> str:
     """The one sanitiser: untrusted text -> a single line that is safe to put in the post."""
     return roundup_safety.sanitize_text(value)
@@ -254,7 +275,7 @@ class RoundupGenerator:
             slug = module.get('slug', '')
             version = module.get('version', '')
             release_date = module.get('release_date', '')
-            bullets = module.get('parsed_bullets', [])
+            bullets = _real_bullets(module)
             releases_in_month = module.get('releases_in_month', [])
 
             if not (name and slug and version):
@@ -308,11 +329,12 @@ class RoundupGenerator:
 
     def _summarize_module(self, module: Dict) -> str:
         """Create a short editorial summary for a module entry."""
-        bullets = [bullet.strip() for bullet in module.get('parsed_bullets', []) if bullet and bullet.strip()]
+        bullets = [bullet.strip() for bullet in _real_bullets(module)]
         name = module.get('name', 'This module')
 
         if not bullets:
-            return f"{name} received a maintenance update this month."
+            return (f"{name} {module.get('version', '')} was released this month. Its changelog lists no changes "
+                    f"to summarise, so see the release notes on the Forge for details.").replace('  ', ' ')
 
         first_bullet = self._strip_attribution(bullets[0]).rstrip('.')
         if module.get('source') == 'external_docs':
@@ -326,23 +348,16 @@ class RoundupGenerator:
 
     def _build_external_summary_block(self, module: Dict) -> str:
         """Create a structured deterministic summary for external docs modules."""
-        raw_bullets = [
-            self._plain_text(bullet).strip()
-            for bullet in module.get('parsed_bullets_full', [])
-            if bullet and bullet.strip()
-        ]
+        raw_bullets = [self._plain_text(bullet).strip() for bullet in _real_bullets(module, 'parsed_bullets_full')]
         if not raw_bullets:
-            raw_bullets = [
-                self._plain_text(bullet).strip()
-                for bullet in module.get('parsed_bullets', [])
-                if bullet and bullet.strip()
-            ]
+            raw_bullets = [self._plain_text(bullet).strip() for bullet in _real_bullets(module)]
 
         cleaned_bullets = [self._strip_attribution(bullet).rstrip('.') for bullet in raw_bullets]
         highlight_lines = self._select_external_highlights(cleaned_bullets, raw_bullets=raw_bullets)
         if not highlight_lines:
-            name = module.get('name', 'this module')
-            return f"A few highlights from this release:\n- See official release notes for details for {name}."
+            name = module.get('name', 'This module')
+            return (f"{name} {module.get('version', '')} was released this month. Its release notes list no changes "
+                    f"to summarise, so see the official release notes for details.").replace('  ', ' ')
 
         lines = ["A few highlights from this release:"]
         lines.extend([f"- {_clean(item)}" for item in highlight_lines])

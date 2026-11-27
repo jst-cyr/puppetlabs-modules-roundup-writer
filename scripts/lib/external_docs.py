@@ -152,6 +152,16 @@ def extract_madcap_release_sections(html: str, limit: Optional[int] = None) -> L
     return sections
 
 
+def _heading_text(node) -> str:
+    """Whitespace-normalised heading text.
+
+    Deliberately not clean_text(): that helper blanks any string starting with
+    "version " (a rule meant to filter noisy bullet-list items), which would
+    wipe every "Version 2.10.0" heading before the version pattern sees it.
+    """
+    return re.sub(r'\s+', ' ', node.get_text(' ', strip=True)).strip()
+
+
 def _find_version_section_root(content_container, version: str, module_name: str = ''):
     """Scope parsing to the section matching the target version when possible."""
     if not version:
@@ -162,7 +172,7 @@ def _find_version_section_root(content_container, version: str, module_name: str
     version_heading = None
 
     for heading in content_container.find_all(heading_tags):
-        heading_text = clean_text(heading.get_text(' ', strip=True))
+        heading_text = _heading_text(heading)
         if version_pattern.search(heading_text):
             version_heading = heading
             break
@@ -174,7 +184,7 @@ def _find_version_section_root(content_container, version: str, module_name: str
     node = version_heading.find_next_sibling()
     while node is not None:
         if getattr(node, 'name', None) == version_heading.name:
-            node_text = clean_text(node.get_text(' ', strip=True))
+            node_text = _heading_text(node)
             if re.search(r'\b\d+\.\d+\.\d+\b', node_text):
                 break
 

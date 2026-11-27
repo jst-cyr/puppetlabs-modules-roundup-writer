@@ -116,7 +116,7 @@ class ReleaseNotesFetcher:
             'source': 'forge_changelog',
             'source_url': changelog_url,
             'html_snapshot_path': None,  # Will be set by caller
-            'parsed_bullets': bullets if bullets else ['See release notes on Puppet Forge'],
+            'parsed_bullets': bullets,
             'releases_in_month': monthly_rollup.get('releases_in_month', []),
             'latest_monthly_version': monthly_rollup.get('latest_version') or version,
             'latest_monthly_release_date': monthly_rollup.get('latest_release_date') or fallback_release_date,
@@ -309,7 +309,7 @@ class ReleaseNotesFetcher:
             'source': 'external_docs',
             'source_url': docs_url,
             'html_snapshot_path': None,
-            'parsed_bullets': bullets if bullets else ['See release notes on help.puppet.com'],
+            'parsed_bullets': bullets,
             'parsed_bullets_full': full_bullets,
             'releases_in_month': releases_in_month,
             'latest_monthly_version': latest_monthly_version,
@@ -600,7 +600,7 @@ def main():
                 'source': 'manual_review',
                 'source_url': None,
                 'html_snapshot_path': None,
-                'parsed_bullets': ['Manual curator review required for this module.'],
+                'parsed_bullets': [],   # nothing parsed: a curator fills these in (see the monthly-roundup skill)
                 'raw_html': None,
             }
         else:
