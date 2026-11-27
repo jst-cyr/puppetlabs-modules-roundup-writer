@@ -178,13 +178,26 @@ def test_generic_external_docs_keep_main_list_items_deduped_and_drop_short_ones(
 
 def test_handles_classify_case_insensitively_and_unlisted_handles_are_unknown(tmp_path):
     config = tmp_path / "people.yaml"
-    config.write_text("internal:\n  - SteveAx\ncommunity:\n  - octocat\n", encoding="utf-8")
-    internal, community = contributor_classification.load_classification(config)
-    assert (internal, community) == ({"steveax"}, {"octocat"})
-    assert [contributor_classification.classify_handle(h, internal, community) for h in ("STEVEAX", "OctoCat", "stranger")] == [
-        "internal", "community", "unknown"]
+    config.write_text("perforce:\n  - QuillFeather\ncommunity:\n  - octocat\nbots:\n  - Github-Actions\n", encoding="utf-8")
+    perforce, community, bots = contributor_classification.load_classification(config)
+    assert (perforce, community, bots) == ({"quillfeather"}, {"octocat"}, {"github-actions"})
+    assert [contributor_classification.classify_handle(h, perforce, community, bots)
+            for h in ("QUILLFEATHER", "OctoCat", "stranger", "GITHUB-ACTIONS")] == ["perforce", "community", "unknown", "bot"]
     config.write_text("", encoding="utf-8")
-    assert contributor_classification.load_classification(config) == (set(), set())
+    assert contributor_classification.load_classification(config) == (set(), set(), set())
+
+
+def test_the_old_internal_key_is_refused_rather_than_read_as_an_empty_list(tmp_path):
+    config = tmp_path / "people.yaml"
+    config.write_text("internal:\n  - QuillFeather\ncommunity:\n  - octocat\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="renamed 'perforce'"):
+        contributor_classification.load_classification(config)
+
+
+def test_the_committed_contributor_map_loads_and_has_no_overlap():
+    perforce, community, bots = contributor_classification.load_classification(
+        Path(__file__).resolve().parent.parent / "config" / "perforce_contributors.yaml")
+    assert perforce and community and bots and not (perforce & community or perforce & bots or community & bots)
 
 
 # --- date_utils ---------------------------------------------------------------------------------------

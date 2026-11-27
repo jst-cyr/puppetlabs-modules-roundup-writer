@@ -24,7 +24,7 @@ Stages at a glance, for a target month/year:
 | 3 – Highlights | `03_extract_highlights.py --input <stage 2 json> --from-file <yaml>` | `data/march_2026_highlights_candidates.yaml` |
 | 4 – Generate | `04_generate_roundup.py --highlights <yaml> --release-notes <stage 2 json>` | `posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md` (exits 1 if its checks fail) |
 | 4 – Validate | `04_generate_roundup.py --validate <post> [--release-notes <json>] [--allow-link URL]` | Pass/fail; **exits non-zero on failure**, lists every problem |
-| 5 – Contributions | `05_count_contributions.py --post <post md>` | Internal vs. community counts (stdout) |
+| 5 – Contributions | `05_count_contributions.py --post <post md>` | Perforce vs. community counts (stdout) |
 
 Run from the repo root with `.venv\Scripts\python.exe`.
 
@@ -107,7 +107,7 @@ Things to know about this pipeline:
 | `scripts/lib/roundup_safety.py` | The roundup's text sanitiser and post checker (Liquid, HTML, images, link allowlist) |
 | `scripts/lib/new_module_source_check.py` | Rule Q4: the guarded request that checks a module's source link (new-modules pipeline only) |
 | `config/release_notes_sources.yaml` | Overrides default Forge source for specific modules |
-| `config/internal_contributors.yaml` | Hand-maintained internal vs. community handle map |
+| `config/perforce_contributors.yaml` | Hand-maintained map of GitHub handles to Perforce Puppet employees, community contributors and bots |
 | `data/SCHEMA.md` | Schema for all intermediate JSON/YAML files and the releases-report CSV |
 | `scripts/README.md` | Detailed per-stage script documentation |
 | `posts/puppetlabs-modules-roundup/`, `posts/new-modules-on-puppet-forge/` | Final output, one folder per article type — tracked in git |

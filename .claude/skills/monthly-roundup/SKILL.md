@@ -153,13 +153,13 @@ Then count contributions:
 ```
 
 Any handle reported as **Unknown** needs classifying into
-`config/internal_contributors.yaml` — GitHub hides private org membership, so that allowlist
-is hand-maintained and only stays accurate if you extend it each month. Ask the user when a
-handle's affiliation isn't obvious from its PR history.
+`config/perforce_contributors.yaml`. That map is hand-maintained and only stays accurate if you
+extend it each month. Its header lists what counts as evidence that a handle belongs to a Perforce
+Puppet employee; ask the user when the affiliation isn't clear.
 
 ## Step 7 — Report
 
-Tell the user: the post path, module count, internal vs. community contribution split, what
+Tell the user: the post path, module count, Perforce vs. community contribution split, what
 you polished by hand, and anything still unresolved (missing bullets, unknown handles,
 modules you couldn't source). Leave the file uncommitted unless they ask.
 

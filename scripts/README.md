@@ -12,7 +12,7 @@ This pipeline automates the mechanical parts of the roundup process while preser
 4. **Stage 4 (Generate)**: Fill template with curated highlights and module entries
 
 Shared parsing/classification logic (Forge changelog parsing, external-docs parsing, PR
-attribution, internal/community classification, HTTP session setup, date-range resolution)
+attribution, Perforce/community classification, HTTP session setup, date-range resolution)
 lives in `scripts/lib/` and is imported by the numbered stages above rather than duplicated.
 `report_module_releases.py` (see [Standalone: Module Releases Report](#standalone-module-releases-report) below) is a separate tool built on that
 same shared library — it is not part of the four-stage pipeline.
@@ -198,10 +198,10 @@ control or invisible characters. It never pairs brackets, so it can't be fooled 
 `--allow-link URL` (repeatable) permits one exact URL a person added by hand, such as a related article.
 Best-effort: it reads Markdown the way Redcarpet does but is not a renderer, and it does not check prose.
 
-### Stage 5 (optional): Count Internal vs. Community Contributions
+### Stage 5 (optional): Count Perforce vs. Community Contributions
 
-Count how many contributions in a finished post came from Puppet/Perforce
-employees vs. the community.
+Count how many contributions in a finished post came from Perforce Puppet
+employees vs. community contributors.
 
 ```bash
 python scripts/05_count_contributions.py --post "posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md"
@@ -209,18 +209,19 @@ python scripts/05_count_contributions.py --post "posts/puppetlabs-modules-roundu
 
 **What it does:**
 - Scans the post for `([user](https://github.com/user))` attributions
-- Classifies each GitHub handle as internal or community using
-  `config/internal_contributors.yaml`
-- Counts **contributions**, not unique contributors — a person with 5 PRs
+- Classifies each GitHub handle as Perforce, community or bot using
+  `config/perforce_contributors.yaml`. Handles are matched without regard to case, and
+  `Octocat` and `octocat` count as one contributor
+- Counts **contributions**, not unique contributors: a person with 5 PRs
   counts 5 times
+- Reports automation accounts (the `bots` list) on their own line, outside both totals
 - Flags any handle not yet in the config as "Unknown" so it can be classified
   and added for next month
 
-GitHub's public API only exposes *public* org membership, and most Puppet
-employees keep their `puppetlabs` org membership private, so this can't be
-auto-detected — `config/internal_contributors.yaml` is a hand-maintained
-allowlist. Update it whenever a new contributor (internal or community) shows
-up in a roundup.
+`config/perforce_contributors.yaml` is a hand-maintained map. Its header says what each list means and
+what counts as evidence that a new handle belongs to a Perforce Puppet employee. Update it whenever a
+new contributor shows up in a roundup. A config that still uses the old `internal` key is refused
+(exit 1) rather than read as empty.
 
 ## Full Workflow Example
 

@@ -65,7 +65,7 @@ The script's final stdout block has everything needed to report back:
 - Sums for `num_changes`, `num_community_contributions`, `num_unknown_contributions`
 - Attribution resolution breakdown (inline credit / posts cache / live lookup / unresolved)
 - Any **unknown handles** — flag these to the user as needing classification in
-  `config/internal_contributors.yaml` (same convention as `05_count_contributions.py`)
+  `config/perforce_contributors.yaml` (same convention as `05_count_contributions.py`)
 - Any modules with blank counts (no automated bullet source) or blank `num_changes` (no
   matching changelog/docs section found) — call these out explicitly rather than letting them
   pass silently
@@ -99,13 +99,13 @@ Blank and `0` are **not** the same thing in the count columns:
   attribution structure at all (e.g. `sce_linux`, `sce_windows`, `cd4peadm` — prose docs on
   help.puppet.com with no PR credits to count) — **or** (in `--all-publishers` mode) this row's
   publisher simply isn't `puppetlabs`: `num_community_contributions`/`num_unknown_contributions`
-  are never computed for other publishers, since `config/internal_contributors.yaml` is curated
-  against Puppet/Perforce staff and doesn't generalize, and resolving attribution for the whole
+  are never computed for other publishers, since `config/perforce_contributors.yaml` is curated
+  against Perforce Puppet employees and doesn't generalize, and resolving attribution for the whole
   catalog would need far more live GitHub lookups than the unauthenticated rate limit allows.
 - **`0`** = knowable and genuinely zero.
 
 `num_unknown_contributions` counts bullets credited to a GitHub handle that isn't yet
-classified in `config/internal_contributors.yaml` — it's a to-do counter, not a contribution
+classified in `config/perforce_contributors.yaml` — it's a to-do counter, not a contribution
 type. A nonzero value there means `num_community_contributions` may be an undercount until
 someone files those handles.
 
@@ -117,7 +117,7 @@ the module has no `external_docs` config entry either. Check
 really has no entry for that version (this happens; not every release gets changelog prose).
 
 **Lots of `unknown` handles** — expected the first time this report is run over a range that
-extends beyond what previous roundup posts have covered, since `config/internal_contributors.yaml`
+extends beyond what previous roundup posts have covered, since `config/perforce_contributors.yaml`
 was curated against the roundup's contributor list, not every contributor across all 108
 puppetlabs modules' full history. Add real ones to the config as they come up.
 
@@ -132,7 +132,7 @@ rather skip that entirely.
 - [scripts/report_module_releases.py](../../../scripts/report_module_releases.py) — the script
 - [scripts/lib/](../../../scripts/lib/) — shared parsing/classification engine (also used by
   the numbered pipeline stages)
-- [config/internal_contributors.yaml](../../../config/internal_contributors.yaml) — internal
-  vs. community handle allowlist
+- [config/perforce_contributors.yaml](../../../config/perforce_contributors.yaml) — Perforce
+  employee, community and bot handle map
 - [config/release_notes_sources.yaml](../../../config/release_notes_sources.yaml) — where each
   module's release notes live

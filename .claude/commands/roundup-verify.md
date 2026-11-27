@@ -41,6 +41,6 @@ anything.
    .venv\Scripts\python.exe scripts\05_count_contributions.py --post "<path>"
    ```
 
-   Report the internal vs. community split and list every **Unknown** handle that needs
-   adding to `config/internal_contributors.yaml`.
+   Report the Perforce vs. community split and list every **Unknown** handle that needs
+   adding to `config/perforce_contributors.yaml`.
 6. Summarize as a pass/fail list, most serious first.

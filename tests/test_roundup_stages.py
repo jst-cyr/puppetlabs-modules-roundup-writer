@@ -244,36 +244,76 @@ def test_the_ai_disclosure_in_the_template_matches_the_one_the_generator_emits()
 
 def test_contributions_are_counted_per_handle_ignoring_links_that_are_not_credits(tmp_path, monkeypatch, capsys):
     post = tmp_path / "post.md"
-    post.write_text("- a ([SteveAx](https://github.com/steveax))\n- b ([octocat](https://github.com/OctoCat))\n"
+    post.write_text("- a ([QuillFeather](https://github.com/quillfeather))\n- b ([octocat](https://github.com/OctoCat))\n"
                     "- c ([stranger](https://github.com/stranger))\n- d [docs](https://github.com/octocat)\n", encoding="utf-8")
     people = tmp_path / "people.yaml"
-    people.write_text("internal: [steveax]\ncommunity: [OCTOCAT]\n", encoding="utf-8")                # config case differs too
+    people.write_text("perforce: [quillfeather]\ncommunity: [OCTOCAT]\n", encoding="utf-8")                # config case differs too
 
-    assert dict(count.count_contributions(post)) == {"SteveAx": 1, "octocat": 1, "stranger": 1}      # "docs" is no credit
+    assert dict(count.count_contributions(post)) == {"QuillFeather": 1, "octocat": 1, "stranger": 1}      # "docs" is no credit
     assert run_main(count, monkeypatch, ["--post", post, "--config", people]) == 0
     out = capsys.readouterr()
-    assert "Summary: 1 internal / 1 community / 1 unknown = 3 total" in out.out and "Add these 1 handle(s)" in out.err
+    assert "Summary: 1 Perforce / 1 community / 0 bot / 1 unknown = 3 total" in out.out and "Add these 1 handle(s)" in out.err
+    assert "Perforce employees (1 contributions, 1 contributors)" in out.out and "Community contributors (1 contributions" in out.out
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (LOW): count_contributions keys its Counter on the handle as written, so one person "
-                   "credited as 'Octocat' and 'octocat' is reported as two contributors (totals are unaffected).")
 def test_one_person_credited_in_two_cases_is_one_contributor(tmp_path):
     post = tmp_path / "post.md"
     post.write_text("([Octocat](https://github.com/octocat)) ([octocat](https://github.com/octocat))\n", encoding="utf-8")
-    assert len(count.count_contributions(post)) == 1
+    assert dict(count.count_contributions(post)) == {"Octocat": 2}                                  # first spelling wins a tie
+
+
+def test_the_spelling_used_most_is_the_one_shown_and_the_totals_and_classification_follow_it(tmp_path, monkeypatch, capsys):
+    post = tmp_path / "post.md"
+    post.write_text("([quillfeather](https://github.com/quillfeather)) ([QuillFeather](https://github.com/QuillFeather)) "
+                    "([QuillFeather](https://github.com/quillfeather)) ([OCTOCAT](https://github.com/octocat))\n", encoding="utf-8")
+    people = tmp_path / "people.yaml"
+    people.write_text("perforce: [QUILLFEATHER]\ncommunity: [OctoCat]\n", encoding="utf-8")
+    assert dict(count.count_contributions(post)) == {"QuillFeather": 3, "OCTOCAT": 1}
+
+    assert run_main(count, monkeypatch, ["--post", post, "--config", people]) == 0
+    out = capsys.readouterr().out
+    assert "Summary: 3 Perforce / 1 community / 0 bot / 0 unknown = 4 total" in out
+    assert "3  QuillFeather" in out and "quillfeather" not in out.replace("QuillFeather", "")
+
+
+def test_a_bot_is_reported_apart_from_the_perforce_and_community_totals(tmp_path, monkeypatch, capsys):
+    post = tmp_path / "post.md"
+    post.write_text("([github-actions](https://github.com/github-actions)) ([QuillFeather](https://github.com/QuillFeather))\n", encoding="utf-8")
+    people = tmp_path / "people.yaml"
+    people.write_text("perforce: [quillfeather]\nbots: [GitHub-Actions]\n", encoding="utf-8")
+    assert run_main(count, monkeypatch, ["--post", post, "--config", people]) == 0
+    out = capsys.readouterr().out
+    assert "Summary: 1 Perforce / 0 community / 1 bot / 0 unknown = 2 total" in out
+    assert "Automation (bot accounts) (1 contributions, 1 contributors)" in out
+
+
+def test_stage_5_refuses_a_config_that_still_uses_the_old_internal_key(tmp_path, monkeypatch, capsys):
+    post = tmp_path / "post.md"
+    post.write_text("([quillfeather](https://github.com/quillfeather))\n", encoding="utf-8")
+    people = tmp_path / "people.yaml"
+    people.write_text("internal: [quillfeather]\n", encoding="utf-8")
+    assert run_main(count, monkeypatch, ["--post", post, "--config", people]) == 1
+    assert "renamed 'perforce'" in capsys.readouterr().err
 
 
 # --- scripts/report_module_releases.py -----------------------------------------------------------------
 
 CHANGELOG = (f"## [v3.0.0](https://github.com/o/r/tree/v3.0.0) (2026-03-10)\n"
              f"- Add a thing [#1]({PR1}) ([octocat](https://github.com/octocat))\n"
-             f"- Fix another thing [#2]({PR2}) ([steveax](https://github.com/steveax))\n"
+             f"- Fix another thing [#2]({PR2}) ([quillfeather](https://github.com/quillfeather))\n"
              f"- A third change with no credit at all\n")
 CONFIG = {"default_source": "forge_changelog", "external_docs": {}, "manual_review": []}
 
 
 def resolver(session=None, posts_cache=None, live=False):
-    return report.AttributionResolver(session or FakeSession(), posts_cache or {}, {"steveax"}, {"octocat"}, allow_live_lookups=live)
+    return report.AttributionResolver(session or FakeSession(), posts_cache or {}, {"quillfeather"}, {"octocat"}, allow_live_lookups=live)
+
+
+def test_a_bot_credited_bullet_is_counted_as_neither_community_nor_unknown():
+    bot = report.AttributionResolver(FakeSession(), {}, {"quillfeather"}, {"octocat"}, allow_live_lookups=False, bots_set={"github-actions"})
+    bullets = [f"Bump [#1]({PR1}) ([GitHub-Actions](https://github.com/GitHub-Actions))",
+               f"Add [#2]({PR2}) ([octocat](https://github.com/octocat))"]
+    assert report._count_attribution(bullets, bot) == (1, 0) and bot.unknown_handles == set()
 
 
 @pytest.fixture
@@ -329,7 +369,9 @@ def test_the_resolver_prefers_inline_then_the_posts_cache_then_github_and_stops_
     stranger = resolver()
     assert stranger.resolve("Fix [#9](" + PR1 + ") ([stranger](https://github.com/stranger))") == "unknown"
     assert stranger.unknown_handles == {"stranger"}
-    assert resolver(posts_cache={PR1: "steveax"}).resolve(f"Fix [#1]({PR1})") == "internal"
+    stranger.resolve("Fix [#9](" + PR1 + ") ([Stranger](https://github.com/Stranger))")
+    assert stranger.unknown_handles == {"stranger"}                                                 # one person, listed once
+    assert resolver(posts_cache={PR1: "quillfeather"}).resolve(f"Fix [#1]({PR1})") == "perforce"
     assert resolver().resolve(f"Fix [#1]({PR1})") is None                                           # live lookups disabled
 
     limited = FakeSession({"api.github.com": FakeResponse(403)})

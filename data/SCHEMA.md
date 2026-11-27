@@ -243,8 +243,8 @@ descending:
 | `version` | string | e.g. `10.0.2` |
 | `release_date` | `YYYY-MM-DD` | **UTC** date of the release, matching the convention already used elsewhere in this pipeline (and what's published in `posts/`) |
 | `num_changes` | int or blank | top-level changelog bullets found for this version |
-| `num_community_contributions` | int or blank | subset of those bullets credited to a handle listed under `community` in `config/internal_contributors.yaml`. Only ever computed for `puppetlabs` rows — see below. |
-| `num_unknown_contributions` | int or blank | subset credited to a handle in **neither** list — a to-do counter meaning `config/internal_contributors.yaml` needs updating, not a contribution type. Only ever computed for `puppetlabs` rows — see below. |
+| `num_community_contributions` | int or blank | subset of those bullets credited to a handle listed under `community` in `config/perforce_contributors.yaml`. Only ever computed for `puppetlabs` rows — see below. |
+| `num_unknown_contributions` | int or blank | subset credited to a handle in **neither** list — a to-do counter meaning `config/perforce_contributors.yaml` needs updating, not a contribution type. Only ever computed for `puppetlabs` rows — see below. |
 
 **Blank vs. `0` is meaningful, not incidental:**
 
@@ -254,8 +254,8 @@ descending:
   `num_unknown_contributions`, for modules whose release notes are prose docs on
   help.puppet.com rather than a GitHub-hosted changelog) — **or**, in `--all-publishers` mode,
   the release's `publisher` simply isn't `puppetlabs`. The two contribution columns are never
-  computed for other publishers: `config/internal_contributors.yaml` is curated against
-  Puppet/Perforce staff and doesn't generalize to other publishers' contributors, and resolving
+  computed for other publishers: `config/perforce_contributors.yaml` is curated against
+  Perforce Puppet employees and doesn't generalize to other publishers' contributors, and resolving
   attribution for the whole Forge catalog's changelog bullets would need far more live GitHub
   lookups than the unauthenticated 60/hour limit allows.
 - **`0`** = knowable and genuinely zero — a changelog section was found and parsed
@@ -264,7 +264,7 @@ descending:
 The columns do not necessarily sum to `num_changes`: a bullet with no PR reference at all (a
 pure-maintenance change with nobody to credit) counts toward `num_changes` only, not either
 contribution column. The remainder after subtracting community + unknown from `num_changes` is
-internal-authored changes plus unattributed ones.
+Perforce-authored, bot-authored and unattributed changes.
 
 Deleted/withdrawn releases (Forge's `deleted_at` set) are excluded entirely, never rowed.
 
