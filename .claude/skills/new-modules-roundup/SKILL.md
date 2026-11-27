@@ -25,8 +25,7 @@ Design: [docs/specs/new-modules-roundup.md](../../../docs/specs/new-modules-roun
   stderr rather than restating a range yourself.
 - `data/` is gitignored scratch; `posts/` is tracked. Never commit unless asked.
 - **Never edit the generated post's prose.** The opening and closing come from the template and the rest
-  from the content YAML. To change what the post says, edit the content YAML (including `intro_hook`) and
-  regenerate. The user's own hand edits to their copy are free, and `--validate` is the check run on that
+  from the content YAML. To change what the post says, edit the content YAML and regenerate. The user's own hand edits to their copy are free, and `--validate` is the check run on that
   edited copy.
 - **Spotlights are operator-requested only.** The user names the modules, for example
   `--spotlight datajt-glpi,albatrossflavour-soundwave`. You never choose spotlight modules,
@@ -36,7 +35,8 @@ Design: [docs/specs/new-modules-roundup.md](../../../docs/specs/new-modules-roun
   `force_include` / `force_exclude` are a last resort and each needs a `reason`.
 - **Product names:** write "Puppet Core" and "Puppet Enterprise" (Puppet Enterprise includes
   Puppet Core). Never use the bare word "Puppet" for the product. Proper names such as
-  "Puppet Forge" and "Puppet Development Kit" are fine.
+  "Puppet Forge" and "Puppet Development Kit" are fine, and so is a generic "Puppet" before code, manifest(s), DSL, language, module(s), class(es) and resource(s) (as in
+  "Puppet code"). "Compatible with Puppet" and "Puppet 8" are not.
 - Unlike the roundup, **generation and `--validate` exit non-zero on any failure.** Read the
   output anyway, since warnings print without failing.
 - `{month}` below is the lowercase month name (`november`), `{Month}` the capitalized one.
@@ -66,7 +66,10 @@ since it may carry hand edits.
 ```
 
 Takes a minute or two, because it pages the Forge listing and then fetches each module that
-survives the cheap checks, with a short delay between requests. It writes:
+survives the cheap checks, with a short delay between requests. Each module that every other rule
+would include also gets one polite request to its own source repository (rule Q4): a definitive 404 or
+410 there excludes the module (a private or blocked repository, so the Source link would be dead), and
+anything else, such as a timeout or a rate limit, only raises a signal. It writes:
 
 - `data/{month}_{year}_new_modules.json`: the discovery JSON (schema in `data/SCHEMA.md`)
 - `data/{month}_{year}_new_modules_filter_report.md`: what was excluded and why
@@ -92,7 +95,9 @@ present, in this order:
 1. the summary line: candidates, included, catch-up modules, excluded by rule (E3 included),
    near-misses
 2. the **Excluded** table from the filter report, with rule and evidence
-3. the **Included with signals** table, which is where a fork that slipped through shows up
+3. the **Included with signals** table, which is where a fork that slipped through shows up. A
+   `Q4_source_unreachable` signal there means the source link could not be checked (the evidence says
+   why), so open that link by hand and say what you found
 4. the **Catch-up pool** table, including what is "still ineligible" and why
 5. which live month of the six the run is in (the summary prints it)
 
@@ -122,12 +127,12 @@ and read it before writing. Leave `spotlights` empty unless the user named modul
 
 Writes `posts/{year}-{MM} {Month} {year} New Modules on Puppet Forge.md`. A non-zero exit
 means fix the **YAML** (a missing entry, an unknown slug, too many sentences or highlights, a character
-outside the plain-prose allowlist, or a spotlight `usage` field),
-not the post. Warnings (a description outside 2-3 sentences, a bare "Puppet") don't fail the
-run, so read them and fix them.
+outside the plain-prose allowlist, a spotlight `usage` field, or an `intro_hook` key, which no longer
+exists), not the post. Warnings (a description outside 2-3 sentences, a bare "Puppet" used for the
+product) don't fail the run, so read them and fix them.
 
-If the script prints a launch-post note, the opening needs rewording by the user, since the opening comes from
-the template. Report that; don't edit the post yourself.
+If the script prints a launch-post note, the "This month" sentence needs rewording by the user, since it
+comes from the template. Report that; don't edit the post yourself.
 
 ## Step 5 — Review and validate (read-only)
 
@@ -155,6 +160,7 @@ Tell the user:
 - which earlier arrivals appeared and why: what qualified each one, meaning a declared
   requirement in its metadata, or the Validated or Supported badge. An arrival through a newly
   earned badge is the signal that the compatibility harness's badge loop is working.
+- which modules Q4 excluded for a dead source link, and which source links could not be checked
 - which modules were spotlighted, if the user asked for any
 - the filter summary, including how many modules E3 held back
 - during calibration, every rule, threshold or label change you made this run

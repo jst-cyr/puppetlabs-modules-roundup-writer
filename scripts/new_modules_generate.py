@@ -67,10 +67,13 @@ NO_NEW_MODULES_SENTENCE = "No new module met the bar this month. Let's take a lo
 _COMMENT_RE = re.compile(r'<!--.*?-->', re.DOTALL)
 _TOKEN_RE = re.compile(r'\{\{|\}\}')
 _SENTENCE_SPLIT_RE = re.compile(r'(?<=[.!?])\s+(?=[A-Z0-9`"\'(\[*_])')
-# A bare "Puppet" that isn't the start of a proper name. Post wording uses the product names
-# "Puppet Core" and "Puppet Enterprise" instead. Used only to WARN about content text.
-_BARE_PUPPET_RE = re.compile(
-    r'\bPuppet\b(?!\s+(?:Core|Enterprise|Forge|Development|Bolt|Server|Labs|Module|Community|agent|Agent)\b)')
+# A bare "Puppet" that isn't the start of a proper name or a generic phrase. Post wording uses the product
+# names "Puppet Core" and "Puppet Enterprise" instead. Used only to WARN about content text (never the template).
+# Allowed after "Puppet": the proper names below (as written) and the generic nouns below (any case), as in
+# "Puppet code" or "Puppet modules". "compatible with Puppet", "for Puppet" and "Puppet 8" still warn.
+_PROPER_NAMES = 'Core|Enterprise|Forge|Development|Bolt|Server|Labs|Module|Community|agent|Agent'
+_GENERIC_NOUNS = 'code|manifests?|DSL|language|modules?|class(?:es)?|resources?'
+_BARE_PUPPET_RE = re.compile(rf'\bPuppet\b(?!\s+(?:(?:{_PROPER_NAMES})|(?i:{_GENERIC_NOUNS}))\b)')
 
 
 class GenerationError(Exception):
@@ -157,8 +160,6 @@ def disallowed_characters(text: str, allowed_punctuation: str, allow_newline: bo
 def _text_fields(content: Dict[str, Any]) -> List[Tuple[str, str, str, str]]:
     """(label, text, kind, limit key) for every free-text field. kind is 'line' or 'paragraphs'."""
     fields: List[Tuple[str, str, str, str]] = []
-    if content.get('intro_hook'):
-        fields.append(('intro_hook', str(content['intro_hook']), 'line', 'intro_hook_max_chars'))
     for spot in content.get('spotlights') or []:
         slug = spot.get('slug')
         if spot.get('title'):
@@ -232,6 +233,10 @@ def validate_content(
     if not isinstance(content, dict):
         return ["content YAML must be a mapping"], []
 
+    if 'intro_hook' in content:
+        errors.append("intro_hook is no longer supported; remove it from the content YAML "
+                      "(the opening comes from the template)")
+
     if str(content.get('month', '')).strip().lower() != month_name.lower() or content.get('year') != year:
         errors.append(f"content says {content.get('month')} {content.get('year')} but the discovery window is "
                       f"{month_name} {year}")
@@ -299,7 +304,7 @@ def validate_content(
             errors.append(f"{label}: contains a raw HTML tag; write plain Markdown")
         if _BARE_PUPPET_RE.search(text):
             warnings.append(f"{label}: uses the bare word 'Puppet'; say Puppet Core or Puppet Enterprise "
-                            "when you mean the product")
+                            "when you mean the product (generic uses such as 'Puppet code' are fine)")
     return errors, warnings
 
 
@@ -456,12 +461,17 @@ def _identity(module: Dict[str, Any]) -> Dict[str, str]:
     }
 
 
-def _checked_note(module: Dict[str, Any], allowed_punctuation: Optional[str] = None) -> str:
-    """The 'Published earlier' note, held to the same rules as written text."""
-    note = normalize_text(module.get('catch_up_note') or '')
-    if not note:
-        return ''
-    return _checked_text(f"{module.get('slug')} catch_up_note", note, allowed_punctuation, 'description_max_chars')
+def published_earlier_note(module: Dict[str, Any]) -> str:
+    """The fixed sentence for an earlier arrival's 'Published earlier' line, from its first-release date alone.
+
+    Built here rather than read from the discovery JSON, so a stale or hand-edited note can't reach the post.
+    --validate checks each such line against this same text.
+    """
+    try:
+        return nmd.catch_up_note(date.fromisoformat(str(module.get('first_release_date'))))
+    except ValueError:
+        raise GenerationError(f"{module.get('slug')}: first_release_date {module.get('first_release_date')!r} "
+                              "is not YYYY-MM-DD")
 
 
 def render_module_block(pattern: str, module: Dict[str, Any], entry: Dict[str, Any],
@@ -500,7 +510,7 @@ def render_module_block(pattern: str, module: Dict[str, Any], entry: Dict[str, A
         'OWNER_URL_1': ident['owner_url'],
         'FORGE_URL_1': ident['forge_url'],
         'SOURCE_URL_1': source_url or '',
-        'CATCH_UP_NOTE_1': _checked_note(module, allowed_punctuation),
+        'CATCH_UP_NOTE_1': published_earlier_note(module) if module.get('kind') == nmd.KIND_CATCH_UP else '',
         'MODULE_DESCRIPTION_1': normalize_text(entry['description']),
         'MODULE_HIGHLIGHTS_1': bullets,
         'FACTS_LINE_1': facts,
@@ -522,18 +532,20 @@ def render_spotlight_block(pattern: str, module: Dict[str, Any], spot: Dict[str,
     return tidy(block).rstrip('\n')
 
 
-def render_header(header: str, content: Dict[str, Any], new_count: int, publisher_count: int,
-                  catch_up_count: int) -> str:
+def render_header(header: str, featured_count: int, publisher_count: int, catch_up_count: int) -> str:
+    """Fill the intro. `featured_count` counts every module in the list (debuts and earlier arrivals together)
+    and `publisher_count` the distinct owners among them."""
     header = strip_comments(header)
-    header = header.replace('{{NEW_MODULE_COUNT}} new modules', _plural(new_count, 'new module'))
+    header = header.replace('{{NEW_MODULE_COUNT}} new modules', _plural(featured_count, 'new module'))
     header = header.replace('{{PUBLISHER_COUNT}} publishers', _plural(publisher_count, 'publisher'))
 
-    if new_count == 0:
-        # No debut modules: say so instead of "This month, **0 new modules** arrived".
-        header = re.sub(r"^This month, .*$", NO_NEW_MODULES_SENTENCE, header, flags=re.MULTILINE)
+    debut_count = featured_count - catch_up_count
+    if debut_count == 0:
+        # Only earlier arrivals: say that no new module met the bar instead of counting the earlier ones as new.
+        header = re.sub(r"^This month we have .*$", NO_NEW_MODULES_SENTENCE, header, flags=re.MULTILINE)
 
     # The conditional paragraph: only when at least one earlier arrival is in the list.
-    earlier_re = re.compile(r'^The list also includes .*\n?', re.MULTILINE)
+    earlier_re = re.compile(r'^That includes .*\n?', re.MULTILINE)
     if catch_up_count == 0:
         header = earlier_re.sub('', header)
     else:
@@ -542,11 +554,8 @@ def render_header(header: str, content: Dict[str, Any], new_count: int, publishe
         if catch_up_count == 1:
             header = header.replace('that are now ready', 'that is now ready').replace(
                 'on their entries', 'on its entry')
-        if new_count == 0:
-            header = header.replace('The list also includes', 'The list includes')
-
-    if not normalize_text(content.get('intro_hook') or ''):
-        header = re.sub(r'^\{\{INTRO_HOOK\}\}\n?', '', header, flags=re.MULTILINE)
+        if debut_count == 0:
+            header = header.replace('That includes', 'The list includes')
     return header
 
 
@@ -562,10 +571,9 @@ def generate_post(
 
     entries = {e['slug']: e for e in content.get('modules') or []}
     labels = discovery.get('requirement_labels') or {}
-    debut = [m for m in modules if m['kind'] == nmd.KIND_DEBUT]
     catch_up = [m for m in modules if m['kind'] == nmd.KIND_CATCH_UP]
 
-    header = render_header(parts['header'], content, len(debut), len({m['owner'] for m in debut}),
+    header = render_header(parts['header'], len(modules), len({m['owner'].lower() for m in modules}),
                            len(catch_up))
 
     by_slug = {m['slug']: m for m in modules}
@@ -582,7 +590,6 @@ def generate_post(
         'MONTH_NAME': month_name,
         'YEAR': str(year),
         'CATCH_UP_LOOKBACK_MONTHS': str(_count(discovery.get('catch_up_lookback_months', 12))),
-        'INTRO_HOOK': normalize_text(content.get('intro_hook') or ''),
     }
     sections[0] = _fill(sections[0], template_values)
     list_intro = _fill(strip_comments(parts['list_intro']).strip('\n'), template_values)
@@ -1039,6 +1046,11 @@ def validate_post(
         if author_link not in block:
             failures.append(f"{module['slug']}: missing author link {author_link[2:-1]}")
         has_note = PUBLISHED_EARLIER_MARKER in block
+        if module['kind'] == nmd.KIND_CATCH_UP and has_note:
+            expected = f"{PUBLISHED_EARLIER_MARKER} {published_earlier_note(module)}"
+            if expected not in [line.strip() for line in block.splitlines()]:
+                failures.append(f"{module['slug']}: the 'Published earlier' line is not the fixed wording; "
+                                f"expected \"{expected}\"")
         if module['kind'] == nmd.KIND_CATCH_UP and not has_note:
             failures.append(f"{module['slug']}: earlier arrival is missing its 'Published earlier' line")
         if module['kind'] != nmd.KIND_CATCH_UP and has_note:
@@ -1171,9 +1183,9 @@ def run_generate(args) -> int:
     print(f"Generated {output}: {len(modules) - catch_up} new modules, {catch_up} earlier arrivals "
           f"({len(content.get('spotlights') or [])} spotlights)", file=sys.stderr)
     if catch_up and not discovery.get('featured_count'):
-        print("NOTE: no earlier new-modules post exists, so this looks like the launch post. The opening comes from "
-              "the template, so the person publishing should reword the opening paragraph and the 'This month' "
-              "sentence by hand so they say it covers earlier months as well (the skill never edits post prose).",
+        print("NOTE: no earlier new-modules post exists, so this looks like the launch post. The 'This month' "
+              "sentence comes from the template, so the person publishing should reword it by hand so it says the "
+              "list covers earlier months as well (the skill never edits post prose).",
               file=sys.stderr)
 
     failures = validate_post(post, discovery, posts_dir, output, template_text)

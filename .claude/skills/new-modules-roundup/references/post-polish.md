@@ -2,7 +2,7 @@
 
 **Claude never edits the post's prose.** The generated file in `posts/` is read-only for you. The opening
 and the closing come from the template, and every module description comes from the content YAML.
-So the only way to change what the post says is to **edit the content YAML (including `intro_hook`) and
+So the only way to change what the post says is to **edit the content YAML and
 regenerate**. The person publishing the post is free to edit their own copy by hand, and
 `--validate` is the check run on that edited copy.
 
@@ -26,9 +26,8 @@ anything Claude typed straight into the post could carry a link or markup that n
 3. **Run `--validate` on the generated post** (below) and fix what it reports at the source.
 4. **Hand the post to the user** and say what is theirs to change by hand: the opening paragraph, the
    "This month" sentence and the closing all come from the template. For a **launch post** (the
-   generator prints a launch note) the opening says "over the past month" and needs rewording by the
-   user so it covers the earlier months as well. Say so in your report. `intro_hook` is the one line of
-   intro prose you can supply, through the content YAML.
+   generator prints a launch note) the "This month" sentence needs rewording by the user so it says the
+   list covers the earlier months as well. Say so in your report.
 5. **When the user has edited their copy,** run `--validate` on that copy. If they added a link of their
    own, such as a related article, pass it with `--allow-link` (repeatable).
 
@@ -41,7 +40,7 @@ config or the discovery JSON) and regenerate:
 - version numbers and first-release dates
 - Forge, source and author links, and the author's display name
 - the facts line
-- the "Published earlier" lines and their wording
+- the "Published earlier" lines and their wording (one fixed sentence built from the first-release month)
 - the **AI Disclosure** section, which is emitted verbatim from `templates/new-modules-roundup.md`.
   If it needs to change, change the template, and say so.
 - the "How Modules Make This List" and "Publish Your Own" sections. They state the eligibility
@@ -51,7 +50,8 @@ config or the discovery JSON) and regenerate:
 
 - **Puppet Core** and **Puppet Enterprise** for the products (Puppet Enterprise includes Puppet
   Core). Never the bare word "Puppet" for the product in anything you write. Proper names such as
-  "Puppet Forge" and "Puppet Development Kit" are fine.
+  "Puppet Forge" and "Puppet Development Kit" are fine, and so is a generic "Puppet code", "Puppet modules"
+  or "Puppet manifests" (see the allowlist in [content-yaml.md](content-yaml.md)).
 - If the template's own boilerplate uses a bare "Puppet" for the product, don't work around it in
   one post. Flag it to the user so the template can be fixed once.
 - Factual, not promotional: no superlatives, no "must-have", and nothing about quality, popularity
@@ -78,7 +78,7 @@ each link the user added by hand.
 - every included module has a block, no excluded module appears, and the blocks are in first-release
   order
 - every block has its Forge link and author link, and a "Published earlier" line only on the earlier
-  arrivals, with the matching intro sentence
+  arrivals, each with exactly the fixed wording for its first-release month, with the matching intro sentence
 - no module already featured in another post appears
 - **every link in the post that is outside inline code** (see the known gap below). In a module's block a link may only go to the Forge or to
   that module's own checked source URL. Everywhere else it may go to the Forge, to a link that the
@@ -115,7 +115,7 @@ each link the user added by hand.
 - [ ] No bare "Puppet" for the product in text you wrote, in the content YAML.
 - [ ] Source links, author names and facts lines look right, as above.
 - [ ] The opening and closing read acceptably. The user changes them by hand if not. For a launch post
-      the opening is reworded by the user.
+      the "This month" sentence is reworded by the user.
 - [ ] Title and every in-body month and year name the target month.
 - [ ] Spotlights, if any, are exactly the modules the user named.
 - [ ] File name is `{year}-{MM} {Month} {year} New Modules on Puppet Forge.md`, with the target

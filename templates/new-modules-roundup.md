@@ -2,17 +2,16 @@
 
 **Tags:** #puppet #community
 
-Welcome to the {{MONTH_NAME}} {{YEAR}} recap of new modules, where we shine a light on the brand-new modules the Puppet community published for the first time to the [Puppet Forge](https://forge.puppet.com) over the past month. Every one of these modules is the result of someone deciding to share their work with the rest of us.
+Welcome to the {{MONTH_NAME}} {{YEAR}} recap of new modules, where we shine a light on the modules the Puppet community published for the first time to the [Puppet Forge](https://forge.puppet.com). Every one of these modules is the result of someone deciding to share their work with the rest of us.
 
-{{INTRO_HOOK}}
+<!-- LAUNCH POST ONLY: the first post covers earlier months as well as the current one, so the "This month" sentence below should be reworded to say so. Remove this comment otherwise. -->
 
-<!-- LAUNCH POST ONLY: the first post covers earlier months as well as the current one, so the opening paragraph above ("over the past month") and the "This month" sentence below should be reworded to say so. Remove this comment otherwise. -->
+This month we have **{{NEW_MODULE_COUNT}} new modules** being featured from **{{PUBLISHER_COUNT}} publishers**. Let's take a look at the list!
 
-This month, **{{NEW_MODULE_COUNT}} new modules** arrived from **{{PUBLISHER_COUNT}} publishers**. Let's take a look at the list!
-
-<!-- CONDITIONAL: emit the next sentence only when at least one entry below carries a "Published earlier" note. Remove it otherwise.
-If there are NO new modules this month but there are earlier arrivals, replace the "This month" sentence above with one saying no new module met the bar this month. -->
-The list also includes **{{CATCH_UP_COUNT}} earlier arrivals** that are now ready to try. Look for the "Published earlier" note on their entries.
+<!-- The counts cover every module in the list: debuts and earlier arrivals together, and the publishers are the distinct owners among them.
+CONDITIONAL: emit the next sentence only when at least one entry below carries a "Published earlier" note. Remove it otherwise.
+If there are NO debut modules this month but there are earlier arrivals, replace the "This month" sentence above with one saying no new module met the bar this month. -->
+That includes **{{CATCH_UP_COUNT}} earlier arrivals** that are now ready to try. Look for the "Published earlier" note on their entries.
 
 ## Spotlight
 
@@ -43,9 +42,8 @@ The following lists every module that made its first Puppet Forge release in {{M
 🌟 ***First release:*** {{FIRST_RELEASE_DATE_1}} · 👤 [{{AUTHOR_1}}]({{OWNER_URL_1}}) · 🌐 [View on the Forge]({{FORGE_URL_1}}) · 💻 [Source]({{SOURCE_URL_1}})
 
 <!-- CONDITIONAL: emit the next line only for earlier arrivals (modules first released before this month). Remove it for every other module.
-CATCH_UP_NOTE is generated from fixed strings, never free text, e.g.:
-"This module was first released in October 2026 and has since been validated against Puppet Core, so it also works with the matching version of Puppet Enterprise."
-"This module was first released in October 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata."
+CATCH_UP_NOTE is one fixed sentence built by code from the module's first-release month, never free text:
+"This module was first released in October 2026 but hasn't been featured before in our recaps."
 Earlier arrivals show their CURRENT latest version, since they have no release this month. -->
 ⏪ ***Published earlier:*** {{CATCH_UP_NOTE_1}}
 

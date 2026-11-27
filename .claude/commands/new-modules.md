@@ -23,8 +23,8 @@ Follow the `new-modules-roundup` skill from Step 0 through Step 6. In particular
   skip it. Never generate an empty post.
 - Generation and `--validate` exit non-zero on a failure, so read the output and fix the cause.
 - **Never edit the generated post's prose.** The opening and closing come from the template. Change what
-  the post says only by editing the content YAML (including `intro_hook`) and regenerating. Review the post
+  the post says only by editing the content YAML and regenerating. Review the post
   read-only, run `--validate`, and tell the user which wording is theirs to change by hand (for example the
-  opening of a launch post). `--validate` is also the check run on their edited copy; if they added a link of
+  "This month" sentence of a launch post). `--validate` is also the check run on their edited copy; if they added a link of
   their own (a related article, say), pass it with `--allow-link URL` (repeatable), or validation fails on it.
 - Leave the post uncommitted and report what's unresolved.

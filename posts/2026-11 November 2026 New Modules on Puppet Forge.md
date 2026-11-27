@@ -2,13 +2,11 @@
 
 **Tags:** #puppet #community
 
-Welcome to the November 2026 recap of new modules, where we shine a light on the brand-new modules the Puppet community published for the first time to the [Puppet Forge](https://forge.puppet.com) over the past month. Every one of these modules is the result of someone deciding to share their work with the rest of us.
+Welcome to the November 2026 recap of new modules, where we shine a light on the modules the Puppet community published for the first time to the [Puppet Forge](https://forge.puppet.com). Every one of these modules is the result of someone deciding to share their work with the rest of us.
 
-Five modules from one author describe GLPI, Greenbone and the Proxmox family declaratively, and several others arrive in related families from a single author.
+This month we have **54 new modules** being featured from **35 publishers**. Let's take a look at the list!
 
-This month, **18 new modules** arrived from **9 publishers**. Let's take a look at the list!
-
-The list also includes **41 earlier arrivals** that are now ready to try. Look for the "Published earlier" note on their entries.
+That includes **36 earlier arrivals** that are now ready to try. Look for the "Published earlier" note on their entries.
 
 ## New Puppet Forge Modules for November 2026
 
@@ -20,7 +18,7 @@ The following lists every module that made its first Puppet Forge release in Nov
 
 🌟 ***First release:*** 2026-01-09 · 👤 [Tobias Brox](https://forge.puppet.com/modules/tobixen) · 🌐 [View on the Forge](https://forge.puppet.com/modules/tobixen/aur_yay) · 💻 [Source](https://github.com/tobixen/puppet-aur-yay)
 
-⏪ ***Published earlier:*** This module was first released in January 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in January 2026 but hasn't been featured before in our recaps.
 
 Provides a yay package provider so that packages from both the official Arch Linux repositories and the Arch User Repository can be managed. It sets up the dedicated user and sudoers rules that yay needs, since yay cannot run as root, and makes yay the default package provider.
 
@@ -34,7 +32,7 @@ Provides a yay package provider so that packages from both the official Arch Lin
 
 🌟 ***First release:*** 2026-01-15 · 👤 [SIMP](https://forge.puppet.com/modules/simp) · 🌐 [View on the Forge](https://forge.puppet.com/modules/simp/compliance_engine) · 💻 [Source](https://github.com/simp/rubygem-simp-compliance_engine.git)
 
-⏪ ***Published earlier:*** This module was first released in January 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in January 2026 but hasn't been featured before in our recaps.
 
 Works with Sicura Compliance Engine data and exposes it as a Hiera backend. It also provides a command line tool that can dump the compliance data, dump it as Hiera data and open an interactive shell for inspecting it.
 
@@ -46,7 +44,7 @@ Works with Sicura Compliance Engine data and exposes it as a Hiera backend. It a
 
 🌟 ***First release:*** 2026-02-12 · 👤 [Tobias Brox](https://forge.puppet.com/modules/tobixen) · 🌐 [View on the Forge](https://forge.puppet.com/modules/tobixen/inventory_md) · 💻 [Source](https://github.com/tobixen/puppet-inventory-md)
 
-⏪ ***Published earlier:*** This module was first released in February 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in February 2026 but hasn't been featured before in our recaps.
 
 Deploys the inventory-md application, a Python tool for keeping a home inventory, and creates systemd services for its API endpoints. Several inventory instances can run on the same host, and an Anthropic API key can optionally be supplied to enable AI-powered chat.
 
@@ -58,7 +56,7 @@ Deploys the inventory-md application, a Python tool for keeping a home inventory
 
 🌟 ***First release:*** 2026-02-16 · 👤 [Raman Vasikarla](https://forge.puppet.com/modules/raman12368) · 🌐 [View on the Forge](https://forge.puppet.com/modules/raman12368/azure_vm_tags) · 💻 [Source](https://github.com/raman1236/azure_vm_tags)
 
-⏪ ***Published earlier:*** This module was first released in February 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in February 2026 but hasn't been featured before in our recaps.
 
 Manages tags on Azure virtual machines through the Azure REST API, using a custom type and provider that run from within the machine itself. It authenticates with Azure Managed Identity.
 
@@ -73,7 +71,7 @@ Manages tags on Azure virtual machines through the Azure REST API, using a custo
 
 🌟 ***First release:*** 2026-02-23 · 👤 [Example42](https://forge.puppet.com/modules/example42) · 🌐 [View on the Forge](https://forge.puppet.com/modules/example42/pabawi) · 💻 [Source](https://github.com/example42/puppet-pabawi)
 
-⏪ ***Published earlier:*** This module was first released in February 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in February 2026 but hasn't been featured before in our recaps.
 
 Installs and configures Pabawi, a unified web interface for infrastructure tools including Bolt, PuppetDB, Puppet Server, Hiera, Ansible, SSH, Proxmox and AWS. The module handles package management, SSL certificates, proxy settings and the configuration of each integration.
 
@@ -85,7 +83,7 @@ Installs and configures Pabawi, a unified web interface for infrastructure tools
 
 🌟 ***First release:*** 2026-03-06 · 👤 [Simon Lauger](https://forge.puppet.com/modules/slauger) · 🌐 [View on the Forge](https://forge.puppet.com/modules/slauger/etckeeper) · 💻 [Source](https://github.com/slauger/puppet-etckeeper)
 
-⏪ ***Published earlier:*** This module was first released in March 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in March 2026 but hasn't been featured before in our recaps.
 
 Installs and configures etckeeper with git as the version control backend, which keeps /etc under version control. It commits changes to /etc when packages are installed, and a daily cron job takes care of changes that are still uncommitted.
 
@@ -97,7 +95,7 @@ Installs and configures etckeeper with git as the version control backend, which
 
 🌟 ***First release:*** 2026-03-11 · 👤 [markt.de](https://forge.puppet.com/modules/markt) · 🌐 [View on the Forge](https://forge.puppet.com/modules/markt/opn) · 💻 [Source](https://github.com/markt-de/puppet-opn)
 
-⏪ ***Published earlier:*** This module was first released in March 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in March 2026 but hasn't been featured before in our recaps.
 
 Manages OPNsense firewalls through their API, with resource types for a long list of features. These include firewall rules, aliases and gateways, IPsec and OpenVPN, HAProxy, KEA DHCP, users, trust certificates and cron jobs. Several devices can be managed from one setup.
 
@@ -105,37 +103,11 @@ Manages OPNsense firewalls through their API, with resource types for a long lis
 
 ---
 
-### dnsrobot/dnsrobot 0.1.0
-
-🌟 ***First release:*** 2026-03-13 · 👤 [DNS Robot](https://forge.puppet.com/modules/dnsrobot) · 🌐 [View on the Forge](https://forge.puppet.com/modules/dnsrobot/dnsrobot) · 💻 [Source](https://github.com/dnsrobot/puppet-dnsrobot)
-
-⏪ ***Published earlier:*** This module was first released in March 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
-
-Installs and manages the DNS Robot command line tool through npm, and manages Node.js by default. The tool offers more than 50 DNS and network checks, such as DNS lookups, WHOIS, SSL checks and SPF, DKIM and DMARC validation.
-
-- Can pin a specific version or leave Node.js unmanaged
-
-🧩 Supports: Ubuntu, Debian, CentOS, RedHat · Puppet Core >= 7.0.0 < 9.0.0
-
----
-
-### tobixen/scaip_proxy 0.2.0
-
-🌟 ***First release:*** 2026-03-14 · 👤 [Tobias Brox](https://forge.puppet.com/modules/tobixen) · 🌐 [View on the Forge](https://forge.puppet.com/modules/tobixen/scaip_proxy) · 💻 [Source](https://github.com/tobixen/sip-proxy)
-
-⏪ ***Published earlier:*** This module was first released in March 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
-
-Installs and configures Kamailio as a transparent SIP proxy for SCAIP alarm devices on isolated RFC1918 networks. The proxy forwards alarm traffic to an upstream SCAIP server over TLS, handles NAT traversal and exposes health, readiness and Prometheus metrics endpoints.
-
-🧩 Supports: Debian, Ubuntu · Puppet Core >= 7.0.0 < 9.0.0
-
----
-
 ### pdemon/kea_dhcp 0.11.2
 
 🌟 ***First release:*** 2026-03-20 · 👤 [Phil DeMonaco](https://forge.puppet.com/modules/pdemon) · 🌐 [View on the Forge](https://forge.puppet.com/modules/pdemon/kea_dhcp) · 💻 [Source](https://github.com/pdemonaco/puppet-kea_dhcp)
 
-⏪ ***Published earlier:*** This module was first released in March 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in March 2026 but hasn't been featured before in our recaps.
 
 Installs and configures the ISC Kea DHCP server, including its PostgreSQL backend. It covers global options, subnets, host reservations, interface settings and dynamic DNS.
 
@@ -149,7 +121,7 @@ Installs and configures the ISC Kea DHCP server, including its PostgreSQL backen
 
 🌟 ***First release:*** 2026-03-20 · 👤 [Joyful Lee](https://forge.puppet.com/modules/joy) · 🌐 [View on the Forge](https://forge.puppet.com/modules/joy/homebrew) · 💻 [Source](https://github.com/puppetjoy/puppet-homebrew.git)
 
-⏪ ***Published earlier:*** This module was first released in March 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in March 2026 but hasn't been featured before in our recaps.
 
 Manages Homebrew on macOS, installing or removing it through the supported macOS package. It adds a package provider for formulae and casks, a defined type for taps and a service provider that manages formula services. The module is intentionally narrow, covering macOS on arm64 with Homebrew under /opt/homebrew.
 
@@ -157,35 +129,11 @@ Manages Homebrew on macOS, installing or removing it through the supported macOS
 
 ---
 
-### beyondtrust/passwordsafe 1.0.0
-
-🌟 ***First release:*** 2026-03-26 · 👤 [BeyondTrust](https://forge.puppet.com/modules/beyondtrust) · 🌐 [View on the Forge](https://forge.puppet.com/modules/beyondtrust/passwordsafe) · 💻 [Source](https://github.com/BeyondTrust/ps-integration-puppet-module)
-
-⏪ ***Published earlier:*** This module was first released in March 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
-
-Retrieves secrets and managed account credentials from a BeyondTrust Password Safe instance, using the BeyondTrust Ruby SDK. Its two Deferred functions run on the agent when the catalog is applied, so sensitive values never pass through the Puppet Server.
-
-🧩 Supports: CentOS, OracleLinux, RedHat, Scientific, Rocky, AlmaLinux, Debian, Ubuntu, Solaris, windows · Puppet Core >= 7.24 < 9.0.0
-
----
-
-### saksham/nginx 0.1.0
-
-🌟 ***First release:*** 2026-03-26 · 👤 [saksham](https://forge.puppet.com/modules/saksham) · 🌐 [View on the Forge](https://forge.puppet.com/modules/saksham/nginx) · 💻 [Source](https://github.com/saksham/puppet-nginx)
-
-⏪ ***Published earlier:*** This module was first released in March 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
-
-Installs and manages the nginx web server.
-
-🧩 Supports: CentOS, OracleLinux, RedHat, Scientific, Rocky, AlmaLinux, Debian, Ubuntu, windows · Puppet Core >= 7.24 < 9.0.0
-
----
-
 ### klabsystems/dead_code_detector 2.0.1
 
 🌟 ***First release:*** 2026-04-08 · 👤 [Kevin](https://forge.puppet.com/modules/klabsystems) · 🌐 [View on the Forge](https://forge.puppet.com/modules/klabsystems/dead_code_detector) · 💻 [Source](https://github.com/klab-systems/dead_code_detector)
 
-⏪ ***Published earlier:*** This module was first released in April 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in April 2026 but hasn't been featured before in our recaps.
 
 Identifies unused classes, types, functions, templates and static files in your manifests and modules. A full audit plan produces one dead code report in a single run, and seven individual tasks allow more targeted analysis. It runs through the Puppet Enterprise orchestrator, or through Bolt with Puppet Core.
 
@@ -197,7 +145,7 @@ Identifies unused classes, types, functions, templates and static files in your 
 
 🌟 ***First release:*** 2026-04-08 · 👤 [OnePAM.com](https://forge.puppet.com/modules/onepam) · 🌐 [View on the Forge](https://forge.puppet.com/modules/onepam/onepam) · 💻 [Source](https://github.com/onepamcom/onepam-puppet)
 
-⏪ ***Published earlier:*** This module was first released in April 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in April 2026 but hasn't been featured before in our recaps.
 
 Deploys the OnePAM agent on Linux servers. OnePAM is a unified Zero Trust privileged access management platform, and the module configures the agent with a tenant ID, a server URL and an optional group and log level.
 
@@ -209,7 +157,7 @@ Deploys the OnePAM agent on Linux servers. OnePAM is a unified Zero Trust privil
 
 🌟 ***First release:*** 2026-04-21 · 👤 [Pat Riehecky](https://forge.puppet.com/modules/jcpunk) · 🌐 [View on the Forge](https://forge.puppet.com/modules/jcpunk/otel_collector) · 💻 [Source](https://github.com/jcpunk/puppet-otel_collector)
 
-⏪ ***Published earlier:*** This module was first released in April 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in April 2026 but hasn't been featured before in our recaps.
 
 Deploys the OpenTelemetry Collector, assembling its configuration from ordered YAML fragments so that several Hiera layers or other modules can contribute pipeline components without replacing each other. The collector can optionally run as a rootful podman quadlet container that is tied to the configuration file.
 
@@ -221,7 +169,7 @@ Deploys the OpenTelemetry Collector, assembling its configuration from ordered Y
 
 🌟 ***First release:*** 2026-04-27 · 👤 [ULHPC DevOps Team](https://forge.puppet.com/modules/ULHPC) · 🌐 [View on the Forge](https://forge.puppet.com/modules/ULHPC/warewulf)
 
-⏪ ***Published earlier:*** This module was first released in April 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in April 2026 but hasn't been featured before in our recaps.
 
 Manages Warewulf, a stateless and diskless container operating system provisioning system for large clusters of bare metal and virtual systems. The module is designed to be configured with Hiera.
 
@@ -233,7 +181,7 @@ Manages Warewulf, a stateless and diskless container operating system provisioni
 
 🌟 ***First release:*** 2026-05-05 · 👤 [psreed](https://forge.puppet.com/modules/psreed) · 🌐 [View on the Forge](https://forge.puppet.com/modules/psreed/ollama) · 💻 [Source](https://github.com/psreed/ollama)
 
-⏪ ***Published earlier:*** This module was first released in May 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in May 2026 but hasn't been featured before in our recaps.
 
 Installs and manages Ollama, the local LLM runtime. It manages the service, can expose Ollama on all network interfaces or a custom port, and keeps a defined set of models in place by pulling and removing them.
 
@@ -247,7 +195,7 @@ Installs and manages Ollama, the local LLM runtime. It manages the service, can 
 
 🌟 ***First release:*** 2026-05-05 · 👤 [Jack Peterson](https://forge.puppet.com/modules/jackdpeterson) · 🌐 [View on the Forge](https://forge.puppet.com/modules/jackdpeterson/codedeploy)
 
-⏪ ***Published earlier:*** This module was first released in May 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in May 2026 but hasn't been featured before in our recaps.
 
 Installs and enables the AWS CodeDeploy agent, which deploys applications to AWS instances from S3 or GitHub. The module downloads the agent package from the regional S3 bucket, configures it and makes sure the service is running.
 
@@ -261,7 +209,7 @@ Installs and enables the AWS CodeDeploy agent, which deploys applications to AWS
 
 🌟 ***First release:*** 2026-05-09 · 👤 [Anders Larsson](https://forge.puppet.com/modules/anderslarsson) · 🌐 [View on the Forge](https://forge.puppet.com/modules/anderslarsson/dnscrypt_proxy) · 💻 [Source](https://github.com/anders-larsson/puppet-dnscrypt_proxy)
 
-⏪ ***Published earlier:*** This module was first released in May 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in May 2026 but hasn't been featured before in our recaps.
 
 Installs, configures and manages the dnscrypt-proxy service, which protects DNS queries from being sent in the clear over the Internet. With no parameters set, it applies the default configuration shipped with dnscrypt-proxy.
 
@@ -273,7 +221,7 @@ Installs, configures and manages the dnscrypt-proxy service, which protects DNS 
 
 🌟 ***First release:*** 2026-05-11 · 👤 [Tony Green](https://forge.puppet.com/modules/albatrossflavour) · 🌐 [View on the Forge](https://forge.puppet.com/modules/albatrossflavour/dirty_frag) · 💻 [Source](https://github.com/albatrossflavour/dirty_frag)
 
-⏪ ***Published earlier:*** This module was first released in May 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in May 2026 but hasn't been featured before in our recaps.
 
 Detects and mitigates the dirty frag Linux kernel vulnerability, which affects IP fragment reassembly, across a fleet. A structured fact reports the vulnerability status, the state of each module and whether a reboot is needed, and the primary mitigation is to prevent the affected kernel modules from loading.
 
@@ -285,7 +233,7 @@ Detects and mitigates the dirty frag Linux kernel vulnerability, which affects I
 
 🌟 ***First release:*** 2026-05-11 · 👤 [Tony Green](https://forge.puppet.com/modules/albatrossflavour) · 🌐 [View on the Forge](https://forge.puppet.com/modules/albatrossflavour/copy_fail) · 💻 [Source](https://github.com/albatrossflavour/copy_fail)
 
-⏪ ***Published earlier:*** This module was first released in May 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in May 2026 but hasn't been featured before in our recaps.
 
 Detects and mitigates the Copy Fail Linux kernel vulnerability, which allows local privilege escalation through the kernel's AEAD interface. The mitigation depends on whether the affected module is built into the kernel or loadable. Built-in modules need a boot parameter and a reboot, while loadable ones can be blocked through modprobe configuration.
 
@@ -297,7 +245,7 @@ Detects and mitigates the Copy Fail Linux kernel vulnerability, which allows loc
 
 🌟 ***First release:*** 2026-05-20 · 👤 [Felipe Quintella](https://forge.puppet.com/modules/ffquintella) · 🌐 [View on the Forge](https://forge.puppet.com/modules/ffquintella/baseapp) · 💻 [Source](https://github.com/ffquintella/puppet-baseapp)
 
-⏪ ***Published earlier:*** This module was first released in May 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in May 2026 but hasn't been featured before in our recaps.
 
 Creates the standard application directory layout under /srv so that other modules can rely on a consistent on-disk structure for their apps, and manages ownership and mode on those directories. It also centralises the subordinate UID and GID ranges that rootless containers need.
 
@@ -309,7 +257,7 @@ Creates the standard application directory layout under /srv so that other modul
 
 🌟 ***First release:*** 2026-05-22 · 👤 [Kotty](https://forge.puppet.com/modules/Kotty666) · 🌐 [View on the Forge](https://forge.puppet.com/modules/Kotty666/podman_compose) · 💻 [Source](https://github.com/Kotty666/Kotty666-podman_compose)
 
-⏪ ***Published earlier:*** This module was first released in May 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in May 2026 but hasn't been featured before in our recaps.
 
 Installs podman-compose, builds compose files from Hiera data and manages them as systemd services, for both rootless and rootful operation. Each project gets its own systemd service, and changes to a compose file or an environment file recreate only the services that actually changed.
 
@@ -321,7 +269,7 @@ Installs podman-compose, builds compose files from Hiera data and manages them a
 
 🌟 ***First release:*** 2026-05-22 · 👤 [Kotty](https://forge.puppet.com/modules/Kotty666) · 🌐 [View on the Forge](https://forge.puppet.com/modules/Kotty666/crowdsec) · 💻 [Source](https://github.com/Kotty666/Kotty666-crowdsec)
 
-⏪ ***Published earlier:*** This module was first released in May 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in May 2026 but hasn't been featured before in our recaps.
 
 Installs and manages CrowdSec as a modular framework, covering the engine, the local API, collections, acquisition files, an application security component and allowlists. Bouncers are available for nginx, OpenResty and firewalls, and a central local API can serve remote bouncers through Hiera.
 
@@ -333,7 +281,7 @@ Installs and manages CrowdSec as a modular framework, covering the engine, the l
 
 🌟 ***First release:*** 2026-06-02 · 👤 [R Bennett](https://forge.puppet.com/modules/rfbennett) · 🌐 [View on the Forge](https://forge.puppet.com/modules/rfbennett/windows_features) · 💻 [Source](https://gitlab.com/rfbennett-puppet/windows_features)
 
-⏪ ***Published earlier:*** This module was first released in June 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in June 2026 but hasn't been featured before in our recaps.
 
 Manages Windows features from an array of feature definitions, with support for network-based source locations that some features require. Each feature can be present or absent, and can request a restart.
 
@@ -345,7 +293,7 @@ Manages Windows features from an array of feature definitions, with support for 
 
 🌟 ***First release:*** 2026-06-21 · 👤 [Phil DeMonaco](https://forge.puppet.com/modules/pdemon) · 🌐 [View on the Forge](https://forge.puppet.com/modules/pdemon/duplicacy) · 💻 [Source](https://github.com/pdemonaco-iac/pdemon-duplicacy)
 
-⏪ ***Published earlier:*** This module was first released in June 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in June 2026 but hasn't been featured before in our recaps.
 
 Installs, configures and manages duplicacy backups. Duplicacy is a backup application written by Gilbert Chen that supports a wide variety of storage backends, and a configured backup or prune schedule results in crontab entries.
 
@@ -357,7 +305,7 @@ Installs, configures and manages duplicacy backups. Duplicacy is a backup applic
 
 🌟 ***First release:*** 2026-08-13 · 👤 [Michael Harp](https://forge.puppet.com/modules/miharp) · 🌐 [View on the Forge](https://forge.puppet.com/modules/miharp/mattermost) · 💻 [Source](https://github.com/miharp/puppet-mattermost)
 
-⏪ ***Published earlier:*** This module was first released in August 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in August 2026 but hasn't been featured before in our recaps.
 
 Installs and configures a Mattermost server on Ubuntu and RHEL-family systems, following the official Linux deployment guide. On Ubuntu it uses the Mattermost apt repository, and on the RHEL family it installs from the release tarball and manages the system user and systemd unit. It also manages Mattermost settings, and raising the version upgrades in place.
 
@@ -369,7 +317,7 @@ Installs and configures a Mattermost server on Ubuntu and RHEL-family systems, f
 
 🌟 ***First release:*** 2026-08-21 · 👤 [deric](https://forge.puppet.com/modules/deric) · 🌐 [View on the Forge](https://forge.puppet.com/modules/deric/pgbackrest) · 💻 [Source](https://github.com/deric/puppet-pgbackrest)
 
-⏪ ***Published earlier:*** This module was first released in August 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in August 2026 but hasn't been featured before in our recaps.
 
 Manages PostgreSQL backups with pgBackRest. Backup schedules are declared on the database server, while a separate repository class sets up the storage server that holds the backups.
 
@@ -381,7 +329,7 @@ Manages PostgreSQL backups with pgBackRest. Backup schedules are declared on the
 
 🌟 ***First release:*** 2026-09-07 · 👤 [pheeef](https://forge.puppet.com/modules/pheeef) · 🌐 [View on the Forge](https://forge.puppet.com/modules/pheeef/nextcloud) · 💻 [Source](https://github.com/pheeef/pheeef-nextcloud)
 
-⏪ ***Published earlier:*** This module was first released in September 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in September 2026 but hasn't been featured before in our recaps.
 
 Configures the web server, database, PHP and Redis for a Nextcloud installation. The minimal example sets only the URL of the site.
 
@@ -393,7 +341,7 @@ Configures the web server, database, PHP and Redis for a Nextcloud installation.
 
 🌟 ***First release:*** 2026-09-14 · 👤 [Yoann Laissus](https://forge.puppet.com/modules/arakmar) · 🌐 [View on the Forge](https://forge.puppet.com/modules/arakmar/nagios) · 💻 [Source](https://github.com/Arakmar/puppet-nagios)
 
-⏪ ***Published earlier:*** This module was first released in September 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in September 2026 but hasn't been featured before in our recaps.
 
 Manages a Nagios 4 server and builds its object configuration from resources declared across the infrastructure. Monitored nodes export host, service, service dependency and host extended info resources, and the server collects them through the concat module. Several servers can coexist, each collecting only its own objects.
 
@@ -405,7 +353,7 @@ Manages a Nagios 4 server and builds its object configuration from resources dec
 
 🌟 ***First release:*** 2026-09-15 · 👤 [Michael Harp](https://forge.puppet.com/modules/miharp) · 🌐 [View on the Forge](https://forge.puppet.com/modules/miharp/headscale) · 💻 [Source](https://github.com/miharp/puppet-headscale)
 
-⏪ ***Published earlier:*** This module was first released in September 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in September 2026 but hasn't been featured before in our recaps.
 
 Installs and configures headscale, the self-hosted implementation of the Tailscale control server. On Debian and Ubuntu it installs the official package, and on the RedHat family and other Linux systems it downloads the release binary and manages the system user and a hardened systemd unit.
 
@@ -413,23 +361,11 @@ Installs and configures headscale, the self-hosted implementation of the Tailsca
 
 ---
 
-### davidiss/server_configuration_baseline 1.0.0
-
-🌟 ***First release:*** 2026-09-15 · 👤 [David B](https://forge.puppet.com/modules/davidiss) · 🌐 [View on the Forge](https://forge.puppet.com/modules/davidiss/server_configuration_baseline) · 💻 [Source](https://github.com/iadminiserversupport/puppet-linux-baseline)
-
-⏪ ***Published earlier:*** This module was first released in September 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
-
-Applies a small, predictable baseline configuration to Linux servers. It installs curl, vim and unzip, keeps the cron service running, and manages a sysctl configuration that disables IPv4 forwarding and the acceptance of IPv4 ICMP redirects.
-
-🧩 Supports: Ubuntu, Debian, RedHat, Rocky, AlmaLinux · Puppet Core >= 7.24 < 9.0.0
-
----
-
 ### samuraiii/networkmanager 1.1.1
 
 🌟 ***First release:*** 2026-09-29 · 👤 [samuraiii](https://forge.puppet.com/modules/samuraiii) · 🌐 [View on the Forge](https://forge.puppet.com/modules/samuraiii/networkmanager) · 💻 [Source](https://github.com/samuraiii/PuppetNetworkManagerModule)
 
-⏪ ***Published earlier:*** This module was first released in September 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in September 2026 but hasn't been featured before in our recaps.
 
 Installs NetworkManager, configures its config file, starts the service and creates keyfiles that it pushes into NetworkManager with nmcli. Defined resources create keyfiles for connections (DHCP, static, IPv4 and IPv6), bridges, bonds and VLANs, with a fallback resource for a user-defined keyfile.
 
@@ -441,7 +377,7 @@ Installs NetworkManager, configures its config file, starts the service and crea
 
 🌟 ***First release:*** 2026-09-30 · 👤 [ab](https://forge.puppet.com/modules/theurw101) · 🌐 [View on the Forge](https://forge.puppet.com/modules/theurw101/cloudflared) · 💻 [Source](https://github.com/theurw101/puppet-cloudflared)
 
-⏪ ***Published earlier:*** This module was first released in September 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in September 2026 but hasn't been featured before in our recaps.
 
 Installs and configures the Cloudflare Tunnel daemon and manages its configuration file and system service. It supports declarative ingress configuration with multiple ingress rules, and can create locally configured tunnels through the API without a browser.
 
@@ -455,7 +391,7 @@ Installs and configures the Cloudflare Tunnel daemon and manages its configurati
 
 🌟 ***First release:*** 2026-10-08 · 👤 [J P](https://forge.puppet.com/modules/freepenguins) · 🌐 [View on the Forge](https://forge.puppet.com/modules/freepenguins/heplify) · 💻 [Source](https://github.com/freepenguins/puppet-heplify)
 
-⏪ ***Published earlier:*** This module was first released in October 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in October 2026 but hasn't been featured before in our recaps.
 
 Installs and runs two server-side pieces of the HOMER VoIP monitoring platform. The heplify capture agent sniffs SIP, and optionally other protocols, and forwards it as HEP, while the server class installs the collector that receives HEP and stores it in PostgreSQL for the HOMER web interface.
 
@@ -467,7 +403,7 @@ Installs and runs two server-side pieces of the HOMER VoIP monitoring platform. 
 
 🌟 ***First release:*** 2026-10-09 · 👤 [kfrlabs](https://forge.puppet.com/modules/kfrlabs) · 🌐 [View on the Forge](https://forge.puppet.com/modules/kfrlabs/windowspowershell) · 💻 [Source](https://github.com/kfrlabs/windowspowershell)
 
-⏪ ***Published earlier:*** This module was first released in October 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in October 2026 but hasn't been featured before in our recaps.
 
 Builds custom per-node PowerShell modules on Windows nodes from scripts that the catalog deploys, regenerating the module manifest automatically. It also manages the machine-wide profiles for Windows PowerShell 5.1 and PowerShell 7, and installs third-party modules from the PowerShell Gallery or another repository.
 
@@ -479,7 +415,7 @@ Builds custom per-node PowerShell modules on Windows nodes from scripts that the
 
 🌟 ***First release:*** 2026-10-13 · 👤 [Yoann Laissus](https://forge.puppet.com/modules/arakmar) · 🌐 [View on the Forge](https://forge.puppet.com/modules/arakmar/borgmatic) · 💻 [Source](https://github.com/Arakmar/puppet-borgmatic)
 
-⏪ ***Published earlier:*** This module was first released in October 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in October 2026 but hasn't been featured before in our recaps.
 
 Manages borgmatic on the hosts being backed up, and the Borg repositories they back up to on the backup servers. On a client it installs borgmatic, writes configuration files that borgmatic validates and runs them from systemd timers. On a server it installs Borg and manages the directory that holds the repositories.
 
@@ -491,7 +427,7 @@ Manages borgmatic on the hosts being backed up, and the Borg repositories they b
 
 🌟 ***First release:*** 2026-10-15 · 👤 [J P](https://forge.puppet.com/modules/freepenguins) · 🌐 [View on the Forge](https://forge.puppet.com/modules/freepenguins/homer) · 💻 [Source](https://github.com/freepenguins/puppet-homer)
 
-⏪ ***Published earlier:*** This module was first released in October 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in October 2026 but hasn't been featured before in our recaps.
 
 Installs HOMER 7, the VoIP capture and troubleshooting platform, from the QXIP SIPCAPTURE package repository. Its three parts are switched on separately: the heplify-server collector, the homer-app web interface and API, and the heplify capture agent.
 
@@ -503,7 +439,7 @@ Installs HOMER 7, the VoIP capture and troubleshooting platform, from the QXIP S
 
 🌟 ***First release:*** 2026-10-20 · 👤 [kfrlabs](https://forge.puppet.com/modules/kfrlabs) · 🌐 [View on the Forge](https://forge.puppet.com/modules/kfrlabs/winget) · 💻 [Source](https://github.com/kfrlabs/winget)
 
-⏪ ***Published earlier:*** This module was first released in October 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in October 2026 but hasn't been featured before in our recaps.
 
 Provides a winget provider for the built-in package type, so that Windows packages can be managed with the Windows Package Manager. It also bootstraps winget where it is missing, and covers package lists from Hiera, bulk upgrades, private sources, pinning packages and client settings.
 
@@ -517,7 +453,7 @@ Provides a winget provider for the built-in package type, so that Windows packag
 
 🌟 ***First release:*** 2026-10-23 · 👤 [SEO Audit Automation](https://forge.puppet.com/modules/jaiganesh6999) · 🌐 [View on the Forge](https://forge.puppet.com/modules/jaiganesh6999/seowebchecker) · 💻 [Source](https://github.com/jaiganesh6999/seowebchecker-seoaudit-sdk)
 
-⏪ ***Published earlier:*** This module was first released in October 2026. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata.
+⏪ ***Published earlier:*** This module was first released in October 2026 but hasn't been featured before in our recaps.
 
 Runs technical SEO audits of websites from the nodes that serve them, such as Apache, Nginx or Kubernetes edge nodes. It can enforce minimum SEO score thresholds as a quality gate before traffic is served, and Bolt tasks run ad hoc audits on Linux and Windows targets.
 

@@ -48,6 +48,9 @@ It's excluded when it is:
 - new to its namespace but not new software: transfers (for example, Vox Pupuli adopting an
   existing module), forks, and continuations of an abandoned module
 - a test upload or placeholder with too little substance to write about
+- a module whose declared source repository is gone or private (a definitive 404 or 410), so
+  its "Source" link would be dead and the module isn't meant for collaboration (see
+  [Q4](#q4-source-link-reachability))
 
 A module that debuts without showing Puppet compatibility isn't lost. If it later qualifies,
 for example by earning the Validated badge, a later post features it once, in the main list
@@ -257,7 +260,8 @@ those authors is the badge, which only arrives weeks after the debut. That's why
 
 All rules live in [scripts/lib/new_module_filters.py](../../scripts/lib/new_module_filters.py)
 as **pure functions** over pre-fetched data. Their thresholds, patterns and on/off switches
-live in `config/new_modules_filters.yaml`. Every rule returns a stable **rule ID**, a
+live in `config/new_modules_filters.yaml`. (The one exception is Q4, which needs the network and is
+described under [Quality](#quality).) Every rule returns a stable **rule ID**, a
 **verdict** (`exclude` or `signal`), and **evidence**, which is a short human-readable string
 that ends up in the filter report.
 
@@ -329,9 +333,86 @@ fetch. A module that fails E3 and isn't a catch-up candidate costs nothing furth
 | `Q1_placeholder_name` | Module name matches the placeholder pattern | `^(test\|hello_?world\|example\|demo\|sample\|my_?module\|foo\|bar\|tmp\|temp)\d*$` | 3 (`joseph/test`, `joseph/test2`, `saksham/helloworld`) |
 | `Q2_readme_too_short` | README is shorter than N characters (whitespace-trimmed) | 500 | 5: the three above, plus `icann/debian` (284 chars) and `puppet/cups` (0 chars; also excluded by T2) |
 | `Q3_no_source` | `metadata.source` is empty | — | 0 |
+| `Q4_source_unreachable` | The declared source URL (the one the post links as "Source") answers 404 or 410. Needs the network, so it runs last (see below) | `source_check` in config | 1 (`saksham/nginx`) |
 
 `Q2` has a practical justification as well as a quality one. A 2–3 sentence description
 can't be written honestly from a README with nothing in it.
+
+#### Q4: source link reachability
+
+A module whose declared source repository answers "not found" is excluded. Private and blocked
+repositories look like this to an anonymous client (GitHub answers 404 for a private
+repository), and a module whose code isn't open to readers isn't meant for collaboration: it is
+probably someone's personal work, and the post's Source link would be dead. The concrete case
+is `saksham/nginx`.
+
+Q4 is the only rule that makes requests beyond the Forge, so it isn't a pure function in
+`new_module_filters.py`. It lives in
+[scripts/lib/new_module_source_check.py](../../scripts/lib/new_module_source_check.py), the
+discover script runs it **last**, and only for modules that every other rule would include, for
+debut and catch-up modules alike. That keeps the request count small (one per surviving module,
+and one per distinct URL). A module with no usable source URL is not checked: an empty
+`metadata.source` is already excluded by Q3, and one that is not a safe link is simply posted
+without a Source link, as before.
+
+How the answer is classified. **Only a definitive not-found excludes.**
+
+| Answer | Result |
+|---|---|
+| 2xx | reachable, no effect |
+| 404 or 410 on HEAD, **confirmed by a GET** (HEAD is unreliable on some servers) | **exclude** |
+| 405 or 501 on HEAD | ask again with GET and classify that answer |
+| 3xx with a `Location` | followed by hand, at most `max_redirects` hops, re-validated each time |
+| anything else: 401, 403, 429, other 4xx, 5xx, a 3xx with no `Location`, too many redirects, a timeout, a connection or TLS error, a failed DNS lookup, a URL the safety rules refuse | **inconclusive**: no exclusion, a `signal` in the report |
+
+An inconclusive result never excludes, because it says nothing about whether the repository
+exists: 403 and 429 are rate limits or blocks, 5xx and timeouts are transient. A failed DNS
+lookup is deliberately **not** treated as a definitive "no such host": a resolver that is
+misconfigured, offline or behind a proxy fails the same way for every host, and a single such
+run would exclude every module. The module stays in, with a signal for a human to look at, and
+the report's "Included with signals" table shows the URL and the reason.
+
+The URL is untrusted Forge metadata, so the check is a poor SSRF tool by construction:
+
+- only `https`, the standard port, no credentials in the URL, no IP-address hosts, no
+  single-label hosts. An `http` source is **refused as inconclusive**, not excluded: it was never
+  requested, so nothing is known about the repository, and an on-path attacker could forge a
+  404 on a cleartext request. A redirect to `http` is refused the same way
+- the host's addresses are resolved first and **every** one must be public (no loopback,
+  private, link-local, reserved, multicast or unspecified address, including IPv4-mapped IPv6).
+  A host that resolves to a non-public address is **refused as inconclusive**, not excluded,
+  because that says nothing about the repository, and the request is never made
+- redirects are followed by hand and each hop is validated again from scratch (including the same
+  character rules as the first URL, and a check that the host read by the check is the host the HTTP
+  library would connect to), so a redirect to a private address, to `http`, or with a backslash that
+  would make the two disagree is refused
+- HEAD first, then at most one GET that is closed without reading the body: no response body is
+  ever downloaded, and only the status code and the `Location` header are used
+- no cookies, no credentials of any kind (not even from a `.netrc` file), the project's generic
+  User-Agent, a short timeout, and a delay before every request
+- any exception is inconclusive. The check never stops the run
+
+One gap is not closed: the name is resolved to check it and then resolved again by the HTTP
+library to connect, so a hostile DNS server could answer differently the second time (DNS
+rebinding). The impact is limited to a status-code-only GET or HEAD request to a host the
+attacker chose, with the answer never shown or stored. Separately, each source request reveals the
+operator's IP address to the source host, which is the price of checking the link at all.
+
+Config (`config/new_modules_filters.yaml`): the rule's on/off switch is `rules.Q4_source_unreachable`
+(the existing switch for every rule), and its settings are:
+
+```yaml
+source_check:
+  timeout_seconds: 8      # connect and read timeout for each request
+  max_redirects: 3        # at most 10
+  delay_seconds: 0.5      # wait before every request
+```
+
+The filter report's excluded table shows the rule and, as evidence, the URL and the status
+(`source https://github.com/saksham/puppet-nginx returned HTTP 404 (confirmed by GET)`). The
+label file can hold a label for a module excluded this way (`saksham-nginx`), but it states the
+outcome, not the rule, and `--check-labels` makes live requests (so it is not an offline check) and
+the answer can change if the repository is made public.
 
 ### Transfer, fork and continuation
 
@@ -465,18 +546,19 @@ full year, as the first puppetlabs roundup did when it covered several months at
 ### What a catch-up entry shows
 
 A catch-up module is a normal entry in the main list, with one extra conditional line under its
-first-release line: **"Published earlier:"** followed by a fixed note built by code, never free
-text. The note says when the module debuted and why it's ready, using product names:
+first-release line: **"Published earlier:"** followed by a fixed sentence built by code, never free
+text.
 
-| Qualified by | Note |
-|---|---|
-| `validated` | "This module was first released in {Month Year} and has since been validated against Puppet Core, so it also works with the matching version of Puppet Enterprise." |
-| `supported` | "This module was first released in {Month Year} and has since earned the Supported badge." |
-| `puppet_requirement` | "This module was first released in {Month Year}. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata." |
+Every catch-up entry carries the same sentence, whatever qualified it:
 
-The last one is the usual case for the launch backlog, whose modules declared support at debut.
-Its wording doesn't claim anything recently changed. The three strings live in config so the
-text can't drift.
+> This module was first released in {Month Year} but hasn't been featured before in our recaps.
+
+{Month Year} is the full month name and four-digit year of the module's first release, for example
+"March 2026". The line gives no rationale. The sentence is a constant in the code
+(`catch_up_note()` in `new_module_discovery.py`) and the generator builds the line from the
+module's first-release date alone, so a stale or hand-edited discovery JSON can't change it and
+`--validate` checks every such line against the same text. Why each module qualified is still
+recorded in the discovery JSON (`eligible_via`) and shown in the filter report.
 
 Other differences from a new module's entry:
 
@@ -487,8 +569,10 @@ Other differences from a new module's entry:
 
 **One list, one sort.** New modules and catch-ups share the same list, ordered by
 first-release timestamp, so earlier arrivals naturally appear before the month's new modules.
-The intro still states the count of new modules and, separately, how many earlier arrivals the
-list includes. Spotlights may name a catch-up module.
+The intro's "This month" sentence counts every module in the list, debuts and earlier arrivals
+together, and the distinct publishers among them ("This month we have 59 new modules being
+featured from 39 publishers"), and a following sentence says how many of them are earlier
+arrivals. Spotlights may name a catch-up module.
 
 ### Cost
 
@@ -496,7 +580,8 @@ The listing is paged newest-first, as in [finding 1](#verified-findings), reachi
 the start of the pool: about 7 pages for a 12-month lookback, as measured over the 11 months
 of 2026. E3 runs first on the listing payload alone. Only pool members that pass E3
 and aren't featured need the per-module fetches. The first run needs up to 41 of them, with
-the usual short delay between requests, and later runs far fewer.
+the usual short delay between requests, and later runs far fewer. Q4 then adds one request
+(a HEAD) per surviving module, and per distinct source URL, to the source host.
 
 ### Reporting and calibration
 
@@ -549,8 +634,9 @@ Usage:
    `v3/modules?query={name}` (same-name modules). For each **distinct owner**, fetch
    `v3/users/{username}` once for the display name and account age (see
    [finding 9](#verified-findings)).
-6. Run the rest of the rule engine and apply overrides. A pool member that now passes every
-   rule becomes a catch-up module.
+6. Run the rest of the rule engine, then Q4 (the source-link check) for each module nothing
+   else excluded, and apply overrides. A pool member that now passes every rule becomes a
+   catch-up module.
 7. Write the outputs below, then print a summary: the resolved range, candidates, included,
    catch-up modules, excluded by rule (including E3), near-misses, overrides applied and
    label disagreements.
@@ -596,7 +682,6 @@ pool member, included and excluded alike. Document it in `data/SCHEMA.md`.
     "puppet_requirement": ">= 7.0.0 < 9.0.0",
     "endorsement": null,
     "eligible_via": "puppet_requirement",   // puppet_requirement | validated | supported
-    "catch_up_note": null,                  // fixed string; set only when kind is catch_up
     "dependencies": ["puppetlabs/stdlib"],
     "task_count": 0, "plan_count": 0,
     "pdk": true,
@@ -606,9 +691,9 @@ pool member, included and excluded alike. Document it in `data/SCHEMA.md`.
 }
 ```
 
-For `kind: catch_up`, `window_version` fields are null, `latest_version` is shown, and
-`catch_up_note` holds one of the fixed strings described under
-[What a catch-up entry shows](#what-a-catch-up-entry-shows).
+For `kind: catch_up`, `window_version` fields are null and `latest_version` is shown. The
+"Published earlier" sentence is not stored: the generator builds it from `first_release_date`
+(see [What a catch-up entry shows](#what-a-catch-up-entry-shows)).
 
 READMEs are saved as separate files rather than inlined in the JSON. Some run to hundreds of
 KB, and the content step needs to read them selectively.
@@ -658,7 +743,6 @@ entries as debut modules, so the file has exactly one entry per included slug of
 ```yaml
 month: November
 year: 2026
-intro_hook: "Optional one-line observation for the intro, e.g. three Proxmox modules from one author."
 spotlights: []                   # empty unless the operator named modules to spotlight;
                                  # each slug must also appear in modules
 # spotlights:
@@ -683,8 +767,9 @@ order, the same as the main listing. Spotlight write-ups follow the same accurac
 descriptions, below.
 
 **Plain prose only.** A spotlight has no code snippet: the `usage` field was dropped, and a content
-YAML that still supplies one is rejected. Descriptions, highlights, spotlight titles and write-ups and the
-intro hook are plain prose, enforced as a character allowlist. After Unicode NFKC normalisation only
+YAML that still supplies one is rejected. The optional `intro_hook` was dropped too (the intro comes
+from the template), and a content YAML that still has the key, even empty, is rejected with a message
+saying so. Descriptions, highlights, spotlight titles and write-ups are plain prose, enforced as a character allowlist. After Unicode NFKC normalisation only
 letters, numbers, spaces and combining marks are allowed, plus a short punctuation list set in
 `content_allowed_punctuation` (`. , ; : ! ? ' " - ( ) / & % + $` and the typographic ’ “ ” – —). Anything
 else is refused, never stripped, so no link, image, Liquid tag, HTML, heading, emphasis, code span or fence
@@ -720,15 +805,18 @@ Generation:
 3. Fill the template.
    - Debut modules and catch-up modules go in **one list**. Catch-up entries get the
      "Published earlier" line, and the intro gets its sentence about earlier arrivals, only
-     when there is at least one. If there are **no debut modules** but there are catch-ups, use
-     the intro wording that says no new module met the bar this month.
+     when there is at least one. The "This month" sentence counts all modules in the list and
+     the distinct owners among them, singular where it is 1 ("1 new module being featured from
+     1 publisher"). If there are **no debut modules** but there are catch-ups, use the intro
+     wording that says no new module met the bar this month instead.
    - Sort the list, and any spotlights, by `first_release_at` ascending with ties broken by
      slug. Order is never decided by name, owner, category or whether a module is a catch-up.
    - If `spotlights` is empty, remove the Spotlight section entirely.
    - The author link is `[{author_name}](https://forge.puppet.com/modules/{owner})`. Facts
      lines are built from discovery JSON fields only, and a fact with no data is omitted
      rather than left as a blank placeholder. A declared requirement is shown under its
-     product label from `requirement_labels`. Catch-up entries show the fixed `catch_up_note`.
+     product label from `requirement_labels`. Catch-up entries show the fixed "Published earlier"
+     sentence, built from the first-release date.
 4. Write to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`.
 
 `--validate` runs the post-polish checks against an edited post:
@@ -738,8 +826,8 @@ Generation:
 - modules are still in first-release order (hand edits can reorder them)
 - every module block has a Forge link and an author link to `forge.puppet.com/modules/{owner}`
 - the AI Disclosure section is present
-- every catch-up module has its "Published earlier" line, no other module does, and the
-  intro's earlier-arrivals sentence is present exactly when at least one catch-up module is
+- every catch-up module has its "Published earlier" line with exactly the fixed wording for its
+  first-release month, no other module does, and the intro's earlier-arrivals sentence is present exactly when at least one catch-up module is
   included
 - **no module already featured in an earlier post appears**, using `build_featured_set` with
   this post excluded

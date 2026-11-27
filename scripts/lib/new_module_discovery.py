@@ -143,11 +143,16 @@ def owner_url(owner: str) -> str:
     return f"{FORGE_MODULES_URL}/{owner}"
 
 
-def catch_up_note(via: Optional[str], first_release: date, cfg: Dict[str, Any]) -> str:
-    """The fixed 'Published earlier' sentence for how a catch-up module qualified."""
-    notes = cfg['catch_up']['notes']
-    template = notes.get(via or 'other') or notes['other']
-    return template.format(month_year=first_release.strftime('%B %Y'))
+CATCH_UP_NOTE = "This module was first released in {month_year} but hasn't been featured before in our recaps."
+
+
+def catch_up_note(first_release: date) -> str:
+    """The fixed 'Published earlier' sentence, e.g. 'This module was first released in March 2026 but ...'.
+
+    One sentence for every earlier arrival, whatever qualified it; the generator builds the line from
+    the first-release date, and --validate checks the line against this same text.
+    """
+    return CATCH_UP_NOTE.format(month_year=first_release.strftime('%B %Y'))
 
 
 def _window_releases(module: Dict[str, Any], window: Tuple[date, date]) -> List[Tuple[datetime, Dict[str, Any]]]:
@@ -246,7 +251,6 @@ def build_record(
         'puppet_requirement_name': requirement[0].lower() if requirement else None,
         'endorsement': module.get('endorsement'),
         'eligible_via': via,
-        'catch_up_note': catch_up_note(via, first.date(), cfg) if kind == KIND_CATCH_UP else None,
         'dependencies': _dependency_names(metadata),
         'task_count': len(current.get('tasks') or []),
         'plan_count': len(current.get('plans') or []),
@@ -308,6 +312,7 @@ def summarize(records: List[Dict[str, Any]]) -> Dict[str, Any]:
         'featured_in_pool': sum(1 for r in pool if r['status'] == STATUS_FEATURED),
         'excluded_by_rule': dict(sorted(rule_counts.items())),
         'near_misses': sum(1 for r in included if r['signals']),
+        'source_signals': sum(1 for r in included if any(sig['rule'] == 'Q4_source_unreachable' for sig in r['signals'])),
         'overrides_applied': sum(1 for r in records if r.get('override')),
         'e3_held_back': sum(1 for r in excluded_debuts + [p for p in pool if p['decision'] == 'exclude']
                             if any(h['rule'] == 'E3_no_puppet_compat' for h in r['rule_hits'])),

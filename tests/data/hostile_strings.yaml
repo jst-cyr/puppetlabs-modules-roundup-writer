@@ -4,7 +4,7 @@
 # tests/ drive it. To cover a new attack, add an entry here; do not write a new test.
 # Every string is invented. Double-quoted YAML, so \n, \t, \uXXXX and \\ are escapes.
 
-# --- Written text (descriptions, highlights, spotlight titles and write-ups, the intro hook) ----------
+# --- Written text (descriptions, highlights, spotlight titles and write-ups) ----------
 # Driven by tests/test_content_rules.py.
 
 # Every one of these characters must be refused, in every field, with its code point in the message.

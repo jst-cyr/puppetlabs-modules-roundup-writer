@@ -20,6 +20,9 @@ Rules are grouped by the data they need:
                  one of them costs nothing further.
   CONTENT_RULES  need the README, changelog and same-name modules (Q2, T1-T4).
   SIGNAL_RULES   record near-misses (W1-W5) and never exclude.
+Q4_source_unreachable is the one rule that needs the network, so it is not in this engine: it
+lives in new_module_source_check.py and the discover script runs it last. Only its rule ID
+and its settings (cfg['source_check']) are declared here.
 """
 
 import copy
@@ -44,7 +47,7 @@ SIGNAL = 'signal'
 RULE_IDS = [
     'S1_excluded_owner',
     'E1_all_releases_deleted', 'E2_deprecated', 'E3_no_puppet_compat',
-    'Q1_placeholder_name', 'Q2_readme_too_short', 'Q3_no_source',
+    'Q1_placeholder_name', 'Q2_readme_too_short', 'Q3_no_source', 'Q4_source_unreachable',
     'T1_supersedes_existing', 'T2_continues_version_line', 'T3_declared_fork', 'T4_mature_debut',
     'W1_same_name_exists', 'W2_pre_forge_history', 'W3_fork_phrase_unlinked',
     'W4_major_debut_alone', 'W5_new_account',
@@ -61,6 +64,12 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         'mature_debut_major': 2,
         'fork_phrase_link_window_chars': 80,
     },
+    # Q4_source_unreachable: the request made to each surviving module's source URL (see new_module_source_check.py).
+    'source_check': {
+        'timeout_seconds': 8,
+        'max_redirects': 3,
+        'delay_seconds': 0.5,
+    },
     'patterns': {
         'placeholder_name': r'^(test|hello_?world|example|demo|sample|my_?module|foo|bar|tmp|temp)\d*$',
         'fork_phrases': [
@@ -76,25 +85,12 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     'catch_up': {
         'lookback_months': 12,
         'series_start': date(2026, 1, 1),
-        'notes': {
-            'validated': (
-                "This module was first released in {month_year} and has since been validated "
-                "against Puppet Core, so it also works with the matching version of Puppet Enterprise."
-            ),
-            'supported': "This module was first released in {month_year} and has since earned the Supported badge.",
-            'puppet_requirement': (
-                "This module was first released in {month_year}. We haven't featured it before, "
-                "and it lists the Puppet Core versions it supports in its metadata."
-            ),
-            'other': "This module was first released in {month_year}. We haven't featured it before.",
-        },
     },
     # Maximum length of each piece of LLM-written text (checked by new_modules_generate.py).
     'content_limits': {
         'description_max_chars': 600,
         'highlight_max_chars': 200,
         'write_up_max_chars': 3000,
-        'intro_hook_max_chars': 300,
         'title_max_chars': 120,
     },
     # Written text may contain letters, numbers, spaces and combining marks (any script) plus ONLY these
@@ -176,6 +172,15 @@ def normalize_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     both = {e['slug'] for e in cfg['force_include']} & {e['slug'] for e in cfg['force_exclude']}
     if both:
         raise ConfigError(f"slug(s) in both force_include and force_exclude: {', '.join(sorted(both))}")
+
+    check = cfg['source_check']
+    for key, kind in (('timeout_seconds', (int, float)), ('max_redirects', int), ('delay_seconds', (int, float))):
+        value = check.get(key)
+        if not isinstance(value, kind) or isinstance(value, bool) or value < 0 or (key == 'timeout_seconds' and value == 0):
+            raise ConfigError(f"source_check.{key} must be a {'non-negative integer' if key == 'max_redirects' else 'positive number'}"
+                              f", got {value!r}")
+    if check['max_redirects'] > 10 or check['timeout_seconds'] > 60:
+        raise ConfigError("source_check: max_redirects may be at most 10 and timeout_seconds at most 60")
 
     for key, value in cfg['content_limits'].items():
         if not isinstance(value, int) or isinstance(value, bool) or value < 1:

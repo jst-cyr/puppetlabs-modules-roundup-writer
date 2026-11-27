@@ -211,7 +211,7 @@ def test_config_defaults_fill_in_and_the_shipped_file_loads_to_the_same_values()
     assert cfg["eligibility"]["requirement_labels"] == {"puppet": "Puppet Core"}
     assert cfg["eligibility"]["waive_endorsements"] == ["validated", "supported"]
     shipped = nmf.load_filters_config(ROOT / "config" / "new_modules_filters.yaml")
-    assert shipped["excluded_owners"] == ["puppetlabs"] and shipped["catch_up"]["notes"] == nmf.DEFAULT_CONFIG["catch_up"]["notes"]
+    assert shipped["excluded_owners"] == ["puppetlabs"] and shipped["source_check"] == nmf.DEFAULT_CONFIG["source_check"]
     assert shipped["catch_up"]["lookback_months"] == 12 and shipped["force_include"] == [] and shipped["force_exclude"] == []
 
 

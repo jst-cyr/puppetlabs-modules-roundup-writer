@@ -31,6 +31,7 @@ rules:
   Q1_placeholder_name: true
   Q2_readme_too_short: true
   Q3_no_source: true
+  Q4_source_unreachable: true
   T1_supersedes_existing: true
   T2_continues_version_line: true
   T3_declared_fork: true
@@ -61,6 +62,17 @@ patterns:
     - migrated from
     - previously published as
 
+# Q4_source_unreachable: the one rule that makes network requests besides Forge. After every other rule has
+# passed, the module's declared source URL (the one the post links as "Source") is requested; a definitive
+# 404 or 410 excludes the module (a private or blocked repository is a module not meant for collaboration, and the
+# Source link would be dead). Anything else (timeouts, connection or TLS errors, 5xx, 429, 403, a failed DNS
+# lookup, a URL refused by the safety checks) is only a signal in the filter report. To turn the check off, set
+# rules.Q4_source_unreachable to false. Details: docs/specs/new-modules-roundup.md ("Q4").
+source_check:
+  timeout_seconds: 8      # connect and read timeout for each request
+  max_redirects: 3        # redirects followed by hand, each one re-validated (at most 10)
+  delay_seconds: 0.5      # wait before every request to the source host
+
 # Eligibility: a module is featured only when it shows it is ready for Puppet.
 # `puppet` is the metadata key Forge uses for a Puppet version range. It is not a
 # product name, so the post labels it through requirement_labels. Puppet Enterprise
@@ -80,14 +92,6 @@ eligibility:
 catch_up:
   lookback_months: 12
   series_start: 2026-01-01
-  # Fixed sentences for the "Published earlier" line, keyed by what qualified the module.
-  # {month_year} is the module's first-release month, for example "October 2026".
-  # The text is never free-form, so it cannot drift between posts.
-  notes:
-    validated: "This module was first released in {month_year} and has since been validated against Puppet Core, so it also works with the matching version of Puppet Enterprise."
-    supported: "This module was first released in {month_year} and has since earned the Supported badge."
-    puppet_requirement: "This module was first released in {month_year}. We haven't featured it before, and it lists the Puppet Core versions it supports in its metadata."
-    other: "This module was first released in {month_year}. We haven't featured it before."
 
 # Maximum length, in characters, of each piece of text written for the post. The generator refuses
 # longer text. The limits also bound the work done when the post is checked for hidden links.
@@ -95,10 +99,9 @@ content_limits:
   description_max_chars: 600
   highlight_max_chars: 200
   write_up_max_chars: 3000
-  intro_hook_max_chars: 300
   title_max_chars: 120
 
-# Written text (descriptions, highlights, spotlight titles and write-ups, the intro hook) is plain prose.
+# Written text (descriptions, highlights, spotlight titles and write-ups) is plain prose.
 # After NFKC normalisation it may contain only letters, numbers, spaces and combining marks (any script)
 # plus the punctuation below. Anything else is REFUSED, never stripped. Nothing in this set can make a
 # link, image, Liquid tag, HTML tag, heading, emphasis, code span or fence in any Markdown dialect, so the

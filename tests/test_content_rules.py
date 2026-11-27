@@ -90,7 +90,6 @@ def test_newline_rules_single_line_fields_versus_write_up_paragraphs():
     assert content_errors(entry(description="Two\nlines. Really."))
     assert content_errors(entry(highlights=["Two\nlines"]))
     assert content_errors(spotlight(title="Two\nlines"))
-    assert content_errors({**entry(), "intro_hook": "Two\nlines"})
     assert content_errors(spotlight(write_up="First paragraph.\n\nSecond paragraph.\nstill second.")) == []
     assert any("indented" in e for e in content_errors(spotlight(write_up="Opener.\n\n    indented words\n\nCloser.")))
     assert content_errors(entry(description=TWO + "\n", highlights=["A point\n"])) == []     # YAML block scalar
@@ -101,7 +100,6 @@ def test_over_length_fields_are_rejected_at_the_configured_limit():
         "description": ("description_max_chars", lambda s: entry(description=s)),
         "highlight": ("highlight_max_chars", lambda s: entry(highlights=[s])),
         "write_up": ("write_up_max_chars", lambda s: spotlight(write_up=s)),
-        "intro_hook": ("intro_hook_max_chars", lambda s: {**entry(), "intro_hook": s}),
         "title": ("title_max_chars", lambda s: spotlight(title=s)),
     }
     for field, (limit_key, build) in builders.items():
@@ -160,19 +158,7 @@ def test_a_spotlight_usage_field_makes_the_command_exit_non_zero_and_write_no_fi
     assert not list((tmp_path / "posts").glob("*")) and not explicit.exists() and not explicit.parent.exists()
 
 
-def test_hand_edited_catch_up_notes_and_requirement_labels_get_the_same_rules_as_written_text():
-    from helpers import discover
-    result, _ = discover([debut("early", "old", "2026-04-10")])
-    record = result.records[0]
-    discovery = {"window": {"start": "2026-11-01", "end": "2026-11-30"}, "catch_up_lookback_months": 12,
-                 "requirement_labels": {"puppet": "Puppet Core"}, "featured_count": 0, "modules": result.records}
-    content = {"modules": [{"slug": record["slug"], "description": TWO}]}
-    assert ngen.generate_post(TEMPLATE, discovery, content, "November", 2026)
-    for bad in (f"First released. [x]({PHISH})", "First released. {% user x %}", "See www.example.invalid",
-                "Note with `code`.", "Note\nwith a newline.", "x" * 700):
-        record["catch_up_note"] = bad
-        with pytest.raises(ngen.GenerationError, match="catch_up_note"):
-            ngen.generate_post(TEMPLATE, discovery, content, "November", 2026)
+def test_hand_edited_requirement_labels_get_the_same_rules_as_written_text():
     module = {"puppet_requirement": ">= 7", "puppet_requirement_name": "puppet", "kind": "debut"}
     for bad in ("Puppet_Core", "[Puppet Core](https://x.invalid)", "Puppet Core {% user x %}", "Puppet\nCore"):
         with pytest.raises(ngen.GenerationError, match="requirement label"):
@@ -188,7 +174,7 @@ def test_a_generated_59_module_post_with_41_catch_ups_validates(tmp_path):
     discovery = discovery_from(result.records)
     slugs = [m["slug"] for m in discovery["modules"] if m["decision"] == "include"]
     assert len(slugs) == 59
-    content = {"month": "November", "year": 2026, "intro_hook": "Fifty-nine modules to look at this month.",
+    content = {"month": "November", "year": 2026,
                "spotlights": [{"slug": slugs[3], "title": "A tidy module", "write_up": "First paragraph.\n\nSecond one."}],
                "modules": [{"slug": s, "description": CORPUS["content_accept"][i % 6],
                             "highlights": ["Works with Hiera data", "Needs version 2.4.1 or later"]}

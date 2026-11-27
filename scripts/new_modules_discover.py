@@ -48,6 +48,7 @@ from lib import (
     new_module_discovery as nmd,
     new_module_filters as nmf,
     new_module_safety,
+    new_module_source_check as source_check,
     posts_featured,
 )
 
@@ -68,7 +69,7 @@ EXIT_PARTIAL = 2
 # ---------------------------------------------------------------------------
 
 class ForgeClient:
-    """The four Forge calls the discovery flow needs, over a requests session."""
+    """The four Forge calls the discovery flow needs, plus the source-link check, over a requests session."""
 
     def __init__(self, session):
         self.session = session
@@ -84,6 +85,10 @@ class ForgeClient:
 
     def get_user(self, username: str) -> Optional[Dict[str, Any]]:
         return forge_api.get_user(self.session, username)
+
+    def check_source(self, url: str, settings: Dict[str, Any]) -> source_check.SourceCheck:
+        # Not self.session: the source check builds its own session (no cookies, no credentials).
+        return source_check.check_source_url(url, settings)
 
 
 # ---------------------------------------------------------------------------
@@ -127,7 +132,8 @@ def run_discovery(
     """Run the whole discover + filter + catch-up flow against `client`.
 
     E3 and the other listing-only rules run before any per-module fetch, so a module
-    that is out (or already featured) costs nothing further. Per-module failures are
+    that is out (or already featured) costs nothing further. Q4 (the source link is dead) runs
+    last, only for modules every other rule would include. Per-module failures are
     recorded and the run carries on.
     """
     result = DiscoveryResult()
@@ -184,6 +190,7 @@ def run_discovery(
 
     # Pass 2: fetch what the content rules need. Users are fetched once per distinct owner.
     users: Dict[str, Optional[Dict[str, Any]]] = {}
+    source_cache: Dict[str, source_check.SourceCheck] = {}
     for position, (listing_module, kind, listing_hits) in enumerate(queue, start=1):
         slug = nmf.module_slug(listing_module)
         name = str(listing_module.get('name', ''))
@@ -221,6 +228,11 @@ def run_discovery(
         )
         content_hits, signals = nmf.evaluate_content(inputs, cfg)
         hits = list(listing_hits) + content_hits
+        if not hits:
+            source_hit = source_check.source_rule_result(
+                module, cfg, lambda url: client.check_source(url, cfg['source_check']), source_cache)
+            if source_hit is not None:
+                (hits if source_hit.verdict == nmf.EXCLUDE else signals).append(source_hit)
         decision, override = nmf.decide(slug, hits, cfg)
         status = nmd.STATUS_INCLUDED if decision == 'include' else nmd.STATUS_EXCLUDED
         path = readme_path_for(slug) if decision == 'include' else None
@@ -270,6 +282,7 @@ def evaluate_labelled(
     decisions: Dict[str, Optional[Tuple[str, List[nmf.RuleResult]]]] = {}
     errors: List[str] = []
     users: Dict[str, Optional[Dict[str, Any]]] = {}
+    source_cache: Dict[str, source_check.SourceCheck] = {}
     for position, slug in enumerate(sorted(labels), start=1):
         progress(f"[{position}/{len(labels)}] checking label for {slug}")
         try:
@@ -290,6 +303,11 @@ def evaluate_labelled(
             module=module, readme=current.get('readme') or '', changelog=current.get('changelog') or '',
             same_name=same_name, user=users.get(owner))
         evaluation = nmf.evaluate(inputs, cfg)
+        if not evaluation.hits:                      # Q4 runs last, as in a normal run
+            source_hit = source_check.source_rule_result(
+                module, cfg, lambda url: client.check_source(url, cfg['source_check']), source_cache)
+            if source_hit is not None and source_hit.verdict == nmf.EXCLUDE:
+                evaluation.hits.append(source_hit)
         decisions[slug] = ('exclude' if evaluation.hits else 'include', evaluation.hits)
     return decisions, errors
 
@@ -406,6 +424,9 @@ def _print_summary(
     elif s['included_debuts'] == 0:
         print("No debut modules this month, but catch-up modules qualify. The post publishes with "
               "the 'no new module met the bar' intro wording.")
+    if s['source_signals']:
+        print(f"Source links that could not be checked (Q4 signals, not excluded): {s['source_signals']}. "
+              "See the filter report.")
     if report_only:
         print("Report only: no discovery JSON or README files were written.")
     for output in outputs:

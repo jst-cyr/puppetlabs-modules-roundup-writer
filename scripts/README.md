@@ -397,7 +397,8 @@ any network work, along with the catch-up pool range. Then it:
 4. Fetches each remaining module (`v3/modules/{slug}`), its same-name modules, and each distinct
    owner's `v3/users` record once, with a short delay and retries. A failure on one module is
    recorded and the run continues.
-5. Runs the remaining rules, applies overrides, and writes the outputs.
+5. Runs the remaining rules, then **Q4** (see below) for each module nothing else excluded, applies
+   overrides, and writes the outputs.
 
 **Output** (see `data/SCHEMA.md`):
 
@@ -419,10 +420,25 @@ new modules and no earlier arrivals.
 **Rules** (`scripts/lib/new_module_filters.py`, configured in `config/new_modules_filters.yaml`):
 scope (S1), eligibility (E1 all releases deleted, E2 deprecated, E3 no declared Puppet
 requirement and no Validated or Supported badge), quality (Q1 placeholder name, Q2 short README,
-Q3 no source), transfer/fork/continuation (T1 to T4), and non-excluding signals (W1 to W5). Each
-rule returns an ID, a verdict (`exclude` or `signal`) and evidence. The engine is pure: it never
-touches the network. Because the listing-only rules run before any fetch, a module that fails E3
+Q3 no source, Q4 source link unreachable), transfer/fork/continuation (T1 to T4), and non-excluding
+signals (W1 to W5). Each rule returns an ID, a verdict (`exclude` or `signal`) and evidence. The
+engine is pure: it never touches the network. The one exception is Q4, which lives in
+`scripts/lib/new_module_source_check.py`. Because the listing-only rules run before any fetch, a module that fails E3
 is reported under E3 even if a transfer or fork rule would also have fired.
+
+**Q4 (source link unreachable)** requests the module's source URL (the one the post links as "Source"),
+so a private or blocked repository doesn't produce a dead link. It runs only for modules every other
+rule would include, for debut and catch-up modules, one request per distinct URL, with
+`source_check.delay_seconds` between requests (`config/new_modules_filters.yaml`; switch it off with
+`rules.Q4_source_unreachable: false`). Only a definitive **404 or 410** (HEAD, confirmed by a GET) excludes.
+Everything else is inconclusive and becomes a signal in the report's "Included with signals" table:
+401, 403, 429, other 4xx, 5xx, a redirect with no target, too many redirects, a timeout, a connection,
+TLS or DNS failure, an `http` source, and any URL refused by the safety checks (not `https`, a port other
+than 443, credentials in the URL, an IP-address host, a host that resolves to a loopback, private,
+link-local or other non-public address, including on a redirect hop). Redirects are followed by hand and
+re-validated at every hop, the body is never downloaded, and no cookies or credentials are sent.
+A module with no source is excluded by Q3 as before. The discover summary reports how many source
+links could not be checked.
 
 ### `new_modules_generate.py`
 
@@ -437,13 +453,16 @@ sentences per description, at most 3 highlights, no stray tokens or comments, an
 NFKC normalisation, letters, numbers, spaces, combining marks and the punctuation in
 `content_allowed_punctuation`, with anything else refused rather than stripped, no web addresses or
 entities, single-line descriptions and highlights, and the length limits in `content_limits`; a spotlight
-`usage` field is rejected as no longer supported), then fills
+`usage` field and an `intro_hook` key are rejected as no longer supported), then fills
 `templates/new-modules-roundup.md`:
 
 - one list, sorted by first-release time ascending (ties by slug), with earlier arrivals in it
 - conditional pieces handled from the data: the Spotlight section (only when `spotlights` is
-  non-empty), the "Published earlier" line, the intro's earlier-arrivals sentence, and the
-  "no new module met the bar" intro when only earlier arrivals qualify
+  non-empty), the "Published earlier" line (one fixed sentence built from the module's first-release
+  month), the intro's earlier-arrivals sentence, and the "no new module met the bar" intro when only
+  earlier arrivals qualify
+- the intro's "This month we have N new modules being featured from M publishers" sentence, where N counts
+  every module in the list (debuts and earlier arrivals) and M the distinct owners among them
 - author link `[{author_name}](https://forge.puppet.com/modules/{owner})`
 - all HTML comments stripped, and a failure if any `{{` token remains
 - the AI Disclosure emitted exactly as the template has it (no copy in Python)
@@ -451,18 +470,21 @@ entities, single-line descriptions and highlights, and the length limits in `con
 The post is written to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
 (`--output` overrides), then validated. A discovery window that spans several months needs
 `--month` and `--year`. For a launch post (earlier arrivals but no earlier post) it prints a
-reminder that the person publishing should reword the opening by hand.
+reminder that the person publishing should reword the "This month" sentence by hand.
 
 `--validate` checks a finished or hand-edited post: no tokens or comments, no Liquid marker (`{%`) anywhere,
 each template heading once and in order, a block for every included module and none for an excluded one,
-first-release order, Forge and author links, "Published earlier" lines on exactly the earlier arrivals, the
+first-release order, Forge and author links, "Published earlier" lines on exactly the earlier arrivals and with
+exactly the fixed wording, the
 intro sentence present exactly when needed, nothing already featured in another post (this post excluded), and
 the AI Disclosure heading. It also checks **every link in the post**: in a module's block only the Forge or that
 module's own source URL, and everywhere else the Forge, a link the template itself carries (derived from the
 template, `--template`), or a link passed with `--allow-link URL` (repeatable, for related articles added by hand).
 Links written with a space before the `(`, images, reference definitions, bare URLs, bare `www.` addresses and email
 addresses all count. It does not check prose accuracy or the words used outside the module list. **Every failure exits 1.** Warnings, such as a description outside 2 to 3 sentences or a
-bare "Puppet" for the product, print without failing.
+bare "Puppet" used for the product in content text, print without failing. A bare "Puppet" is fine before a
+proper name (Core, Enterprise, Forge, Development, Bolt, Server, Labs, Module, Community, agent) or one of
+these generic nouns, in any case: code, manifest(s), DSL, language, module(s), class(es), resource(s).
 
 ### Tests
 

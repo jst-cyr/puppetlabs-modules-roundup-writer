@@ -65,18 +65,18 @@ def test_window_debuts_are_candidates_pool_members_are_not_and_out_of_scope_or_d
 
 # --- catch-up ------------------------------------------------------------------------------------------
 
-def test_a_pool_member_that_now_qualifies_is_a_catch_up_with_a_fixed_note():
+def test_a_pool_member_that_now_qualifies_is_a_catch_up_and_records_how():
     modules = [debut("alice", "validated_later", "2026-04-10", requirements=[], endorsement="validated"),
                debut("alice", "declared", "2026-02-10"),
                debut("alice", "supported", "2026-03-10", requirements=[], endorsement="supported")]
     records = by_slug(discover(modules)[0])
     record = records["alice-validated_later"]
     assert record["kind"] == "catch_up" and record["decision"] == "include" and record["eligible_via"] == "validated"
-    assert record["catch_up_note"].startswith("This module was first released in April 2026 and has since been validated")
+    assert "catch_up_note" not in record                      # the line is built by the generator, one wording for all
     assert record["window_version"] is None and record["latest_version"] == "1.0.0"
     assert record["first_release_date"] == "2026-04-10"
-    assert "lists the Puppet Core versions it supports" in records["alice-declared"]["catch_up_note"]
-    assert "earned the Supported badge" in records["alice-supported"]["catch_up_note"]
+    assert records["alice-declared"]["eligible_via"] == "puppet_requirement"
+    assert records["alice-supported"]["eligible_via"] == "supported"
 
 
 def test_a_pool_member_that_still_does_not_qualify_is_reported_and_not_fetched():

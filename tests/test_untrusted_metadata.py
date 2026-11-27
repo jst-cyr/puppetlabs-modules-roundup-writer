@@ -116,8 +116,7 @@ def test_placeholder_tokens_in_untrusted_values_or_text_are_never_expanded():
     token_text = "Uses {{FORGE_URL_1}} here. Really."
     assert any("U+007B" in e for e in content_errors(entry(description=token_text)))
     for content in ({"modules": [{"slug": "mallory-trap", "description": token_text}]},
-                    {"modules": [{"slug": "mallory-trap", "description": TWO, "highlights": ["Look at {{FORGE_URL_1}}"]}]},
-                    {**make_content(discovery), "intro_hook": "See {{YEAR}} and {{FORGE_URL_1}}"}):
+                    {"modules": [{"slug": "mallory-trap", "description": TWO, "highlights": ["Look at {{FORGE_URL_1}}"]}]}):
         with pytest.raises(ngen.GenerationError, match="unfilled placeholder"):
             ngen.generate_post(TEMPLATE, discovery, content, "November", 2026)
 

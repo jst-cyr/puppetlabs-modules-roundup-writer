@@ -318,8 +318,8 @@ Every record has:
 | `decision` | `include` \| `exclude` | The outcome after rules and overrides |
 | `status` | `included` \| `excluded` \| `already_featured` | `already_featured` is a pool member an earlier post already linked. Never fetched |
 | `kind` | `debut` \| `catch_up` | `debut`: first release in the window. `catch_up`: first release in the pool |
-| `rule_hits` | list | `{rule, verdict: "exclude", evidence}` for every exclude rule that fired. Also `F1_already_featured` (a debut module an earlier post already linked) and `X1_fetch_failed` |
-| `signals` | list | `{rule, verdict: "signal", evidence}` for near-misses (W1 to W5). Empty for modules never fetched |
+| `rule_hits` | list | `{rule, verdict: "exclude", evidence}` for every exclude rule that fired. Also `F1_already_featured` (a debut module an earlier post already linked) and `X1_fetch_failed`. `Q4_source_unreachable` appears here, with the URL and the HTTP status as evidence, when the source URL answered 404 or 410 |
+| `signals` | list | `{rule, verdict: "signal", evidence}` for near-misses (W1 to W5), and `Q4_source_unreachable` when the source link could not be checked (see below). Empty for modules never fetched |
 | `override` | object or null | `{type: force_include\|force_exclude, reason, overridden_rules}`, only when an override changed the outcome |
 | `first_release_at` | UTC ISO timestamp | `min(created_at)` over **all** releases, deleted ones included. The sort key |
 | `first_release_date` | `YYYY-MM-DD` | UTC date of `first_release_at` |
@@ -343,7 +343,6 @@ Records with `decision: "include"` add:
 | `puppet_requirement_name` | string or null | The requirement entry's name that matched, lowercased (the product label is looked up case-insensitively) |
 | `endorsement` | string or null | `supported`, `validated`, `approved`, `partner` or `null` |
 | `eligible_via` | `puppet_requirement` \| `validated` \| `supported` \| null | What made the module eligible. `null` only for a `force_include` override |
-| `catch_up_note` | string or null | The fixed "Published earlier" sentence, from `catch_up.notes` in config. Set only when `kind` is `catch_up` |
 | `dependencies` | list | `owner/name` of each declared dependency |
 | `task_count`, `plan_count` | int | Number of tasks and plans in the current release |
 | `pdk` | bool | |
@@ -354,6 +353,15 @@ READMEs are saved as separate files rather than inlined because some run to hund
 
 Pseudo-rule IDs `F1_already_featured` and `X1_fetch_failed` are recorded by the discover script
 itself, alongside the engine's rules (S1, E1 to E3, Q1 to Q3, T1 to T4, and signals W1 to W5).
+`Q4_source_unreachable` is also recorded by the discover script, because it needs the network. It runs
+last, only for a module no other rule excluded: a definitive 404 or 410 from the module's `source_url`
+(confirmed by a GET) is an `exclude` hit, and anything inconclusive (a timeout or connection error, 5xx,
+429, 403, a failed DNS lookup, an `http` source, a redirect or host the safety checks refuse) is a
+`signal`. See `docs/specs/new-modules-roundup.md`, "Q4".
+
+The "Published earlier" sentence is not stored in the JSON. The generator builds it from
+`first_release_date`: "This module was first released in {Month Year} but hasn't been featured before in
+our recaps." `eligible_via` records why a catch-up module qualified, for the report.
 
 ---
 
@@ -366,7 +374,6 @@ is in `.claude/skills/new-modules-roundup/references/content-yaml.md`.
 ```yaml
 month: November
 year: 2026
-intro_hook: "Optional one-line observation for the intro."   # optional; omit or leave empty
 spotlights: []                   # empty unless the operator named modules to spotlight
 # spotlights:
 #   - slug: datajt-proxmox_virtual_environment
@@ -385,14 +392,18 @@ The generator rejects (exit 1): a `month`/`year` that doesn't match the discover
 included slug with no entry, a duplicate entry, or an entry for an excluded or unknown slug; a
 spotlight that isn't an included module; an empty description or one over 4 sentences; more than
 3 highlights; `{{`, `}}` or an HTML comment in any text; a spotlight `usage` field ("spotlight usage is no
-longer supported"); and anything that isn't plain prose in a description, highlight, title, write-up or
-`intro_hook`. Plain prose is checked as follows. The text is NFKC-normalised, and the generator publishes the
+longer supported"); an `intro_hook` key, even an empty one ("intro_hook is no longer supported"); and
+anything that isn't plain prose in a description, highlight, title or write-up. Plain prose is checked as follows. The text is NFKC-normalised, and the generator publishes the
 normalised text. It may then hold only letters, numbers, spaces and combining marks plus the punctuation in
 `content_allowed_punctuation`, and any other character is refused (never stripped) with an error that lists
 it. Also refused: `://` and `www.`, character entities, a line starting with a list marker or made only of
 dashes or plusses, a line indented 4+ spaces, a newline in a single-line field, a template heading, and text
 over the `content_limits` lengths. It warns (and continues) on a
-description of 1 sentence, and on the bare word "Puppet" for the product.
+description of 1 sentence, and on the bare word "Puppet" used for the product. A bare "Puppet" is
+fine when the next word is a proper name (Core, Enterprise, Forge, Development, Bolt, Server, Labs, Module,
+Community, agent, Agent) or one of these generic nouns, in any case: code, manifest(s), DSL, language,
+module(s), class(es), resource(s). So "Puppet code" passes, and "compatible with Puppet", "for Puppet" and
+"Puppet 8" warn. Only content text is checked, never the template.
 
 ---
 
@@ -407,7 +418,8 @@ person reads it. Sections, in order:
 - **Excluded (n)**: window candidates only. `Module` (linked to its Forge page), `Debut`
   (version and date), `Rule` (every rule that fired), `Evidence`
 - **Included with signals (n)**: the near-misses, which is the first place to look when a fork
-  slips into the article
+  slips into the article. A `Q4_source_unreachable` signal here means the source link could not be
+  checked (the evidence gives the URL and why), so check it by hand
 - **Included, no signals (n)**: names only
 - **Catch-up pool (n)**: every pool member and its status: *already featured in {post}*,
   *qualifies now (included, via {how})*, *still ineligible: {rule}, {evidence}*, or *held back by
@@ -435,16 +447,19 @@ Both live in `config/`, are tracked in git, and are read by `scripts/new_modules
 | `excluded_owners` | Publishers out of scope (default `[puppetlabs]`) |
 | `rules` | `{rule ID: true/false}` toggles |
 | `thresholds` | `readme_min_chars` (Q2, 500), `mature_debut_major` (T4/W4, 2), `fork_phrase_link_window_chars` (T3, 80) |
+| `source_check` | Settings for Q4 (`rules.Q4_source_unreachable` is its on/off switch): `timeout_seconds` (8, connect and read, at most 60), `max_redirects` (3, at most 10), `delay_seconds` (0.5, waited before every request) |
 | `patterns` | `placeholder_name` (Q1 regex) and `fork_phrases` (T3/W3) |
 | `eligibility` | `puppet_requirement_names` (default `[puppet]`), `requirement_labels` (`puppet: Puppet Core`), `waive_endorsements` (`validated`, `supported`) |
-| `catch_up` | `lookback_months` (12), `series_start` (2026-01-01), and the fixed `notes` sentences (`validated`, `supported`, `puppet_requirement`, `other`), each with a `{month_year}` slot |
-| `content_limits` | Maximum characters per written field: `description_max_chars` (600), `highlight_max_chars` (200), `write_up_max_chars` (3000), `intro_hook_max_chars` (300), `title_max_chars` (120) |
+| `catch_up` | `lookback_months` (12) and `series_start` (2026-01-01) |
+| `content_limits` | Maximum characters per written field: `description_max_chars` (600), `highlight_max_chars` (200), `write_up_max_chars` (3000), `title_max_chars` (120) |
 | `content_allowed_punctuation` | The only punctuation allowed in written text, on top of letters, numbers, spaces and combining marks (default `. , ; : ! ? ' " - ( ) / & % + $` and the typographic ’ “ ” – —). The config refuses to load if it includes any of ``[ ] { } < > ` * _ # | ~ ^ \ @ =`` or a control or separator character |
 | `force_include`, `force_exclude` | Last-resort overrides: lists of `{slug, reason}`. **`reason` is required**, and a config without one fails to load |
 
 **`config/new_modules_labels.yaml`**: the human-labelled answer key. A mapping keyed by slug:
 `{expected: include|exclude, reason: "...", labelled: YYYY-MM-DD}`. `expected` is the decision for
-the rule engine alone, without overrides. `new_modules_discover.py --check-labels` re-runs the
+the rule engine alone, without overrides, and says nothing about which rule decides it. `--check-labels` makes
+live requests (Forge and, for a module no other rule excludes, its source URL), so a label that depends on Q4
+can change if the repository is made public. `new_modules_discover.py --check-labels` re-runs the
 rules over every labelled module and reports disagreements (exit 1), and a normal run checks the
 labelled modules it happens to evaluate. An empty mapping (`{}`) is valid.
 

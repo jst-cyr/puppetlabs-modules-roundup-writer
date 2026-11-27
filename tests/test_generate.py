@@ -92,7 +92,7 @@ def test_generated_wording_never_uses_the_bare_word_puppet_for_the_product():
                                 debut("erin", "badge", "2026-07-05", requirements=[], endorsement="supported")])
     assert not BARE_PUPPET.search(ngen.NO_NEW_MODULES_SENTENCE)
     for module in discovery["modules"]:
-        assert not BARE_PUPPET.search(module["catch_up_note"]) and not BARE_PUPPET.search(
+        assert not BARE_PUPPET.search(ngen.published_earlier_note(module)) and not BARE_PUPPET.search(
             ngen.facts_line(module, discovery["requirement_labels"]))
 
 
@@ -122,24 +122,31 @@ def test_published_earlier_appears_only_on_catch_up_entries():
     post = generate(make_discovery(WITH_CATCH_UP))
     assert post.count(ngen.PUBLISHED_EARLIER_MARKER) == 1
     block = post[post.index("### carol/older"):post.index("### alice/widget")]
-    assert "⏪ ***Published earlier:*** This module was first released in September 2026" in block
+    assert ("⏪ ***Published earlier:*** This module was first released in September 2026 but hasn't been "
+            "featured before in our recaps.\n") in block
+    stale = make_discovery(WITH_CATCH_UP)
+    for record in stale["modules"]:
+        record["catch_up_note"] = "An old, wordier note from an earlier discovery run."
+    assert "old, wordier note" not in generate(stale)                          # the line is built from the date alone
 
 
 def test_the_intro_counts_new_modules_publishers_and_earlier_arrivals_with_the_right_wording():
     with_catch_up = generate(make_discovery(WITH_CATCH_UP))
-    assert "**2 new modules** arrived from **2 publishers**" in with_catch_up
-    assert "The list also includes **1 earlier arrival** that is now ready to try." in with_catch_up
+    assert "This month we have **3 new modules** being featured from **3 publishers**." in with_catch_up
+    assert "That includes **1 earlier arrival** that is now ready to try." in with_catch_up
+    same_owner = generate(make_discovery([debut("alice", "widget", "2026-11-05"), debut("alice", "older", "2026-09-05")]))
+    assert "**2 new modules** being featured from **1 publisher**" in same_owner       # publishers are distinct owners
     assert "Look for the \"Published earlier\" note on its entry." in with_catch_up
     plural = generate(make_discovery(BASIC + [debut("carol", "one", "2026-08-05"), debut("dave", "two", "2026-09-05")]))
     assert "**2 earlier arrivals** that are now ready to try" in plural and "on their entries" in plural
     one = generate(make_discovery([debut("alice", "solo", "2026-11-05")]))
-    assert "**1 new module** arrived from **1 publisher**" in one and "earlier arrival" not in one.split(ngen.LIST_HEADING)[0]
+    assert "**1 new module** being featured from **1 publisher**" in one and "earlier arrival" not in one.split(ngen.LIST_HEADING)[0]
     two = generate(make_discovery([debut("alice", "a_one", "2026-11-05"), debut("alice", "a_two", "2026-11-06"),
                                    debut("bob", "b_one", "2026-11-07")]))
-    assert "**3 new modules** arrived from **2 publishers**" in two
+    assert "**3 new modules** being featured from **2 publishers**" in two
     only_old = generate(make_discovery([debut("carol", "older", "2026-09-05"), debut("dave", "older_two", "2026-10-05")]))
     intro = only_old.split(ngen.LIST_HEADING)[0]
-    assert ngen.NO_NEW_MODULES_SENTENCE in intro and "arrived from" not in intro
+    assert ngen.NO_NEW_MODULES_SENTENCE in intro and "being featured" not in intro
     assert "The list includes **2 earlier arrivals**" in intro
 
 
@@ -162,11 +169,14 @@ def test_the_spotlight_section_exists_only_when_requested_and_has_no_code():
     assert "`" not in spot and "### Widgets" in spot and "### Gadgets" in spot
 
 
-def test_the_intro_hook_is_used_or_dropped():
+def test_an_intro_hook_in_the_content_yaml_is_rejected_even_when_empty(tmp_path, capsys):
     discovery = make_discovery(BASIC)
-    assert "Two modules from two new authors." in generate(discovery, make_content(discovery, intro_hook="Two modules from two new authors."))
-    plain = generate(discovery)
-    assert "INTRO_HOOK" not in plain and "\n\n\n" not in plain
+    for value in ("A line.", ""):
+        content = make_content(discovery, intro_hook=value)
+        assert any("intro_hook is no longer supported" in e for e in validate(content, discovery)[0])
+        assert ngen.main(write_inputs(tmp_path, discovery, content)) == 1
+        assert "intro_hook is no longer supported" in capsys.readouterr().err
+    assert not list((tmp_path / "posts").glob("*"))
 
 
 def test_the_launch_comment_is_stripped_and_a_launch_post_is_flagged(tmp_path, capsys):
@@ -227,6 +237,25 @@ def test_the_bare_word_puppet_in_written_text_is_a_warning_not_an_error():
     assert errors == [] and any("bare word 'Puppet'" in w for w in warnings)
     content["modules"][0]["description"] = "It works with Puppet Core. It is tidy."
     assert validate(content, discovery)[1] == []
+
+
+def test_the_bare_word_puppet_warns_for_the_product_but_not_for_generic_phrases_or_proper_names():
+    discovery = make_discovery([debut("alice", "widget", "2026-11-05")])
+
+    def warnings(text):
+        content = make_content(discovery)
+        content["modules"][0]["description"] = f"{text}. It is tidy."
+        return validate(content, discovery)[1]
+
+    for generic in ("Ships Puppet code", "Uses Puppet manifests", "Uses a Puppet manifest", "The Puppet DSL", "Puppet language rules",
+                    "Many Puppet modules", "Puppet classes", "A Puppet class", "Puppet resources", "A PUPPET CODE sample",
+                    "Puppet Forge", "Puppet Core", "Puppet Enterprise", "Puppet Development Kit", "Puppet Bolt"):
+        assert warnings(generic) == [], generic
+    for product in ("It is compatible with Puppet", "Tested against Puppet", "Works with Puppet 8", "Made for Puppet",
+                    "Puppet is required", "Puppet's agent", "Puppet codex", "Puppet moduleish"):
+        assert any("bare word 'Puppet'" in w for w in warnings(product)), product
+    assert "compatibility with Perforce Puppet" in TEMPLATE                  # the template's own wording is never scanned
+    assert generate(discovery).count("compatibility with Perforce Puppet") == 1
 
 
 # --- exit codes, through main() and as a real subprocess ----------------------------------------------

@@ -93,13 +93,17 @@ def make_module(
 
 
 class FakeForge:
-    """Stands in for ForgeClient. Serves a fixed corpus; records every call."""
+    """Stands in for ForgeClient. Serves a fixed corpus; records every call.
+
+    `source_checks` maps a source URL to a SourceCheck (default: reachable), so no test touches the network.
+    """
 
     def __init__(self, modules: List[Dict[str, Any]], users: Optional[Dict[str, Dict[str, Any]]] = None,
-                 fail_slugs: Optional[List[str]] = None):
+                 fail_slugs: Optional[List[str]] = None, source_checks: Optional[Dict[str, Any]] = None):
         self.modules = modules
         self.users = users or {}
         self.fail_slugs = set(fail_slugs or [])
+        self.source_checks = source_checks or {}
         self.calls: List[str] = []
 
     def iter_modules(self, since):
@@ -124,6 +128,12 @@ class FakeForge:
     def get_user(self, username: str) -> Optional[Dict[str, Any]]:
         self.calls.append(f"get_user {username}")
         return self.users.get(username)
+
+    def check_source(self, url: str, settings: Dict[str, Any]):
+        from lib import new_module_source_check as sc
+
+        self.calls.append(f"check_source {url}")
+        return self.source_checks.get(url, sc.SourceCheck(sc.REACHABLE, "HTTP 200"))
 
 
 # ---------------------------------------------------------------------------
@@ -160,8 +170,8 @@ def debut(owner, name, day, time_str="12:00:00", **kwargs):
     return make_module(owner=owner, name=name, releases=[release("1.0.0", day, time_str=time_str)], **kwargs)
 
 
-def discover(modules, window=NOV, featured=None, cfg=None, users=None, fail_slugs=None):
-    forge = FakeForge(modules, users=users, fail_slugs=fail_slugs)
+def discover(modules, window=NOV, featured=None, cfg=None, users=None, fail_slugs=None, source_checks=None):
+    forge = FakeForge(modules, users=users, fail_slugs=fail_slugs, source_checks=source_checks)
     result = ndisc.run_discovery(forge, cfg or CFG, window, featured or {}, progress=lambda m: None)
     return result, forge
 
@@ -183,7 +193,7 @@ def make_discovery(modules, users=None, window=NOV, featured_count=0):
 
 def make_content(discovery, **overrides):
     included = [m for m in discovery["modules"] if m["decision"] == "include"]
-    content = {"month": "November", "year": 2026, "intro_hook": "", "spotlights": [],
+    content = {"month": "November", "year": 2026, "spotlights": [],
                "modules": [{"slug": m["slug"], "description": TWO, "highlights": []} for m in included]}
     content.update(overrides)
     return content
@@ -252,5 +262,4 @@ def spotlight(**fields):
 
 def every_field(text):
     """The same text planted in each kind of free-text field, as content fragments."""
-    return [entry(description=text), entry(highlights=[text]), spotlight(title=text), spotlight(write_up=text),
-            {**entry(), "intro_hook": text}]
+    return [entry(description=text), entry(highlights=[text]), spotlight(title=text), spotlight(write_up=text)]

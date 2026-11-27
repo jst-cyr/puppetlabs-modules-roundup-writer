@@ -14,7 +14,6 @@ hundreds of KB. The README is only your source of facts. Nothing is copied from 
 ```yaml
 month: November
 year: 2026
-intro_hook: "Optional one-line observation for the intro, e.g. three Proxmox modules from one author."
 spotlights: []                   # empty unless the operator named modules to spotlight
 # spotlights:
 #   - slug: datajt-proxmox_virtual_environment
@@ -31,6 +30,9 @@ modules:                         # exactly one entry per included slug, debut or
 `month` and `year` must match the discovery window. `slug` is copied exactly from the
 `slug` field in the discovery JSON. Take it from the JSON rather than retyping it, since Forge
 slugs can contain capitals.
+
+There is no `intro_hook`: the intro comes from the template, and a content YAML that still has the key
+(even an empty one) is refused ("intro_hook is no longer supported").
 
 A spotlight has a `slug`, a `title` and a `write_up`, and nothing else. **A spotlight `usage` snippet is
 no longer supported**, and the generator refuses one ("spotlight usage is no longer supported; describe
@@ -94,15 +96,9 @@ don't restate platforms or Puppet versions, since the facts line already shows t
 - List order doesn't matter. The generator renders spotlights in first-release order.
 - With none named, leave `spotlights: []`.
 
-## `intro_hook`
-
-Optional, one sentence, and only when there is a real observation to make, for instance
-several modules from one author or a run of modules in the same area. Leave it empty rather
-than inventing a theme. Don't name modules you haven't described.
-
 ## What you can write: plain prose only (the generator enforces this)
 
-Every description, highlight, spotlight `title`, spotlight `write_up` and `intro_hook` is **plain prose**.
+Every description, highlight, spotlight `title` and spotlight `write_up` is **plain prose**.
 The template supplies every link, heading and list in the post, so written text never needs any markup.
 
 The generator first normalises the text (Unicode NFKC: an ellipsis character becomes three dots, fullwidth
@@ -131,12 +127,12 @@ Also refused, because they are made only of allowed characters:
 
 Layout rules:
 
-- A description, a highlight, a title and the `intro_hook` are **single lines**. Use a quoted YAML string
+- A description, a highlight and a title are **single lines**. Use a quoted YAML string
   (`"..."`). Don't use a multi-line `|` block for them.
 - A `write_up` may have several paragraphs separated by a blank line, and each line has to follow the
   rules above.
 - Length limits (from `content_limits` in `config/new_modules_filters.yaml`): description 600
-  characters, highlight 200, write_up 3000, intro_hook 300, title 120.
+  characters, highlight 200, write_up 3000, title 120.
 
 **Underscores:** `_` is never allowed, so a module name such as `proxmox_virtual_environment` can't be written as
 it is. Use the module's plain name (`proxmox`) or the name with spaces (`proxmox virtual environment`).
@@ -158,9 +154,15 @@ Fine as written: `Zoë’s café-friendly setup — it’s quick.`, `Handles 100
 ## Wording rules
 
 - Product names: **Puppet Core** and **Puppet Enterprise**. Never the bare word "Puppet" for the
-  product. The generator warns about a bare "Puppet" in any description, bullet or write-up.
-  Proper names such as "Puppet Forge" and "Puppet Development Kit" are fine, and so is
-  "Puppet code" or "manifest" when you mean the language.
+  product. The generator warns about a bare "Puppet" in any description, bullet or write-up, unless
+  the next word makes it a proper name or a generic phrase:
+  - proper names: Core, Enterprise, Forge, Development (Puppet Development Kit), Bolt, Server, Labs,
+    Module, Community, agent
+  - generic nouns, in any case: code, manifest(s), DSL, language, module(s), class(es), resource(s),
+    as in "Puppet code" or "Puppet modules"
+
+  So "compatible with Puppet", "tested against Puppet", "works with Puppet 8" and "for Puppet" all warn:
+  name the product (Puppet Core or Puppet Enterprise). The warning is a prompt to look, not a failure.
 - Quote strings that contain `: ` or start with a special character, or the YAML won't parse.
 
 ## Check before generating
@@ -169,6 +171,7 @@ Fine as written: `Zoë’s café-friendly setup — it’s quick.`, `Handles 100
 - Each description is supported by its README, and two to three sentences long.
 - At most three highlights per module.
 - Spotlights are exactly the modules the operator named, or the list is empty, with no `usage` field.
-- No bare "Puppet".
+- No bare "Puppet" used for the product (the generic phrases above are fine).
+- No `intro_hook` key.
 - Plain prose only: nothing outside the allowed characters, no web addresses, single-line descriptions,
-  highlights, titles and `intro_hook`, and everything within the length limits.
+  highlights and titles, and everything within the length limits.
