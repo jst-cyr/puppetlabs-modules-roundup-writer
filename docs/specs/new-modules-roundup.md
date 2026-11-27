@@ -992,8 +992,7 @@ in their own article's folder and still match the full file name:
 
 ### Follow-ups for separate PRs
 
-Recorded here so they are not lost. None is started by this feature, and each waits until
-this one has been used and closed.
+Both follow-ups that were recorded here were folded into this PR as separate commits.
 
 - **Done in this PR: posts subfolders.** `posts/` is now one subfolder per article type:
   `posts/puppetlabs-modules-roundup/` and `posts/new-modules-on-puppet-forge/`. File names are
@@ -1001,11 +1000,13 @@ this one has been used and closed.
   four file-name checks above worked around. Every `--posts-dir` still takes the `posts/`
   root, and each script picks its own subfolder from it. There is no fallback to the old flat
   layout, and a missing folder is an error.
-- **Bridge Crew rigour for the rest of the application.** Review (code, security), offline
-  tests and fixes for the existing roundup pipeline, `report_module_releases.py` and the
-  older shared libs. Of note, the roundup post takes changelog bullets verbatim from
-  module changelogs, so it probably has the same untrusted-text exposure this feature's
-  character allowlist was built to close.
+- **Done in this PR: Bridge Crew rigour for the rest of the application.** The existing roundup
+  pipeline, `report_module_releases.py` and the older shared libs were reviewed (code and
+  security) and every HIGH finding was fixed: stages 1 and 2 fail loudly instead of dropping
+  modules, stage 4's order check works and it gains `--validate`, file I/O is explicit UTF-8,
+  and roundup text goes through `scripts/lib/roundup_safety.py` so no author-controlled link,
+  HTML, Liquid or image reaches the post. Offline tests cover the older code. The MEDIUM and
+  LOW findings were reported, not fixed.
 
 **Why the rule engine is pure:** the network-derived inputs (same-name modules, user record,
 README, changelog) are fetched once by the discover script and passed in. The rules can then
