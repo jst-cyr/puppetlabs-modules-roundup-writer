@@ -11,6 +11,14 @@ Output:
     - data/{month}_{year}_release_notes_raw.json
     - data/raw_html/{module}_{version}.html (raw HTML snapshots for reproducibility)
 
+Exit status:
+    0  every discovered module has an entry in the output
+    1  bad input (missing or unreadable input file)
+    2  the output was written but one or more discovered modules have no entry (a fetch that still
+       failed after retries, or an external-docs module with no URL). They are listed in a loud
+       summary at the end and in the output's metadata (`modules_missing`). Nothing is invented for
+       them: fix the cause and re-run, or add the entry by hand.
+
 Behavior:
     - For Forge-backed modules, all releases in the target month are rolled up together.
     - Top-level version/release_date represent the latest release in that month.
@@ -56,9 +64,11 @@ class ReleaseNotesFetcher:
         # most once per PR. GitHub's unauthenticated API is rate limited to 60
         # requests/hour per IP, so we only look up PRs that lack attribution.
         self._pr_author_cache: Dict[str, Optional[str]] = {}
+        # Why the most recent fetch_* call returned None; read by main() for its summary.
+        self.last_error: Optional[str] = None
         self.config = {}
         if config_path and config_path.exists():
-            with open(config_path, 'r') as f:
+            with open(config_path, 'r', encoding='utf-8') as f:
                 self.config = yaml.safe_load(f) or {}
     
     def fetch_from_forge(
@@ -83,10 +93,10 @@ class ReleaseNotesFetcher:
         print(f"Fetching Forge changelog for {module_slug} v{version} from {changelog_url}", file=sys.stderr)
         
         try:
-            response = self.session.get(changelog_url, timeout=10)
-            response.raise_for_status()
+            response = http_common.get_with_retry(self.session, changelog_url, timeout=10)
         except requests.RequestException as e:
-            print(f"ERROR: Failed to fetch {changelog_url}: {e}", file=sys.stderr)
+            print(f"ERROR: Failed to fetch {changelog_url} after retries: {e}", file=sys.stderr)
+            self.last_error = f"fetching {changelog_url} failed: {e}"
             return None
         
         html_content = response.text
@@ -249,6 +259,7 @@ class ReleaseNotesFetcher:
             if html_content is None or used_url is None:
                 candidates = release_sources.build_external_docs_url_candidates(version, config)
                 print(f"ERROR: Failed to fetch external docs for {module_name} v{version} (tried {candidates})", file=sys.stderr)
+                self.last_error = f"fetching external docs failed (tried {candidates})"
                 return None
             docs_url = used_url
             fetch_url, anchor = urldefrag(docs_url)
@@ -257,10 +268,10 @@ class ReleaseNotesFetcher:
             fetch_url, anchor = urldefrag(docs_url)
 
             try:
-                response = self.session.get(fetch_url, timeout=10)
-                response.raise_for_status()
+                response = http_common.get_with_retry(self.session, fetch_url, timeout=10)
             except requests.RequestException as e:
-                print(f"ERROR: Failed to fetch {fetch_url}: {e}", file=sys.stderr)
+                print(f"ERROR: Failed to fetch {fetch_url} after retries: {e}", file=sys.stderr)
+                self.last_error = f"fetching {fetch_url} failed: {e}"
                 return None
 
             html_content = response.text
@@ -533,7 +544,7 @@ def main():
         sys.exit(1)
     
     # Load discovered modules
-    with open(input_path, 'r') as f:
+    with open(input_path, 'r', encoding='utf-8') as f:
         discovered = json.load(f)
 
     target_month_num, target_year = infer_target_month_year(discovered, input_path)
@@ -546,6 +557,7 @@ def main():
     fetcher = ReleaseNotesFetcher(config_path)
     
     release_notes = []
+    missing: List[Dict[str, str]] = []   # discovered modules that end up with no entry in the output
     snapshot_dir = Path(args.snapshot_dir)
     
     for module_info in modules:
@@ -557,11 +569,15 @@ def main():
         source_url = module_info.get('release_notes_url')
         
         print(f"\nProcessing {module_name} v{version}...", file=sys.stderr)
+        fetcher.last_error = None
         
         # Fetch based on source type
         if source == 'external_docs':
             if not source_url:
-                print(f"WARNING: Missing external docs URL for {module_name}; skipping", file=sys.stderr)
+                print(f"ERROR: Missing external docs URL for {module_name}; it will have no entry", file=sys.stderr)
+                missing.append({'name': module_name, 'version': version,
+                                'reason': 'external-docs module with no release notes URL '
+                                          '(check config/release_notes_sources.yaml)'})
                 continue
             # Get parser type from config
             parser_type = None
@@ -596,7 +612,11 @@ def main():
                 target_year=target_year,
                 fallback_release_date=release_date,
             )
-        
+
+        if not release_info:
+            missing.append({'name': module_name, 'version': version,
+                            'reason': fetcher.last_error or 'release notes could not be fetched'})
+
         if release_info:
             raw_html = release_info.pop('raw_html', None)
             html_snapshot_path = None
@@ -623,7 +643,9 @@ def main():
         'metadata': {
             'fetched_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
             'source_discovery_file': str(input_path),
-            'modules_processed': len(release_notes)
+            'modules_processed': len(release_notes),
+            'modules_discovered': len(modules),
+            'modules_missing': [m['name'] for m in missing],
         },
         'release_notes': release_notes
     }
@@ -640,11 +662,24 @@ def main():
     output_path.parent.mkdir(parents=True, exist_ok=True)
     
     # Save output
-    with open(output_path, 'w') as f:
+    with open(output_path, 'w', encoding='utf-8') as f:
         json.dump(output_data, f, indent=2)
-    
-    print(f"\nFetched release notes for {len(release_notes)} modules", file=sys.stderr)
+
+    print(f"\nFetched release notes for {len(release_notes)} of {len(modules)} discovered modules", file=sys.stderr)
     print(f"Output saved to: {output_path}", file=sys.stderr)
+
+    if missing:
+        # A post built from this file would silently lack these real releases.
+        banner = "!" * 78
+        print(f"\n{banner}", file=sys.stderr)
+        print(f"INCOMPLETE: {len(missing)} of {len(modules)} discovered module(s) have NO entry in the output "
+              f"({len(release_notes)} processed):", file=sys.stderr)
+        for m in missing:
+            print(f"  - {m['name']} {m['version']}: {m['reason']}", file=sys.stderr)
+        print("Do not generate the post from this file as it stands. Fix the cause and re-run this stage, "
+              "or add each module's entry by hand.", file=sys.stderr)
+        print(banner, file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == '__main__':

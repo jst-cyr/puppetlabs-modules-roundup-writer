@@ -242,6 +242,7 @@ def test_an_html_tag_is_escaped_only_by_an_odd_number_of_backslashes():
     assert not safety.has_html_tag(f"a {bs}<img> b") and not safety.has_html_tag(f"a {bs * 3}<img> b")
     assert safety.has_html_tag(f"a {bs * 2}<img> b") and safety.has_html_tag(f"a {bs * 4}<img> b")
     assert safety.has_html_tag("a <img> b") and not safety.has_html_tag("a < b and c > d")
+    assert safety.has_html_tag("a <1 b> c") and safety.has_html_tag("a </9 b> c")      # a renderer starts a tag at '<' + digit too
 
 
 def test_odd_whitespace_and_control_characters_are_reported_with_their_line(tmp_path):

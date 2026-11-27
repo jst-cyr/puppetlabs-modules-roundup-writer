@@ -22,15 +22,22 @@ Stages at a glance, for a target month/year:
 | 1 – Discover | `01_discover_modules.py --month March --year 2026` | `data/march_2026_modules_discovered.json` |
 | 2 – Fetch notes | `02_fetch_release_notes.py --input <stage 1 json>` | `data/march_2026_release_notes_raw.json`, `data/raw_html/*.html` |
 | 3 – Highlights | `03_extract_highlights.py --input <stage 2 json> --from-file <yaml>` | `data/march_2026_highlights_candidates.yaml` |
-| 4 – Generate | `04_generate_roundup.py --highlights <yaml> --release-notes <stage 2 json>` | `posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md` |
+| 4 – Generate | `04_generate_roundup.py --highlights <yaml> --release-notes <stage 2 json>` | `posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md` (exits 1 if its checks fail) |
+| 4 – Validate | `04_generate_roundup.py --validate <post> [--release-notes <json>] [--allow-link URL]` | Pass/fail; **exits non-zero on failure**, lists every problem |
 | 5 – Contributions | `05_count_contributions.py --post <post md>` | Internal vs. community counts (stdout) |
 
 Run from the repo root with `.venv\Scripts\python.exe`.
 
 Stage 3 was originally a copy-paste handoff to GitHub Copilot; in this configuration Claude
-writes the YAML directly and the script is used only to validate and install it. Stages 3 and
-4 report problems as warnings and still exit 0 — read their output rather than trusting the
-exit code.
+writes the YAML directly and the script is used only to validate and install it. Stage 3
+reports problems as warnings and still exits 0 — read its output rather than trusting the exit
+code. **Stages 1, 2 and 4 fail loudly:** Stage 1 exits 1 (nothing written) when the Forge
+listing can't be read completely and 2 when a hidden-release lookup failed; Stage 2 exits 2
+when any discovered module has no entry in its output; Stage 4 exits 1 when its checks fail
+(structure, a module missing or out of order, or an injection-style problem), still writing the
+post. Failed requests are retried first. All untrusted text (changelog bullets, external-docs
+text, the highlights YAML) is sanitised in Stage 4, and `04_generate_roundup.py --validate`
+re-checks any post, including a hand-polished one, so run it after polishing.
 
 Two steps need human sign-off: the curator review of the highlights YAML before Stage 4, and
 the polish pass on the generated post before publishing.
@@ -96,6 +103,7 @@ Things to know about this pipeline:
 | `docs/specs/module-releases-report.md` | Design spec for the module-releases-report tool |
 | `docs/specs/new-modules-roundup.md` | Design spec for the New Modules on Puppet Forge article (implemented) |
 | `scripts/lib/` | Shared parsing/classification engine used by both the pipeline stages and the report |
+| `scripts/lib/roundup_safety.py` | The roundup's text sanitiser and post checker (Liquid, HTML, images, link allowlist) |
 | `scripts/lib/new_module_source_check.py` | Rule Q4: the guarded request that checks a module's source link (new-modules pipeline only) |
 | `config/release_notes_sources.yaml` | Overrides default Forge source for specific modules |
 | `config/internal_contributors.yaml` | Hand-maintained internal vs. community handle map |

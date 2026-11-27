@@ -23,11 +23,12 @@ import requests
 
 # Matches a PR reference such as "[#25](https://github.com/org/repo/pull/25)",
 # optionally wrapped in parentheses, as older changelogs do.
+# The owner/repo/login shapes are constrained, so a forged credit can't carry anything but a GitHub PR or profile URL.
 PR_LINK_RE = re.compile(
-    r'(?P<lp>\(?)\[#(?P<num>\d+)\]\((?P<url>https://github\.com/[^/]+/[^/]+/pull/\d+)\)(?P<rp>\)?)'
+    r'(?P<lp>\(?)\[#(?P<num>\d+)\]\((?P<url>https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/\d+)\)(?P<rp>\)?)'
 )
 # Matches an author profile credit such as "([smortex](https://github.com/smortex))".
-AUTHOR_CREDIT_RE = re.compile(r'\(\[[^\]]+\]\(https://github\.com/[^/)]+\)\)')
+AUTHOR_CREDIT_RE = re.compile(r'\(\[[^\]]+\]\(https://github\.com/[A-Za-z0-9_-]{1,39}\)\)')
 
 _HEADING_VERSION_RE = re.compile(r'\b(?:v)?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)\b')
 _HEADING_DATE_RE = re.compile(r'\b(20\d{2}-\d{2}-\d{2})\b')
@@ -47,7 +48,12 @@ def normalize_version(version: str) -> str:
     return (version or '').strip().lstrip('vV').strip()
 
 
+# The punctuation github_changelog_generator backslash-escapes in its raw output.
 _MARKDOWN_ESCAPE_RE = re.compile(r'\\([\\`*_{}\[\]()#+\-.!])')
+# The subset clean_text still un-escapes. The escapes for [ ] ( ) and ! are deliberately KEPT:
+# a renderer shows an escaped bracket as the plain character, so readers see no difference, but
+# un-escaping them turned an inert `\[text\]\(url\)` in a changelog into a live link in the post.
+_UNESCAPED_RE = re.compile(r'\\([\\`*_{}#+\-.])')
 
 
 def clean_text(text: str) -> str:
@@ -55,10 +61,12 @@ def clean_text(text: str) -> str:
     cleaned = re.sub(r'\s+', ' ', text or '').strip()
     # github_changelog_generator backslash-escapes markdown punctuation
     # (e.g. "\(PE-1234\)", "\#213") in its raw changelog output; undo that
-    # so it doesn't leak into rendered bullets.
-    cleaned = _MARKDOWN_ESCAPE_RE.sub(r'\1', cleaned)
-    if len(cleaned) < 8:
+    # so it doesn't leak into rendered bullets -- except [ ] ( ) !, see above.
+    # The length rule below still counts the fully un-escaped text, so which
+    # bullets are kept (and therefore every count built on them) is unchanged.
+    if len(_MARKDOWN_ESCAPE_RE.sub(r'\1', cleaned)) < 8:
         return ''
+    cleaned = _UNESCAPED_RE.sub(r'\1', cleaned)
     if cleaned.lower().startswith('version '):
         return ''
     return cleaned

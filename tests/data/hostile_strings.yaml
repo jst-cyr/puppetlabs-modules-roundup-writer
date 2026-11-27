@@ -108,6 +108,7 @@ post_reject:
   - {payload: "[x][1]\n\n[1]: https://phish.example", note: "reference definition"}
   - {payload: "<https://phish.example>", note: "autolink"}
   - {payload: "<javascript:alert(1)>", note: "autolink with a script scheme"}
+  - {payload: "<1 \\<b>x\\</b>", note: "a digit starts a tag, so the renderer copies up to the next > and the escapes inside are dead"}
   - {payload: "see https://phish.example/login for more", note: "bare URL"}
   - {payload: "Visit www.example.invalid for more.", note: "bare www"}
   - {payload: "Write to someone@example.invalid today.", note: "email autolink"}

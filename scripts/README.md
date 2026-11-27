@@ -58,6 +58,15 @@ python scripts/01_discover_modules.py --month March --year 2026
 - Looks up each module in `config/release_notes_sources.yaml` to determine where to fetch release notes
 - Outputs JSON with `released_in_target_month` flag for downstream stages
 
+**Failure behaviour.** A failed request is retried (3 attempts, short backoff; `lib/http_common.get_with_retry`)
+before it counts as a failure. After that this stage fails loudly rather than reporting a quiet month:
+
+| Exit | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | The listing could not be read completely: the first page failed, a later page failed (the month would be truncated), or the first page held no puppetlabs modules. **Nothing is written.** |
+| 2 | The listing was read and the output **was written**, but the release history of one or more modules whose current release postdates the target month could not be fetched or read, so an in-month release of theirs may be missing. Each is named in an `INCOMPLETE` summary at the end and recorded in the output's `metadata.recovery_failures`. Re-run, or check each module's `/releases` page by hand, before going on. |
+
 ### Stage 2: Fetch Release Notes
 
 Fetch and parse release notes for discovered modules.
@@ -76,6 +85,14 @@ python scripts/02_fetch_release_notes.py --input data/march_2026_modules_discove
   - Parses HTML to extract 3-5 bullet points
   - Stores raw HTML snapshot for reproducibility
 - Outputs JSON with parsed bullets per module
+
+**Failure behaviour.** Each fetch is retried like Stage 1's. A module that still has no entry in the output (its
+fetch failed, or it is an external-docs module with no release-notes URL) is **never dropped quietly and never
+replaced by a stub**. At the end the stage prints an `INCOMPLETE` summary of discovered versus processed modules,
+naming each missing one with the reason, records them in `metadata.modules_missing`, and **exits 2**. The output
+is still written so you can inspect or repair it. Exit 0 means every discovered module has an entry; exit 1 is a
+missing input file. Stage 4 refuses to call a post clean while a module in `metadata.modules_missing` still has no
+entry, so fix the cause and re-run (or add the entry by hand) before generating.
 
 **Source mapping** (from `config/release_notes_sources.yaml`):
 - Most modules: Forge changelog (default)
@@ -160,15 +177,46 @@ python scripts/04_generate_roundup.py \
   - Title: "Puppetlabs Modules Roundup – Month Year"
   - Intro: Month/year paragraph
   - Highlighted Updates: Themes, breaking changes, security updates (from curated YAML)
-  - Module entries: Alphabetical list with version, date, URL, and bullets
+  - Module entries: Alphabetical list with version, date, URL, and bullets (a module with no name, slug or
+    version is skipped with a warning on stderr, and the count check below then fails)
   - New module entries: Automatically uses `🌟 ***New Module:***` (instead of `Latest release`) when a module appears to be a brand new release (typically `1.0.0`)
   - Closing: Standard closing paragraph
-- Validates per `AGENTS.md` checklist:
-  - ✓ No unresolved `{{PLACEHOLDERS}}`
-  - ✓ Modules in alphabetical order
-  - ✓ All Forge URLs present
-  - ✓ At least 1 bullet per module
+- **Sanitises every piece of untrusted text before writing it** (changelog bullets, external-docs text and every
+  field of the highlights YAML) with `scripts/lib/roundup_safety.py`. It never tries to work out which bracket the
+  renderer would close, because every such mismatch was a bypass; it removes the author's link syntax at the source:
+  every `[` and `]` (and a `(` after a `]`) is backslash-escaped, with any backslash run beside it dropped first;
+  Liquid markers (`{%`, `%}`, `{{`, `}}`) are removed; every `<` is escaped (a renderer starts a tag at `<` followed by a letter, digit, `/`, `!` or `?`, so `<number>` is
+  shown, not swallowed); images are removed; `://`, `www.` and `user@host` are broken with an HTML entity so nothing
+  autolinks; invisible characters are dropped; YAML text is flattened to one line; a field over 5000 characters is
+  cut with a warning. The only live links are re-created by the script from a plain label and a target of an exact
+  shape: a GitHub PR or issue (`https://github.com/{owner}/{repo}/pull|issues/N`), a GitHub profile
+  (`https://github.com/{login}`), a Forge module page, or a `https://help.puppet.com/...` page, which covers the
+  credits the pipeline adds and the pages it links to. Any other link (including `releases/download` or OAuth paths
+  on those hosts, and the `[text] (url)` form) is reduced to its label text. A bracket in a changelog, such as
+  `[MODULES-123]`, still reads the same once rendered, but shows a visible backslash inside a backtick code span
+- Checks the finished post (the same checks as `--validate` below, plus that every module in the release-notes
+  file has its block) and **exits 1 on any problem**. The post is still written so it can be inspected; do not
+  publish it until the problems are fixed. Earlier versions printed warnings and exited 0.
 - Saves final markdown to `posts/puppetlabs-modules-roundup/` (created if missing)
+
+**Checking a post: `--validate`.**
+
+```bash
+python scripts/04_generate_roundup.py --validate "posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md"
+python scripts/04_generate_roundup.py --validate <post> --release-notes data/march_2026_release_notes_raw.json
+python scripts/04_generate_roundup.py --validate <post> --allow-link https://example.com/related-article
+```
+
+Reads any roundup post (including a hand-polished one), prints **every** problem, and exits 1 if there is any
+(0 when clean, nothing written). It checks the `AGENTS.md` structure (no unresolved `{{PLACEHOLDER}}` tokens,
+module blocks in alphabetical order, a Forge URL on each release line, the Highlighted Updates and Until Next
+Time sections) and the injection backstop: Liquid markers, raw HTML tags and comments (a `<` followed by a letter, digit, `/`, `!` or `?`
+must be written `\<`, including inside backticks), any `![` (an escaped `\!` still makes an image), any `]` followed by
+`(` (after optional whitespace) that is not part of a plain `[label](target)` link of an allowed shape, link targets and
+bare URLs outside the allowed shapes, `www.` addresses, email addresses, reference-style link definitions, and
+control or invisible characters. It never pairs brackets, so it can't be fooled by how a renderer would. With `--release-notes` it also checks the post has exactly the modules in that file.
+`--allow-link URL` (repeatable) permits one exact URL a person added by hand, such as a related article.
+Best-effort: it reads Markdown the way Redcarpet does but is not a renderer, and it does not check prose.
 
 ### Stage 5 (optional): Count Internal vs. Community Contributions
 
@@ -285,6 +333,10 @@ See `data/SCHEMA.md` for complete documentation of:
 - Check VS Code is signed in (bottom-left profile icon)
 - If prompts are truncated, manually save the full prompt from terminal output to a text file and paste into Copilot
 
+**Stage 3: "not valid UTF-8"**
+- The YAML or JSON was saved in a Windows code page (smart quotes and dashes are the usual cause). Every
+  script reads and writes UTF-8 explicitly now; re-save the file as UTF-8.
+
 **Stage 3: YAML parsing fails**
 - Check that Copilot returned pure YAML (no markdown code blocks)
 - If Copilot wrapped it in ```yaml ... ```, remove the code block markers before saving
@@ -295,9 +347,22 @@ See `data/SCHEMA.md` for complete documentation of:
 - If important themes missing: edit YAML manually to add them
 - You can also re-run Copilot with a slightly modified prompt asking specifically about those themes
 
-**Stage 4: Validation errors**
-- Script will print warnings if modules aren't alphabetical or URLs missing
-- Check release_notes_raw.json has all required fields
+**Stage 1: exit 1 or 2**
+- Exit 1 with nothing written: Forge was unreachable, a page failed after retries, or page 1 had no modules.
+  Re-run; if it persists, compare the listing's markup against `discover_from_html()`.
+- Exit 2: the output exists but the `INCOMPLETE` summary names modules whose `/releases` page could not be read.
+  Re-run, or open each page on the Forge and check for an in-month release.
+
+**Stage 2: exit 2 (INCOMPLETE)**
+- The summary names each module with no entry and why. Fix the cause (a transient outage: re-run; an
+  external-docs module with no URL: `config/release_notes_sources.yaml`) rather than building the post from the
+  file as it stands.
+
+**Stage 4: exit 1 (check failed)**
+- The post was written but the problems printed under `FAIL` must be fixed first. Structure problems mean a
+  module is missing or out of order (compare against the release-notes file) or a section is missing. Injection
+  problems in generated text should not happen, since the text is sanitised; if one does, report it. Problems in
+  a hand-edited post are usually a link you added: pass `--allow-link URL`, or write `\<` for a literal `<`.
 - Ensure highlights_candidates.yaml was hand-curated before running Stage 4
 
 ## Manual Import Workflow (if Stages 1-2 Fail)

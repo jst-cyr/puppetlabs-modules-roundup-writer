@@ -58,3 +58,9 @@ Per `AGENTS.md`, verify:
 - [ ] Tone is factual, not promotional.
 - [ ] Filename is `{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md` with the target
       month's `MM`.
+- [ ] `04_generate_roundup.py --validate "<post>" --release-notes <json>` exits 0 (add
+      `--allow-link URL` for each link you added by hand). It checks the structure above plus the
+      injection backstop: no Liquid markers (`{%`, `%}`, `{{`, `}}`), raw HTML or comments (write
+      `\<number>` for a literal `<number>`), images, `[text] (url)` links, link targets or bare URLs
+      other than a GitHub PR, issue or profile, a Forge module page or a help.puppet.com page,
+      email addresses, reference-style link definitions, or invisible characters. Run it again after every hand edit.

@@ -9,6 +9,14 @@ Usage:
 
 Output:
     - data/{month}_{year}_modules_discovered.json
+
+Exit status:
+    0  success
+    1  bad input, or the Forge listing could not be read completely (a failed first or later
+       page, or a first page with no modules): nothing is written
+    2  the listing was read and the output was written, but the release history of one or more
+       modules whose current release postdates the target month could not be fetched, so an
+       in-month release of theirs may be missing (each is named in the summary at the end)
 """
 
 import argparse
@@ -30,6 +38,14 @@ except ImportError:
 from lib import http_common, release_sources
 
 
+class DiscoveryError(Exception):
+    """The Forge listing could not be read completely; the month's module set would be wrong."""
+
+
+class ReleaseHistoryError(Exception):
+    """A module's release history could not be fetched or understood."""
+
+
 class ModuleDiscovery:
     """Discover modules from Puppet Forge listing."""
 
@@ -43,7 +59,13 @@ class ModuleDiscovery:
         self.config_path = config_path
         self.release_notes_sources = self._load_config()
         self.session = http_common.make_session()
-        
+        # {slug, reason} for each overshoot-recovery lookup that failed; reported loudly by main().
+        self.recovery_failures: List[Dict[str, str]] = []
+
+    def _get(self, url: str) -> 'requests.Response':
+        """GET with a bounded retry for transient failures; raises requests.RequestException if it still fails."""
+        return http_common.get_with_retry(self.session, url, timeout=10)
+
     def _load_config(self) -> Dict:
         """Load release_notes_sources.yaml config."""
         try:
@@ -201,15 +223,25 @@ class ModuleDiscovery:
             print(f"Fetching Forge listing from: {url}", file=sys.stderr)
 
             try:
-                response = self.session.get(url, timeout=10)
-                response.raise_for_status()
+                response = self._get(url)
             except requests.RequestException as e:
-                print(f"ERROR: Failed to fetch Forge listing: {e}", file=sys.stderr)
-                break
+                # A failed page 1 would look like a quiet month, and a failed later page would
+                # silently drop the oldest releases of the month: either way the set is wrong.
+                where = "the first page" if page_num == 0 else f"page {page_num + 1} (offset {offset})"
+                raise DiscoveryError(
+                    f"Failed to fetch {where} of the Forge listing after retries: {e}. "
+                    f"The month's module set would be incomplete, so nothing was written."
+                ) from e
 
             page_modules = self.discover_from_html(response.text)
             pages_fetched += 1
             if not page_modules:
+                if page_num == 0:
+                    raise DiscoveryError(
+                        "The first page of the Forge listing contained no puppetlabs modules. "
+                        "The listing markup or a header check has probably changed; a quiet month "
+                        "does not look like this. Nothing was written."
+                    )
                 break
 
             all_modules.extend(page_modules)
@@ -276,7 +308,13 @@ class ModuleDiscovery:
             slug = module.get('slug')
             if not slug:
                 continue
-            match = self._find_release_in_month(slug, target_month, target_year)
+            try:
+                match = self._find_release_in_month(slug, target_month, target_year)
+            except ReleaseHistoryError as e:
+                print(f"ERROR: could not check {slug} for a hidden {target_year}-{target_month:02d} release: {e}",
+                      file=sys.stderr)
+                self.recovery_failures.append({'slug': slug, 'reason': str(e)})
+                continue
             if not match:
                 continue
             print(
@@ -296,24 +334,27 @@ class ModuleDiscovery:
         return discovered
 
     def _find_release_in_month(self, module_slug: str, target_month: int, target_year: int) -> Optional[Dict]:
-        """Fetch a module's full release history and return its latest release in the target month, if any."""
+        """Fetch a module's full release history and return its latest release in the target month, if any.
+
+        Returns None only when the history was read and holds no release in the month. A failed fetch,
+        or a page whose embedded data is missing or unreadable, raises ReleaseHistoryError instead, so
+        a lost release is never mistaken for "nothing to recover".
+        """
         releases_url = f"https://forge.puppet.com/modules/puppetlabs/{module_slug}/releases"
         try:
-            response = self.session.get(releases_url, timeout=10)
-            response.raise_for_status()
+            response = self._get(releases_url)
         except requests.RequestException as e:
-            print(f"WARNING: Failed to fetch release history for {module_slug}: {e}", file=sys.stderr)
-            return None
+            raise ReleaseHistoryError(f"fetching {releases_url} failed: {e}") from e
 
         soup = BeautifulSoup(response.text, 'html.parser')
         next_data = soup.find('script', id='__NEXT_DATA__')
         if not next_data or not next_data.string:
-            return None
+            raise ReleaseHistoryError(f"{releases_url} has no embedded release data")
 
         try:
             payload = json.loads(next_data.string)
-        except (json.JSONDecodeError, TypeError):
-            return None
+        except (json.JSONDecodeError, TypeError) as e:
+            raise ReleaseHistoryError(f"{releases_url} has unreadable embedded release data: {e}") from e
 
         releases = (
             payload.get('props', {})
@@ -426,24 +467,42 @@ def main():
     else:
         output_path = Path(f"data/{args.month.lower()}_{args.year}_modules_discovered.json")
     
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    
     # Run discovery
     print(f"Discovering modules updated in {month_name} {args.year}...", file=sys.stderr)
-    
+
     discovery = ModuleDiscovery(Path(args.config))
-    discovered = discovery.discover_modules(args.year, month_num)
+    try:
+        discovered = discovery.discover_modules(args.year, month_num)
+    except DiscoveryError as e:
+        print(f"\nERROR: {e}", file=sys.stderr)
+        sys.exit(1)
     discovered = discovery.recover_overshot_releases(discovered, month_num, args.year)
     discovered = discovery.filter_by_month(discovered, month_num, args.year)
     discovered = discovery.enrich_with_sources(discovered)
-    
+    if discovery.recovery_failures:
+        discovered.setdefault('metadata', {})['recovery_failures'] = discovery.recovery_failures
+
     # Save results
-    with open(output_path, 'w') as f:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, 'w', encoding='utf-8') as f:
         json.dump(discovered, f, indent=2)
-    
+
     print(f"Discovered {len(discovered['modules'])} modules released in {month_name} {args.year}", file=sys.stderr)
     print(f"Output saved to: {output_path}", file=sys.stderr)
     print(json.dumps(discovered, indent=2))
+
+    if discovery.recovery_failures:
+        banner = "!" * 78
+        print(f"\n{banner}", file=sys.stderr)
+        print(f"INCOMPLETE: the release history of {len(discovery.recovery_failures)} module(s) could not be "
+              f"checked, so a {month_name} {args.year} release of theirs may be missing from the output:",
+              file=sys.stderr)
+        for failure in discovery.recovery_failures:
+            print(f"  - {failure['slug']}: {failure['reason']}", file=sys.stderr)
+        print("Re-run this stage, or check each module's /releases page on the Forge by hand, "
+              "before going on.", file=sys.stderr)
+        print(banner, file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == '__main__':

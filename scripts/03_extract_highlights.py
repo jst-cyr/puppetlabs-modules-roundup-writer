@@ -194,7 +194,7 @@ class YAMLResultsParser:
     def parse_from_file(yaml_file: Path) -> Optional[Dict]:
         """Load and validate YAML results file."""
         try:
-            with open(yaml_file, 'r') as f:
+            with open(yaml_file, 'r', encoding='utf-8') as f:
                 results = yaml.safe_load(f)
             
             # Validate structure
@@ -204,6 +204,11 @@ class YAMLResultsParser:
                 return None
             
             return results
+        except UnicodeDecodeError as e:
+            # Typically a file saved in a Windows code page (smart quotes, dashes) instead of UTF-8.
+            print(f"ERROR: {yaml_file} is not valid UTF-8 ({e.reason} at byte {e.start}). "
+                  f"Re-save it as UTF-8 and run again.", file=sys.stderr)
+            return None
         except (yaml.YAMLError, FileNotFoundError) as e:
             print(f"ERROR: Failed to parse YAML: {e}", file=sys.stderr)
             return None
@@ -252,8 +257,13 @@ def main():
         sys.exit(1)
     
     # Load release notes
-    with open(input_path, 'r') as f:
-        release_notes_data = json.load(f)
+    try:
+        with open(input_path, 'r', encoding='utf-8') as f:
+            release_notes_data = json.load(f)
+    except UnicodeDecodeError as e:
+        print(f"ERROR: {input_path} is not valid UTF-8 ({e.reason} at byte {e.start}). "
+              f"Re-run Stage 2 to regenerate it.", file=sys.stderr)
+        sys.exit(1)
     
     num_modules = len(release_notes_data.get('release_notes', []))
     
@@ -283,9 +293,9 @@ def main():
                 print(f"  - {error}", file=sys.stderr)
         
         # Copy to output location
-        with open(args.from_file, 'r') as src:
+        with open(args.from_file, 'r', encoding='utf-8') as src:
             content = src.read()
-        with open(output_path, 'w') as dst:
+        with open(output_path, 'w', encoding='utf-8') as dst:
             dst.write(content)
         
         print(f"✅ Highlights loaded and saved to: {output_path}", file=sys.stderr)

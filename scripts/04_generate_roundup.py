@@ -6,9 +6,20 @@ Write final roundup post from curated highlights and release notes.
 Usage:
     python scripts/04_generate_roundup.py --highlights data/march_2026_highlights_candidates.yaml --release-notes data/march_2026_release_notes_raw.json
     python scripts/04_generate_roundup.py --highlights data/march_2026_highlights_candidates.yaml --release-notes data/march_2026_release_notes_raw.json --output "posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md"
+    python scripts/04_generate_roundup.py --validate "posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md" [--release-notes <json>] [--allow-link URL]
 
 Output:
     - posts/puppetlabs-modules-roundup/YYYY-MM Month Year Puppetlabs Modules Roundup.md
+
+Untrusted text (changelog bullets, external-docs text, the highlights YAML) is run through
+lib/roundup_safety.sanitize_text before it is written, and the finished post is checked again
+by lib/roundup_safety.check_markdown. `--validate` runs the same checks on any post, including a
+hand-edited one.
+
+Exit status:
+    0  the post was generated (or, with --validate, passed) and every check was clean
+    1  bad input, or any check failed. When generating, the post is still written so it can be
+       inspected, and every problem is printed; with --validate nothing is written
 """
 
 import argparse
@@ -16,7 +27,7 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import re
 
 try:
@@ -24,6 +35,8 @@ try:
 except ImportError:
     print("ERROR: PyYAML required. Install with: pip install pyyaml", file=sys.stderr)
     sys.exit(1)
+
+from lib import new_module_safety, roundup_safety
 
 
 # Static AI usage disclosure appended to the bottom of every roundup.
@@ -34,6 +47,28 @@ AI_DISCLOSURE = """## 🤖 AI Disclosure
 This roundup is produced by a mostly-automated pipeline, with some AI sprinkled in for orchestration and enrichment (or 'Combobulating' and 'Finagling'), followed by a human review (that would be me) before publishing.
 
 The automation is an [open-source project](https://github.com/jst-cyr/puppetlabs-modules-roundup-writer) with deterministic python scripts to crawl the Forge and determine which `puppetlabs` modules were released during a specific month (and catching when a module gets more than one release in a month). By combining a template, automation scripts, and some AI orchestration the content all gets pulled together for a structured markdown document. I then jump in to double-check the content and update any wording that seems repetitive or irrelevant (and sometimes I need to add some extra context that isn't in the changelog notes)."""
+
+
+# Release-notes keys whose values are not prose. They are validated where they are used (or rebuilt from the
+# slug) rather than run through the text sanitiser, which would break a URL.
+_NON_TEXT_KEYS = frozenset({'slug', 'forge_url', 'source_url', 'source', 'html_snapshot_path', 'release_notes_url'})
+
+
+def _clean(value: Any) -> str:
+    """The one sanitiser: untrusted text -> a single line that is safe to put in the post."""
+    return roundup_safety.sanitize_text(value)
+
+
+def _sanitize_structure(obj: Any, skip_keys=frozenset()) -> Any:
+    """A copy of `obj` (dicts, lists, strings) with every string run through the sanitiser."""
+    if isinstance(obj, str):
+        return _clean(obj)
+    if isinstance(obj, list):
+        return [_sanitize_structure(item, skip_keys) for item in obj]
+    if isinstance(obj, dict):
+        return {key: (value if key in skip_keys else _sanitize_structure(value, skip_keys))
+                for key, value in obj.items()}
+    return obj
 
 
 class RoundupGenerator:
@@ -67,6 +102,10 @@ class RoundupGenerator:
         Returns:
             Complete markdown content for roundup post
         """
+        # Everything below reads sanitised copies: the highlights YAML is written by an LLM that has read
+        # untrusted changelogs, and the release notes are scraped from them.
+        highlights_data = _sanitize_structure(highlights_data or {})
+        release_notes_data = _sanitize_structure(release_notes_data or {}, skip_keys=_NON_TEXT_KEYS)
         return self._generate_post(highlights_data, release_notes_data, month_name, year)
     
     def _format_highlights(self, highlights_data: Dict) -> str:
@@ -116,6 +155,9 @@ class RoundupGenerator:
 
     def _format_highlight_block(self, title: str, summary: str, bullets: List[str]) -> str:
         """Format a single highlight section in roundup style."""
+        title = _clean(title)
+        summary = _clean(summary)
+        bullets = [_clean(bullet) for bullet in bullets]
         lines = [f"### {title}"]
 
         if summary:
@@ -216,16 +258,26 @@ class RoundupGenerator:
             releases_in_month = module.get('releases_in_month', [])
 
             if not (name and slug and version):
+                print(f"WARNING: skipping a release-notes entry with no name, slug or version: "
+                      f"name={name!r} slug={slug!r} version={version!r}", file=sys.stderr)
+                continue
+            if not (new_module_safety.valid_identifier(name) and new_module_safety.valid_identifier(slug)
+                    and new_module_safety.safe_version(version)):
+                print(f"WARNING: skipping a release-notes entry with an unusable name, slug or version "
+                      f"(letters, digits, _ and - only; version letters, digits . + -): "
+                      f"name={name!r} slug={slug!r} version={version!r}", file=sys.stderr)
                 continue
 
-            forge_url = module.get('forge_url') or f"https://forge.puppet.com/modules/puppetlabs/{slug}"
+            forge_url = module.get('forge_url')
+            if not roundup_safety.is_allowed_link_target(forge_url):
+                forge_url = f"https://forge.puppet.com/modules/puppetlabs/{slug}"
             is_new_module = self._is_new_module_release(module)
             if module.get('source') == 'external_docs':
                 summary = self._build_external_summary_block(module)
                 bullet_lines = []
             else:
-                summary = self._summarize_module(module)
-                bullet_lines = [f"- {bullet}" for bullet in bullets if bullet]
+                summary = _clean(self._summarize_module(module))
+                bullet_lines = [f"- {_clean(bullet)}" for bullet in bullets if bullet]
             optional_line = self._optional_release_notes_line(module)
             rollover_line = self._rolled_up_release_line(releases_in_month)
 
@@ -293,7 +345,7 @@ class RoundupGenerator:
             return f"A few highlights from this release:\n- See official release notes for details for {name}."
 
         lines = ["A few highlights from this release:"]
-        lines.extend([f"- {item}" for item in highlight_lines])
+        lines.extend([f"- {_clean(item)}" for item in highlight_lines])
         return "\n".join(lines)
 
     def _select_external_highlights(self, bullets: List[str], raw_bullets: Optional[List[str]] = None) -> List[str]:
@@ -400,7 +452,13 @@ class RoundupGenerator:
         return re.sub(r'\s+', ' ', bullet).strip()
 
     def _plain_text(self, text: str) -> str:
-        """Convert simple markdown links to plain text and normalize spacing."""
+        """Convert simple markdown links to plain text and normalize spacing.
+
+        Backslash escapes on [ ] ( ) ! are undone first: the changelog parser keeps them, but the
+        summary logic (ticket prefixes, PR numbers) works on plain text. Whatever is built from
+        this text is sanitised again before it is written.
+        """
+        text = re.sub(r'\\([\[\]()!])', r'\1', text)
         text = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)
         return re.sub(r'\s+', ' ', text).strip()
 
@@ -412,6 +470,10 @@ class RoundupGenerator:
         version = module.get('version', '')
         source_url = module.get('source_url', '')
         if not source_url:
+            return ''
+        if not roundup_safety.is_allowed_link_target(source_url):
+            print(f"WARNING: not linking the release notes of {module.get('name')} {version}: {source_url!r} is not "
+                  f"an https URL on {', '.join(roundup_safety.ALLOWED_LINK_HOSTS)}", file=sys.stderr)
             return ''
 
         return f"Check the official [release notes for {module.get('name')} {version}]({source_url}) for the full details."
@@ -463,8 +525,8 @@ class RoundupGenerator:
     ) -> str:
         """Generate roundup markdown in the established post format."""
         markdown = []
-        intro_paragraphs = self._build_intro(highlights_data, release_notes_data, month_name, year)
-        closing_paragraphs = self._build_closing(highlights_data, release_notes_data, month_name, year)
+        intro_paragraphs = [_clean(p) for p in self._build_intro(highlights_data, release_notes_data, month_name, year)]
+        closing_paragraphs = [_clean(p) for p in self._build_closing(highlights_data, release_notes_data, month_name, year)]
 
         markdown.append(f"# Puppetlabs Modules Roundup – {month_name} {year}")
         markdown.append("")
@@ -603,10 +665,13 @@ class RoundupGenerator:
         next_month_num = month_num + 1
         return datetime(year, next_month_num, 1).strftime('%B'), year
     
-    def validate(self, markdown: str) -> List[str]:
+    def validate(self, markdown: str, expected_modules: Optional[List[str]] = None) -> List[str]:
         """
         Validate generated markdown against AGENTS.md checklist.
-        
+
+        `expected_modules` is the list of module names in the release-notes file the post was (or should
+        have been) built from. When given, the post must carry exactly those modules.
+
         Returns:
             List of validation errors (empty if valid)
         """
@@ -624,21 +689,26 @@ class RoundupGenerator:
         )
         module_section = module_section_match.group(1) if module_section_match else ''
 
-        module_headers = re.findall(r'^### .+ \d', module_section, re.MULTILINE)
-        if not module_headers:
+        # The generator emits "### {name} {version}" for each module.
+        module_names = [m.group(1).lower() for m in re.finditer(r'^### (.+?) (\S+)$', module_section, re.MULTILINE)]
+        if not module_names:
             errors.append('No module entries were generated')
-        
+
         # Check alphabetical order of modules
-        module_names = []
-        for match in module_headers:
-            # Extract module name from "### name [version](...)"
-            name_match = re.search(r'### (.+?) \[', match)
-            if name_match:
-                module_names.append(name_match.group(1).lower())
-        
-        sorted_names = sorted(module_names)
-        if module_names != sorted_names:
+        if module_names != sorted(module_names):
             errors.append("Module entries not in alphabetical order")
+
+        # Every release-notes entry must have its block (a module skipped for missing fields would not).
+        if expected_modules is not None:
+            expected = sorted(str(name).lower() for name in expected_modules)
+            if len(module_names) != len(expected):
+                errors.append(f"{len(module_names)} module entries in the post but {len(expected)} in the release notes")
+            absent = sorted(set(expected) - set(module_names))
+            extra = sorted(set(module_names) - set(expected))
+            if absent:
+                errors.append(f"Modules in the release notes but missing from the post: {', '.join(absent)}")
+            if extra:
+                errors.append(f"Modules in the post but not in the release notes: {', '.join(extra)}")
         
         # Check that all modules have URLs
         release_lines = re.findall(r'^(?:📅 Latest release:|🌟 \*\*\*New Module:\*\*\*) .+$', module_section, re.MULTILINE)
@@ -655,19 +725,88 @@ class RoundupGenerator:
         return errors
 
 
+def check_post(
+    generator: 'RoundupGenerator',
+    markdown: str,
+    expected_modules: Optional[List[str]] = None,
+    allowed_urls: Optional[List[str]] = None,
+) -> List[str]:
+    """Every problem in a roundup post: the AGENTS.md structure checks plus the injection checks."""
+    return generator.validate(markdown, expected_modules) + roundup_safety.check_markdown(markdown, allowed_urls or [])
+
+
+def _load_release_notes(path: Path) -> Dict:
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except UnicodeDecodeError as e:
+        print(f"ERROR: {path} is not valid UTF-8 ({e.reason} at byte {e.start}).", file=sys.stderr)
+        sys.exit(1)
+
+
+def _modules_still_missing(release_notes_data: Dict) -> List[str]:
+    """Modules Stage 2 reported it could not fetch (metadata.modules_missing) and nobody has added since."""
+    present = set()
+    for entry in release_notes_data.get('release_notes', []):
+        present.update(str(entry.get(key, '')).lower() for key in ('name', 'slug'))
+    reported = (release_notes_data.get('metadata') or {}).get('modules_missing') or []
+    return [str(name) for name in reported if str(name).lower() not in present]
+
+
+def validate_post(args) -> None:
+    """--validate: check a finished (or hand-edited) post, print every problem, exit 1 on any."""
+    post_path = Path(args.validate)
+    if not post_path.exists():
+        print(f"ERROR: post not found: {post_path}", file=sys.stderr)
+        sys.exit(1)
+    try:
+        markdown = post_path.read_text(encoding='utf-8')
+    except UnicodeDecodeError as e:
+        print(f"ERROR: {post_path} is not valid UTF-8 ({e.reason} at byte {e.start}).", file=sys.stderr)
+        sys.exit(1)
+
+    expected = None
+    problems: List[str] = []
+    if args.release_notes:
+        release_notes_data = _load_release_notes(Path(args.release_notes))
+        expected = [entry.get('name', '') for entry in release_notes_data.get('release_notes', [])]
+        problems.extend(f"release notes: module {name} was never fetched" for name in _modules_still_missing(release_notes_data))
+
+    generator = RoundupGenerator(Path(args.template) if args.template else None)
+    problems.extend(check_post(generator, markdown, expected, args.allow_link))
+    if problems:
+        print(f"FAIL: {post_path.name}: {len(problems)} problem(s)", file=sys.stderr)
+        for problem in problems:
+            print(f"  - {problem}", file=sys.stderr)
+        sys.exit(1)
+    print(f"OK: {post_path.name}: no problems found", file=sys.stderr)
+    sys.exit(0)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description='Generate final roundup markdown from curated highlights and release notes'
     )
     parser.add_argument(
         '--highlights',
-        required=True,
         help='Path to highlights_candidates.yaml (curated by hand)'
     )
     parser.add_argument(
         '--release-notes',
-        required=True,
         help='Path to release_notes_raw.json from Stage 2'
+    )
+    parser.add_argument(
+        '--validate',
+        metavar='POST',
+        help='Check an existing post (structure plus Liquid, HTML, images, links and bare URLs) and exit; '
+             'exits 1 on any problem. With --release-notes it also checks the post has every module in that file'
+    )
+    parser.add_argument(
+        '--allow-link',
+        action='append',
+        default=[],
+        metavar='URL',
+        help='With --validate: an extra exact URL a person added by hand that is allowed (repeatable)'
     )
     parser.add_argument(
         '--month',
@@ -689,7 +828,13 @@ def main():
     )
     
     args = parser.parse_args()
-    
+
+    if args.validate:
+        validate_post(args)
+        return
+    if not args.highlights or not args.release_notes:
+        parser.error('--highlights and --release-notes are required unless --validate is given')
+
     # Load inputs
     highlights_path = Path(args.highlights)
     release_notes_path = Path(args.release_notes)
@@ -701,11 +846,15 @@ def main():
         print(f"ERROR: Release notes file not found: {release_notes_path}", file=sys.stderr)
         sys.exit(1)
     
-    with open(highlights_path, 'r', encoding='utf-8') as f:
-        highlights_data = yaml.safe_load(f)
-    
-    with open(release_notes_path, 'r', encoding='utf-8') as f:
-        release_notes_data = json.load(f)
+    try:
+        with open(highlights_path, 'r', encoding='utf-8') as f:
+            highlights_data = yaml.safe_load(f)
+    except UnicodeDecodeError as e:
+        print(f"ERROR: {highlights_path} is not valid UTF-8 ({e.reason} at byte {e.start}). "
+              f"Re-save it as UTF-8 and run again.", file=sys.stderr)
+        sys.exit(1)
+
+    release_notes_data = _load_release_notes(release_notes_path)
     
     # Infer month/year if not provided
     if not args.month or not args.year:
@@ -727,12 +876,11 @@ def main():
     generator = RoundupGenerator(Path(args.template) if args.template else None)
     markdown = generator.generate(highlights_data, release_notes_data, month_name, year)
     
-    # Validate
-    errors = generator.validate(markdown)
-    if errors:
-        print("⚠️  Validation warnings:", file=sys.stderr)
-        for error in errors:
-            print(f"  - {error}", file=sys.stderr)
+    # Validate: structure, every release-notes module present, and the injection backstop
+    expected = [entry.get('name', '') for entry in release_notes_data.get('release_notes', [])]
+    errors = check_post(generator, markdown, expected)
+    errors.extend(f"release notes: module {name} was never fetched (Stage 2 reported it missing)"
+                  for name in _modules_still_missing(release_notes_data))
     
     # Determine output path
     if args.output:
@@ -748,8 +896,14 @@ def main():
     with open(output_path, 'w', encoding='utf-8') as f:
         f.write(markdown)
     
-    print(f"Roundup generated successfully!", file=sys.stderr)
     print(f"Output saved to: {output_path}", file=sys.stderr)
+    if errors:
+        # The post is written so it can be inspected, but it must not be published as it stands.
+        print(f"FAIL: {len(errors)} problem(s) found in the generated post:", file=sys.stderr)
+        for error in errors:
+            print(f"  - {error}", file=sys.stderr)
+        sys.exit(1)
+    print("Roundup generated successfully!", file=sys.stderr)
 
 
 if __name__ == '__main__':

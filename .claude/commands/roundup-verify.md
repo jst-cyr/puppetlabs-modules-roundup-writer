@@ -23,7 +23,19 @@ anything.
    "Puppet Core" being the usual one.
 3. Confirm the AI Disclosure text matches `AI_DISCLOSURE` in
    `scripts/04_generate_roundup.py` verbatim.
-4. Count contributions:
+4. Run the post validator, which also catches anything injected into the text (Liquid markers, raw
+   HTML or comments, images, `[text] (url)` links, links or bare URLs other than a GitHub PR, issue
+   or profile, a Forge module page or a help.puppet.com page, invisible characters):
+
+   ```powershell
+   .venv\Scripts\python.exe scripts\04_generate_roundup.py --validate "<path>"
+   ```
+
+   Add `--release-notes data\{month}_{year}_release_notes_raw.json` when that file is on disk, so it also
+   checks that every module in it has a block. It exits 1 and lists every problem on failure; report
+   each one verbatim. A link someone added by hand is a finding too, so only add `--allow-link URL`
+   when the user confirms it is intended.
+5. Count contributions:
 
    ```powershell
    .venv\Scripts\python.exe scripts\05_count_contributions.py --post "<path>"
@@ -31,4 +43,4 @@ anything.
 
    Report the internal vs. community split and list every **Unknown** handle that needs
    adding to `config/internal_contributors.yaml`.
-5. Summarize as a pass/fail list, most serious first.
+6. Summarize as a pass/fail list, most serious first.

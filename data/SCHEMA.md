@@ -66,6 +66,9 @@ The **New Modules on Puppet Forge** pipeline is a second, independent pipeline w
 - `released_in_target_month`: Boolean, parsed from release_date
 - `release_notes_source`: Type from `config/release_notes_sources.yaml`
 - `release_notes_url`: Constructed if external_docs, else null
+- `metadata.recovery_failures`: present only when a hidden-release lookup failed during overshoot
+  recovery: a list of `{"slug", "reason"}`. Stage 1 exits 2 in that case, because a release inside the
+  target month may be missing from `modules`.
 - `recovered_from_overshoot`: `true` if this entry was recovered because the module's
   current release postdates the target month but an earlier release that month was
   found by checking full release history (see `recover_overshot_releases()` in
@@ -125,6 +128,9 @@ The **New Modules on Puppet Forge** pipeline is a second, independent pipeline w
 ```
 
 **Key Pattern**:
+- `metadata.modules_discovered` (count) and `metadata.modules_missing` (list of module names) record whether
+  every discovered module got an entry. A non-empty `modules_missing` means Stage 2 exited 2 and those modules
+  have **no** entry (none is invented). Stage 4 fails while a listed module is still absent from `release_notes`.
 - Only include modules where `released_in_target_month == true`
 - `parsed_bullets`: List of 1-5 key changes extracted from changelog/docs
 - `raw_html_snapshot`: Path to archived HTML for reproducibility

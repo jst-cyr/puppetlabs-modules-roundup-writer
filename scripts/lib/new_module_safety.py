@@ -24,6 +24,9 @@ _VERSION_RE = re.compile(r'^[0-9A-Za-z.+-]{1,64}$')
 # No '*' or '~': in Markdown they start emphasis or strikethrough, so a range holding one is left out.
 _VERSION_RANGE_RE = re.compile(r'^[0-9A-Za-z.,\s<>=^|+-]{1,80}$')
 _HTML_START = r'<[A-Za-z/!?]'
+# What a renderer treats as the start of a raw tag: Redcarpet accepts a digit after '<' or '</' too.
+# (safe_version_requirement keeps the letter-only rule above and spaces a '<' before a digit instead, so '<9.0.0' survives.)
+_HTML_TAG_START = r'<[A-Za-z0-9/!?]'
 _CONTROL_RE = re.compile(r'[\x00-\x1f\x7f  ]+')
 _MARKDOWN_SPECIAL_RE = re.compile(r'([\\\[\]()<>*_`{}&|!#~])')
 
@@ -100,6 +103,9 @@ def safe_version_requirement(value: Any) -> Optional[str]:
     emphasis marks), and a '<' may not start an HTML tag, so a range can never carry a link or markup.
     """
     text = ' '.join(str(value or '').split())
+    # '<9.0.0' is legal Forge metadata, but a renderer reads '<9' as the start of a tag; '< 9.0.0' reads the same
+    # and starts none. So the stored and emitted range is always the spaced form ('<=9' and '<a' need no change).
+    text = re.sub(r'<(?=[0-9])', '< ', text)
     if not _VERSION_RANGE_RE.match(text) or re.search(_HTML_START, text):
         return None
     return text
@@ -111,7 +117,7 @@ def has_html_tag(text: str) -> bool:
     A '<' is escaped, and so doesn't count, only when an ODD number of backslashes precede it:
     a doubled backslash is itself an escaped backslash and leaves the '<' live.
     """
-    for match in re.finditer(_HTML_START, text):
+    for match in re.finditer(_HTML_TAG_START, text):
         backslashes = 0
         while match.start() - backslashes - 1 >= 0 and text[match.start() - backslashes - 1] == '\\':
             backslashes += 1

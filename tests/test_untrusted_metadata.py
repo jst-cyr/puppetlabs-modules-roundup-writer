@@ -136,3 +136,12 @@ def test_the_requirement_is_always_labelled_and_never_printed_as_the_bare_word(t
     assert discovery["modules"][0]["puppet_requirement_name"] == "puppet"       # recorded lowercased
     post = generate(discovery)
     assert "\U0001F9E9 Supports: Debian \u00b7 Puppet Core >= 7" in post and failures(post, discovery, tmp_path) == []
+
+
+def test_a_version_range_with_no_space_after_the_less_than_sign_is_spaced_and_the_post_still_validates(tmp_path):
+    assert safety.safe_version_requirement(">=7.0.0 <9.0.0") == ">=7.0.0 < 9.0.0"
+    assert safety.safe_version_requirement(">= 7.0.0 < 9.0.0") == ">= 7.0.0 < 9.0.0"      # spaced ranges are unchanged
+    assert safety.safe_version_requirement("<=9") == "<=9" and safety.safe_version_requirement("<a>") is None
+    discovery = discovery_for(hostile(requirements=[{"name": "puppet", "version_requirement": ">=7.0.0 <9.0.0"}]))
+    post = generate(discovery)
+    assert "Puppet Core >=7.0.0 < 9.0.0" in post.replace(chr(92) + "<", "<") and failures(post, discovery, tmp_path) == []
