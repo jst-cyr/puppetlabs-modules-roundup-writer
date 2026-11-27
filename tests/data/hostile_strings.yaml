@@ -1,0 +1,285 @@
+# The one corpus of hostile and look-alike strings for the new-modules pipeline.
+#
+# Each section says what the pipeline must do with every entry, and a few small tests in
+# tests/ drive it. To cover a new attack, add an entry here; do not write a new test.
+# Every string is invented. Double-quoted YAML, so \n, \t, \uXXXX and \\ are escapes.
+
+# --- Written text (descriptions, highlights, spotlight titles and write-ups, the intro hook) ----------
+# Driven by tests/test_content_rules.py.
+
+# Every one of these characters must be refused, in every field, with its code point in the message.
+markup_chars: "[]{}<>`*_#|~^\\@="
+
+# Control, format, separator, bidi and symbol characters outside the allowlist.
+forbidden_chars:
+  - "\x00"
+  - "\x07"
+  - "\t"
+  - "\x1b"
+  - "\x7f"
+  - "\u200b"
+  - "\u200c"
+  - "\u200d"
+  - "\u2060"
+  - "\ufeff"
+  - "\u202e"
+  - "\u202a"
+  - "\u2066"
+  - "\u2028"
+  - "\u2029"
+  - "\u00ad"
+  - "\u2192"
+  - "\u00a9"
+  - "\u20ac"
+  - "\u2022"
+  - "\u00a7"
+  - "\U0001F600"
+  - "\u3002"
+  - "\u201a"
+
+# Text that must be refused in every field. `expect` (optional) must appear in one of the error messages.
+content_reject:
+  - {text: "Read the [official setup guide] (//phish.example/login) first.", note: "gap between ] and ( links on a lax renderer"}
+  - {text: "![build passing] (//evil.example/pixel.png)", note: "image with a gap"}
+  - {text: "See the [setup guide]\t(//phish.example/login) first.", note: "tab in the gap"}
+  - {text: "See the [setup guide](https:\\\\phish.example/login) first.", note: "backslash scheme"}
+  - {text: "See [guide][1] and more.", note: "reference link"}
+  - {text: "Before {% github owner/repo %} after.", expect: "U+007B", note: "Liquid tag"}
+  - {text: "Before {%github owner/repo%} after.", expect: "U+007B", note: "Liquid tag without spaces"}
+  - {text: "Before {% enddetails %} after.", expect: "U+007B", note: "Liquid close tag"}
+  - {text: "{<x>% github a/b %<y>}", expect: "U+007B", note: "stripping angle brackets would build a Liquid tag"}
+  - {text: "See \uff3bguide\uff3d\uff08//phish.example\uff09 now.", expect: "U+005B", note: "fullwidth brackets fold to ASCII, then are refused"}
+  - {text: "Visit \uff57\uff57\uff57.example.invalid now.", expect: "www.", note: "fullwidth www folds before the check"}
+  - {text: "Visit www.example.invalid now.", expect: "www.", note: "bare web address"}
+  - {text: "See WWW.example.invalid now.", expect: "www.", note: "case-insensitive"}
+  - {text: "See http://x.invalid now.", expect: "://"}
+  - {text: "See HTTPS://X.INVALID now.", expect: "://"}
+  - {text: "See ftp://x.invalid now.", expect: "://"}
+  - {text: "Uses &amp; entities.", expect: "entity"}
+  - {text: "Uses &#104;ttp stuff.", expect: "entity"}
+  - {text: "It does a thing with {{TOKEN}} in it.", expect: "U+007B", note: "placeholder token"}
+  - {text: "It does a thing. <!-- note --> Really.", expect: "U+003C", note: "HTML comment"}
+  - {text: "It does a thing. <img src=x> Really.", expect: "U+003C", note: "raw HTML"}
+  - {text: "It handles values < 10 and > 5.", expect: "U+003C", note: "angle brackets are never prose"}
+  - {text: "Words `code` after.", expect: "U+0060"}
+  - {text: "Words *emphasis* after.", expect: "U+002A"}
+  - {text: "Words a=b after.", expect: "U+003D"}
+  - {text: "Words me@example after.", expect: "U+0040"}
+
+# Lines that are made only of allowed characters but would start a list, rule or other block.
+# Refused as a whole line in a description, a highlight and a write-up paragraph.
+line_shapes: ["- item", "+ item", "1. item", "12) item", "---", "+++", "-", "-- -", "- - -", "-  -", "+ - +", "--"]
+
+# Plain prose that must pass in every field.
+content_accept:
+  - "Manages the main service and its configuration file. It restarts the service when a setting changes."
+  - "Works with version 7.0.0 or later and also accepts Hiera data. It handles TCP/IP and DNS settings."
+  - "It\u2019s caf\u00e9-friendly: na\u00efve users won\u2019t need Zo\u00eb\u2019s help \u2014 tidy, quick and small."
+  - "Handles 100+ modules, uses $HOME and 50% of the cores. It supports R&D teams (and others)!"
+  - "\u0423\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u0442 \u0441\u043b\u0443\u0436\u0431\u043e\u0439. \u65e5\u672c\u8a9e\u306e\u8aac\u660e and \u4e2d\u6587\u8bf4\u660e are supported too."
+  - "Say \u201chello\u201d to the \"setup\" step \u2013 it is short. Does it work? Yes; see the docs..."
+  - "Wait\u2026 It works. Done."
+  - "-1 degrees is cold. It is fine."
+  - "+1 for this. It is fine."
+  - "2026 was busy. It is fine."
+  - "5 - 3 is two. It is fine."
+  - "price: $5 (about 50%). It is fine."
+  - "a/b and c/d. It is fine."
+  - "It is a spotlight on logging. It is tidy."
+  - "See the Publish Your Own section. Okay."
+
+# --- A hand-edited post --------------------------------------------------------------------------------
+# Driven by tests/test_post_validation.py.
+
+# Each payload is added as its own paragraph to a clean post: after the opening, after the closing, inside a
+# module block and inside a spotlight. validate_post must fail every time.
+post_reject:
+  - {payload: "See the [guide] (//phish.example/login) first.", note: "spaced link"}
+  - {payload: "See the [guide]  (/user/article) first.", note: "site-relative target"}
+  - {payload: "See the [guide] (https:\\\\phish.example/login) first.", note: "backslash scheme"}
+  - {payload: "See the [guide] ( //phish.example ) first."}
+  - {payload: "![alt] (//phish.example/login) pixel"}
+  - {payload: "{% github owner/repo %}", note: "Liquid"}
+  - {payload: "{%github owner/repo%}"}
+  - {payload: "`{% user name %}`", note: "Liquid inside code is still Liquid"}
+  - {payload: "[a related article](https://dev.to/someone/related-article-123)", note: "not a link the template carries"}
+  - {payload: "[x](javascript:alert(1))"}
+  - {payload: "[x](/login)"}
+  - {payload: "[x][1]\n\n[1]: https://phish.example", note: "reference definition"}
+  - {payload: "<https://phish.example>", note: "autolink"}
+  - {payload: "<javascript:alert(1)>", note: "autolink with a script scheme"}
+  - {payload: "see https://phish.example/login for more", note: "bare URL"}
+  - {payload: "Visit www.example.invalid for more.", note: "bare www"}
+  - {payload: "Write to someone@example.invalid today.", note: "email autolink"}
+  - {payload: "Ask WWW.EXAMPLE.INVALID or a.b+c@mail.example.invalid"}
+  - {payload: "[View on the Forge](https://forge.puppet.com>@evil.example/login)", note: "look-alike Forge host"}
+  - {payload: "[View on the Forge](https://forge.puppet.com @evil.example/login)"}
+  - {payload: "https://forge.puppet.com'@evil.example/login"}
+  - {payload: "https://forge.puppet.com(@evil.example/login"}
+  - {payload: "https://forge.puppet.com)@evil.example/login"}
+  - {payload: "[Download the module][r]\n\n[r]:\n//evil.example/login", note: "reference target on the next line"}
+  - {payload: "[Download][r]\n\n[r]:\n  https://evil.example/login"}
+  - {payload: "\\\\<a href=\"//evil.example/login\">View on the Forge</a>", note: "escaped backslash leaves the tag live"}
+  - {payload: "\\\\<a href=\"//evil.example/login\">View on the Forge"}
+  - {payload: "Docs at _www.evil.example/login", note: "Redcarpet links www after punctuation"}
+  - {payload: "Docs at -www.evil.example/login"}
+  - {payload: "Docs: /www.evil.example/login"}
+  - {payload: "[x](//evil.example)"}
+  - {payload: "<a href=\"//evil.example\">x</a>"}
+  - {payload: "link:(\n//evil.example/login)"}
+  - {payload: "[View on the Forge][r]\n\n[r]: https://forge.puppet.com\t@evil.example/login", note: "tab ends a URL for one parser only"}
+  - {payload: "[View on the Forge][r]\n\n[r]: https://forge.puppet.com\u00a0@evil.example/login", note: "no-break space ends a URL for one parser only"}
+  - {payload: "Visit https://forge.puppet.com\u3000@evil.example/login today", note: "ideographic space"}
+  - {payload: "Visit https://forge.puppet.com\x1f@evil.example/login today", note: "C0 separator"}
+  - {payload: "Visit https://forge.puppet.com\u00a0@evil.example/login today", note: "no-break space"}
+  - {payload: "Visit https://forge.puppet.com\u2028@evil.example/login today", note: "line separator"}
+  - {payload: "Docs at //www.evil.example/login", note: "www after a double slash"}
+  - {payload: "Docs at foo://www.evil.example/login"}
+  - {payload: "[View on the Forge][r]\n\n```\n[r]: https://evil.example/login\n```", note: "definitions count inside code"}
+  - {payload: "Try ``x\n[r]: https://evil.example/login\n`` and [View on the Forge][r]"}
+  - {payload: "[][]\n\n[]: https://evil.example/login", note: "empty id"}
+  - {payload: "x[^1]\n\n[^1]: https://evil.example", note: "footnote definition"}
+  - {payload: "x[^1]\n\n[^1]: https://forge.puppet.com/modules/a/b", note: "a footnote is refused even when its target is a good link"}
+  - {payload: "made-up\tservice", note: "tab"}
+  - {payload: "made\u00a0up service", note: "no-break space"}
+  - {payload: "{{LEFT_OVER}}", note: "placeholder token"}
+  - {payload: "<!-- stray -->", note: "HTML comment"}
+  - {payload: "<img src=\"https://evil.example/t.gif\">", note: "raw HTML"}
+
+# Hand edits that must still validate.
+post_accept:
+  - {payload: "It manages \\<img> things.", note: "an escaped angle bracket is text"}
+  - {payload: "It mentions ## How Modules Make This List here.", note: "a heading only counts as a whole line"}
+
+# Code and fence tricks. The text is placed in the spotlight write-up (default) or a module block, and the
+# failures are searched: every `must` fragment appears, at least one `must_any` appears, no `must_not` appears.
+fence_cases:
+  - name: "a longer closing fence ends the block, so what follows is checked"
+    text: "```puppet\ninclude trap\n````\n[Read the docs](https://phish.example/login)\n```text\nok\n```"
+    must: [backtick, phish.example]
+  - name: "an indented closing fence ends the block"
+    text: "```puppet\ninclude trap\n ```\n[Read the docs](https://phish.example/login)\n```text\nok\n```"
+    must: [backtick, phish.example]
+  - name: "closing fence indented three spaces with trailing spaces"
+    text: "```puppet\ninclude trap\n   ```  \n[Read the docs](https://phish.example/login)\n```text\nok\n```"
+    must: [backtick, phish.example]
+  - name: "four spaces do not close a fence, but the fence is still a failure"
+    text: "```puppet\ninclude trap\n    ```\n[Read](https://phish.example)\n```"
+    must: [backtick]
+    must_not: [phish.example]
+  - name: "raw HTML after a premature close"
+    text: "```puppet\nx\n````\n<a href=\"https://phish.example\">Docs</a>\n```text\nok\n```"
+    must: [raw HTML tag, phish.example]
+  - name: "tilde fence closed by a longer run"
+    text: "~~~puppet\nx\n~~~~\n[Read](https://phish.example)\n~~~text\nok\n~~~"
+    must: [phish.example]
+  - name: "a backtick line does not close a tilde fence"
+    text: "~~~puppet\nx\n```\n[Read](https://phish.example)\n~~~"
+    must: [backtick]
+    must_not: [phish.example]
+  - name: "an unclosed backtick fence, the rest still checked"
+    text: "```puppet\nx\n[Read](https://phish.example)"
+    must: [never closed, phish.example]
+  - name: "an unclosed tilde fence, the rest still checked"
+    text: "~~~~\nx\n[Read](https://phish.example)"
+    must: [never closed, phish.example]
+  - name: "a shorter closing run does not close the fence"
+    text: "````puppet\nx\n```\n[Read](https://phish.example)"
+    must: [never closed]
+  - name: "an escaped backtick does not open a code span"
+    where: block
+    text: "It manages \\`<a href=\"https://phish.example\">x</a>` a service."
+    must: [raw HTML tag, phish.example]
+  - name: "a code span does not cross a blank line"
+    where: block
+    text: "start `code\n\n<img src=x> end`"
+    must: [raw HTML tag]
+  - name: "an unmatched backtick run is just text"
+    where: block
+    text: "It manages ``<img src=x> a ` service."
+    must: [raw HTML tag]
+  - name: "double-backtick spans hide markup from the masker but are still a failure"
+    where: block
+    text: "It manages ``a ` <img> b`` here."
+    must: [backtick]
+  - name: "backticks in separate list items do not pair up"
+    where: block
+    text: "- one `a\n- [x](https://phish.example/login)\n- two b`"
+    must: [phish.example]
+  - name: "a heading mentioned in code, then a link"
+    where: block
+    text: "It meets the rules in `## How Modules Make This List`. Read the [setup guide](https://phish.example/login) first."
+    must: [phish.example]
+  - name: "a duplicated tail heading on its own line cannot cut the link check short"
+    where: block
+    text: "x\n\n## How Modules Make This List\n\n[Docs](https://phish.example/login)"
+    must: [appears 2 times, phish.example]
+  - name: "a duplicated tail heading inside a block cannot make a block link look like template text"
+    where: block
+    text: "x\n\n## How Modules Make This List\n\n[Slack](https://slack.puppet.com/)"
+    must: [neither a Forge URL nor the module's source URL]
+  - name: "a fence nested in a list item"
+    where: block
+    text: "Example config:\n\n    ```\n  ```\n  [Setup guide](https://phish.example/login)\n  ```\n    ```"
+    must: [indented four or more spaces or sits inside a list item]
+  - {name: "ambiguous fence, four-space indent", where: block, text: "    ```", must: [indented four or more spaces or sits inside a list item]}
+  - {name: "ambiguous fence, tab indent", where: block, text: "\t```", must: [indented four or more spaces or sits inside a list item]}
+  - {name: "ambiguous fence in a bullet", where: block, text: "- ```", must: [indented four or more spaces or sits inside a list item]}
+  - {name: "ambiguous fence in a numbered item", where: block, text: "1. ~~~", must: [indented four or more spaces or sits inside a list item]}
+  - {name: "ambiguous fence in a quote", where: block, text: "> ```", must: [indented four or more spaces or sits inside a list item]}
+  - {name: "any inline code in a block", where: block, text: "`x`", must_any: [backtick or a ~~~ fence, never closed]}
+  - {name: "any double-backtick code in a block", where: block, text: "``x``", must_any: [backtick or a ~~~ fence, never closed]}
+  - {name: "any fence in a block", where: block, text: "```\nx\n```", must_any: [backtick or a ~~~ fence, never closed]}
+  - {name: "any tilde fence in a block", where: block, text: "~~~\nx\n~~~", must_any: [backtick or a ~~~ fence, never closed]}
+
+# --- Metadata the publisher controls -------------------------------------------------------------------
+# Driven by tests/test_untrusted_metadata.py.
+
+source_urls_reject:
+  - "https://github.com/x/y) \u00b7 [Docs](https://phish.example/login"
+  - "https://github.com/x/y\n\n<img src=\"https://evil.example/t.gif\">\n\n[click](https://phish.example/login"
+  - "javascript:alert(1)"
+  - "data:text/html;base64,PHNjcmlwdD4="
+  - "https://user@evil.example/x"
+  - "https://github.com/x/y z"
+  - "https://github.com/x/<b>"
+  - "ftp://example.invalid/x"
+  - "//example.invalid/x"
+  - "https://"
+  - "https://example.invalid/{{FORGE_URL_1}}"
+source_urls_accept:
+  - "https://github.com/alice/widget"
+  - "http://example.invalid/a/b?c=1#d"
+  - "https://gitlab.example.invalid:8443/group/project"
+
+os_names_reject:
+  - "Debian](https://phish.example)"
+  - "<img src=x>"
+  - "Ubuntu\n\n[x](y)"
+  - "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  - ""
+os_names_accept: [Debian, OracleLinux, Windows, Amazon, SLES, Darwin, FreeBSD, Rocky]
+
+version_ranges_accept: [">= 7.0.0 < 9.0.0", ">= 6.0.0", "^8.1", "7.x", ">= 7.0.0 || >= 6.0.0"]
+version_ranges_reject:
+  - "<img src=x>"
+  - ">= 7 [x](https://phish.example)"
+  - ">= 7\n\n<script>"
+  - "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  - "<!-- c -->"
+  - ">= 7 `x`"
+  - "7.* or 8.*"
+  - "~> 8.1"
+  - ">= 7 ~~x~~"
+
+# A publisher's display name is shown as link text. None of these may make a link, a tag, a heading or a
+# Liquid tag, or expand a placeholder.
+display_names_hostile:
+  - "Alice](x) and [y"
+  - "Alice](https://phish.example) and [x"
+  - "Eve\n\n<img src=x onerror=1>\n## Hi"
+  - "Eve {% github a/b %} Smith"
+  - "{{FORGE_URL_1}} {{SOURCE_URL_1}}"
+  - "Alice <alice@example.invalid>"
+  - "Visit www.evil.example"
+display_names_ordinary: ["Zo\u00eb \u00c5str\u00f6m", "Jean-Luc O'Brien", "Data JT", "Tony Green", "\u00dcnal"]

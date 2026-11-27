@@ -1,5 +1,7 @@
 # Agent Instructions (LLM)
 
+This file covers two articles. The sections up to the **New Modules on Puppet Forge** section are for the Puppetlabs Modules Roundup.
+
 If you are an agent generating a new monthly roundup, treat [templates/monthly-roundup.md](templates/monthly-roundup.md) as the source structure and fill all placeholders using verified release data.
 
 ## A Note on Module Discovery Completeness
@@ -54,3 +56,112 @@ Before finalizing, verify:
 - Each module has at least one concrete change item.
 - The “Until Next Time!” section remains present and complete.
 - Any new-module entry uses `New Module` wording (not `New Release`) with the star emoji format.
+
+
+---
+
+# New Modules on Puppet Forge
+
+The sections above are written for the **Puppetlabs Modules Roundup**. This section covers the
+second article, **New Modules on Puppet Forge**, which has its own template
+([templates/new-modules-roundup.md](templates/new-modules-roundup.md)), scripts and rules. The
+design is in [docs/specs/new-modules-roundup.md](docs/specs/new-modules-roundup.md) and the
+workflow is in the `new-modules-roundup` skill.
+
+## What the article is
+
+Each month it introduces modules published to the Puppet Forge for the **first time** by anyone
+other than `puppetlabs`, and that readers can try with Puppet Core or Puppet Enterprise. A
+module appears when its first-ever release is in the month (or, as an earlier arrival, in an
+earlier month of the series that hasn't been featured), and it either declares the Puppet
+versions it supports in its metadata or holds the Validated or Supported badge. Moves, forks,
+continuations, and test uploads are left out. All of that is decided by code, so don't add or
+remove modules by hand. Change the rules or config instead.
+
+## Required input data
+
+- The discovery JSON from `scripts/new_modules_discover.py` (one record per included module,
+  with its links, versions, dates, author, and facts)
+- The content YAML you write: a description and optional highlights for every included module,
+  plus any spotlights the operator asked for
+- Each included module's saved README in `data/new_modules_readmes/`, which is the source for
+  every description
+
+## Generation rules
+
+- Fill the template through `scripts/new_modules_generate.py`. Don't assemble the post by hand.
+- Keep **one list**, ordered by first-release timestamp, oldest first, with ties broken by slug.
+  Never order by name, owner, category, or whether a module is an earlier arrival.
+- Credit each author by their Forge **display name** (the username when there isn't one), linked
+  to `https://forge.puppet.com/modules/{username}`. Never link `/users/{username}`. Treat
+  employee accounts like any other author, with no marker.
+- Write descriptions in two or three factual, present-tense sentences about what the module does
+  for its users. Support every description and highlight from the README or metadata, and never
+  infer a feature from a module's name or invent one.
+- At most three highlights per module.
+- Write descriptions, highlights, titles, write-ups and the intro hook as **plain prose**. After NFKC
+  normalisation only letters, numbers, spaces and combining marks plus `. , ; : ! ? ' " - ( ) / & % + $` and
+  the typographic ’ “ ” – — are allowed (`content_allowed_punctuation` in `config/new_modules_filters.yaml`).
+  Anything else is refused, never stripped: no brackets, braces, angle brackets, backticks, asterisks,
+  underscores, `#`, `|`, `~`, `^`, backslashes, `@` or `=`, so no inline code. Also no web addresses
+  (`://`, `www.`), no entities, single lines for descriptions and highlights, and the length limits in the
+  same config. The template supplies every link, and there is no code snippet anywhere in the post.
+- Spotlights are **operator-requested only**. Never choose them yourself. Each spotlight module
+  must also be an included module. A spotlight has a title and a write-up only: the `usage` field is no
+  longer supported.
+- Earlier arrivals get the generated "Published earlier" line, built from fixed text, never
+  free text. They show their current latest version.
+- Use the product names **Puppet Core** and **Puppet Enterprise** (Puppet Enterprise includes
+  Puppet Core). Never use the bare word "Puppet" for the product. Proper names such as
+  "Puppet Forge" and "Puppet Development Kit" are fine. A `puppet` requirement in module metadata
+  is labelled "Puppet Core" in the facts line, through `requirement_labels` in
+  `config/new_modules_filters.yaml`.
+- Treat source links, author names and facts lines as **untrusted input**: they come from whoever
+  published the module. The scripts sanitize them (a plain http(s) source URL or none, escaped
+  author names, allow-listed operating systems and version ranges), but verify them when reviewing,
+  and never paste a link from a module's metadata into the post by hand.
+- Links in module blocks go only to the Forge or that module's own source URL, and the post
+  contains no raw HTML, no Liquid marker (`{%` or `%}`) and no code (backticks or fences) in the module list
+  or a spotlight.
+- Don't mention modules that were held back, or why. The post promotes modules that are ready.
+- Keep the tone factual rather than promotional.
+- Remove all HTML comments, since the generator does, and don't leave any `{{PLACEHOLDER}}`.
+- Emit the AI Disclosure section exactly as the template has it. It is not duplicated in code.
+- Never generate a post for an empty month (no new modules and no earlier arrivals). Ask whether
+  to skip it.
+
+## Output procedure
+
+1. Run `scripts/new_modules_discover.py` for the target month and read its summary.
+2. While `calibration_mode` is true in `config/new_modules_filters.yaml`, stop and present the
+   filter report for review. Apply corrections through rules, thresholds and labels.
+3. Write the content YAML (see the skill's `references/content-yaml.md`).
+4. Run `scripts/new_modules_generate.py --discovery ... --content ...`. A non-zero exit means fix
+   the YAML.
+5. Review the generated post read-only (see the skill's `references/post-polish.md`). **Never edit the post's
+   prose.** The opening and closing come from the template, so change what the post says only by editing the
+   content YAML (including `intro_hook`) and regenerating. The person publishing may edit their own copy by hand.
+6. Run `scripts/new_modules_generate.py --validate <post> --discovery ...` until it exits 0, on the generated post
+   and again on the person's edited copy. Add `--allow-link URL` (repeatable) for a link they added by hand.
+7. Save to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md` and leave it
+   uncommitted.
+
+## Validation checklist
+
+Before finalizing, verify (`--validate` checks the first eight, plus the link and HTML item):
+
+- No `{{` or `}}` tokens and no HTML comments remain.
+- Every included module has a block, and no excluded module appears.
+- Modules are in first-release order (oldest first, ties by slug).
+- Every block has a Forge link and an author link to `forge.puppet.com/modules/{owner}`.
+- Every earlier arrival has its "Published earlier" line, and no other module does.
+- The intro's earlier-arrivals sentence is present exactly when at least one earlier arrival is
+  included.
+- No module already featured in an earlier new-modules post appears.
+- The AI Disclosure section is present.
+- Every link goes to the Forge or the module's own source URL, and there is no raw HTML. *(validate)*
+- Every description is supported by its README, with no invented features.
+- No bare "Puppet" for the product in text written for the post.
+- Spotlights, if any, are exactly the modules the operator named.
+- The title and every in-body month and year name the target month.
+- The file name is `{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`.

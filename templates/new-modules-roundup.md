@@ -26,11 +26,6 @@ AUTHOR is the owner's Forge display name (falls back to username); OWNER_URL is 
 
 {{SPOTLIGHT_WRITE_UP_1}}
 
-<!-- Optional: usage snippet copied verbatim from the module's README. Remove if unused. -->
-```puppet
-{{SPOTLIGHT_USAGE_1}}
-```
-
 ### {{SPOTLIGHT_TITLE_2}}
 
 **[{{SPOTLIGHT_MODULE_2}}]({{SPOTLIGHT_FORGE_URL_2}})** by [{{SPOTLIGHT_AUTHOR_2}}]({{SPOTLIGHT_OWNER_URL_2}})

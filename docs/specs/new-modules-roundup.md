@@ -1,9 +1,9 @@
 # New Modules on Puppet Forge — Implementation Spec
 
-Status: **draft, not yet implemented.** Design for a second monthly article, **"New Modules
+Status: **implemented.** Design for a second monthly article, **"New Modules
 on Puppet Forge"**, that promotes modules published to the Forge **for the first time** by
-anyone other than `puppetlabs`, and that readers can try with Puppet. Nothing here has been
-built yet.
+anyone other than `puppetlabs`, and that readers can try with Puppet. It is built: see
+`scripts/new_modules_discover.py` and `scripts/new_modules_generate.py`.
 
 Revision 5 makes **compatibility a hard eligibility filter** and adds a **catch-up** path. A
 module is featured only if it declares the Puppet versions it supports or holds a
@@ -512,7 +512,7 @@ the usual short delay between requests, and later runs far fewer.
 ## Pipeline
 
 The structure mirrors the roundup: deterministic scripts do the mechanical work, Claude
-writes the content YAML and does the polish pass, and a human reviews the post. The scripts
+writes the content YAML and reviews the post read-only, and a human reviews the post. The scripts
 use a `new_modules_` prefix instead of `NN_`, because `NN_` means "stage N of the puppetlabs
 roundup."
 
@@ -522,7 +522,7 @@ roundup."
 | 2. Filter review gate | human | **Calibration phase only.** The skill stops and presents the filter report. See [Calibration](#calibration-and-rollout). |
 | 3. Content YAML | Claude | `data/november_2026_new_modules_content.yaml` (descriptions, highlights, and any operator-requested spotlights) |
 | 4. Generate | script | `new_modules_generate.py --discovery … --content …` → `posts/2026-11 November 2026 New Modules on Puppet Forge.md` |
-| 5. Polish + validate | Claude | Rewrite the intro and closing and check facts against the READMEs. Then run `new_modules_generate.py --validate <post>`. |
+| 5. Review + validate | Claude | Read the post (never edit its prose), check facts against the READMEs, and run `new_modules_generate.py --validate <post>`. The opening and closing come from the template, and the person publishing may edit their own copy by hand. |
 | 6. Article review | human | The final review happens in the post. Filter escapes found here go back into rules and labels. |
 
 ### `scripts/new_modules_discover.py`
@@ -666,8 +666,6 @@ spotlights: []                   # empty unless the operator named modules to sp
 #     title: "Declarative Proxmox, end to end"
 #     write_up: |
 #       Two short paragraphs: the problem it solves, how it approaches it, who it's for.
-#     usage: |                   # optional; must be copied from the README, never invented
-#       proxmox_virtual_environment_vm { 'web01': ... }
 modules:                         # exactly one entry per included slug
   - slug: datajt-proxmox_virtual_environment
     description: "2–3 sentences, present tense, describing what the module does."
@@ -683,6 +681,18 @@ excluded or unknown module stops the run with an error rather than being skipped
 of the `spotlights` list doesn't matter: the generator renders spotlights in first-release
 order, the same as the main listing. Spotlight write-ups follow the same accuracy rule as
 descriptions, below.
+
+**Plain prose only.** A spotlight has no code snippet: the `usage` field was dropped, and a content
+YAML that still supplies one is rejected. Descriptions, highlights, spotlight titles and write-ups and the
+intro hook are plain prose, enforced as a character allowlist. After Unicode NFKC normalisation only
+letters, numbers, spaces and combining marks are allowed, plus a short punctuation list set in
+`content_allowed_punctuation` (`. , ; : ! ? ' " - ( ) / & % + $` and the typographic ’ “ ” – —). Anything
+else is refused, never stripped, so no link, image, Liquid tag, HTML, heading, emphasis, code span or fence
+can be written in any Markdown dialect. Web addresses, character entities, list-marker lines and
+over-length text are refused too, and the template supplies every link. Per-field length limits live in
+`content_limits`. The generator publishes the normalised text, and `--validate` also fails on a Liquid
+marker (`{%`) anywhere, on a link target that isn't a Forge URL or the module's own source, and on code in
+the module list or a spotlight.
 
 **Accuracy rule:** every description and highlight must be supported by the README or
 metadata. First releases rarely have meaningful changelogs, so the README is the main source.
@@ -733,6 +743,12 @@ Generation:
   included
 - **no module already featured in an earlier post appears**, using `build_featured_set` with
   this post excluded
+- every link in the post is read as a whole destination (an inline link up to its unbalanced paren, a
+  bare URL up to whitespace, a reference definition even with its target on the next line). In a module
+  block a link may only be a strict `https://forge.puppet.com` URL or that module's own checked source
+  URL. Elsewhere it may also be a link the template itself carries, or one the person passes with
+  `--allow-link URL` (repeatable, for example a related article added by hand). Bare `www.` addresses
+  and email addresses count as links
 
 **Unlike Stages 3 and 4 of the roundup, validation failures exit non-zero.** The roundup's
 "warnings, exit 0" behaviour is a known trap (see CLAUDE.md), and a new script shouldn't
@@ -839,11 +855,29 @@ tests/
 produces. New-module posts don't contain that shape, and if one ever did, the credit would
 still be correct. No code change is needed.
 
-Two places that look up a month's post must match the **full file name**, not just the
-`YYYY-MM` prefix, now that each month has two posts side by side:
+Four places that look up a month's post or "the latest post" must match the **full file
+name**, not just the `YYYY-MM` prefix, now that each month has two posts side by side:
 
-- the roundup skill's "a post for this month already exists" check
+- the roundup skill's "a post for this month already exists" check (`monthly-roundup/SKILL.md`, step 0)
+- `/roundup-verify`, which with no path picks the most recently modified file ending
+  `Puppetlabs Modules Roundup.md`
+- the roundup polish guide, which reads the two most recent *roundup* posts for tone and
+  ignores new-modules posts
 - this feature's own skill, in the same step
+
+### Follow-ups for separate PRs
+
+Recorded here so they are not lost. Neither is started by this feature, and each waits until
+this one has been used and closed.
+
+- **Posts subfolders.** Move `posts/` into one subfolder per article type. This would end the
+  whole class of "two posts with the same `YYYY-MM` prefix" collisions that the four
+  file-name checks above work around. Folder names are to be agreed first.
+- **Bridge Crew rigour for the rest of the application.** Review (code, security), offline
+  tests and fixes for the existing roundup pipeline, `report_module_releases.py` and the
+  older shared libs. Of note, the roundup post takes changelog bullets verbatim from
+  module changelogs, so it probably has the same untrusted-text exposure this feature's
+  character allowlist was built to close.
 
 **Why the rule engine is pure:** the network-derived inputs (same-name modules, user record,
 README, changelog) are fetched once by the discover script and passed in. The rules can then
@@ -865,7 +899,8 @@ when the fixtures are cached.
    alike. Leave `spotlights` empty unless the operator named modules to spotlight, and never
    pick spotlight modules yourself.
 4. Generate the post. A non-zero exit means fix the YAML.
-5. Polish: rewrite the intro and closing, and check every description against its README.
+5. Review: read the post without editing its prose, and check every description against its README. Wording changes go
+   through the content YAML.
    Then run `--validate`.
 6. Report:
    - the post path, with debut and catch-up module counts

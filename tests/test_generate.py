@@ -1,0 +1,292 @@
+"""new_modules_generate.py: the post it builds, content validation, and exit codes. Offline."""
+
+import re
+import subprocess
+import sys
+
+import pytest
+
+import new_modules_generate as ngen
+from helpers import (ROOT, TEMPLATE, TWO, FakeForge, debut, discovery_from, failures, generate,
+                     make_content, make_discovery, make_module, release, write_inputs)
+from lib import new_module_discovery as nmd
+from lib import new_module_filters as nmf
+import new_modules_discover as ndisc
+
+BASIC = [debut("alice", "widget", "2026-11-05"), debut("bob", "gadget", "2026-11-06")]
+WITH_CATCH_UP = BASIC + [debut("carol", "older", "2026-09-05")]
+BARE_PUPPET = re.compile(r"\bPuppet\b(?!\s+(?:Core|Enterprise|Forge|Development|Bolt|Server|Labs|Module|Community))")
+
+
+def block_slugs(post):
+    section = post[post.index(ngen.LIST_HEADING):post.index(ngen.TAIL_HEADING)]
+    return [f"{m.group(1)}-{m.group(2)}" for m in re.finditer(r"^### ([\w-]+)/(\w+)", section, re.MULTILINE)]
+
+
+# --- the post ---------------------------------------------------------------------------------------
+
+def test_title_month_and_lookback_tokens_are_filled_and_nothing_is_left_over():
+    for modules in (BASIC, WITH_CATCH_UP):
+        post = generate(make_discovery(modules))
+        assert post.startswith("# New Modules on Puppet Forge – November 2026\n")
+        assert "Welcome to the November 2026 recap" in post and "within 12 months of its debut" in post
+        assert "{{" not in post and "}}" not in post and "<!--" not in post and "-->" not in post
+
+
+def test_the_ai_disclosure_is_emitted_verbatim_from_the_template_and_has_no_python_copy():
+    disclosure = ngen.tidy(ngen.strip_comments(TEMPLATE[TEMPLATE.index(ngen.DISCLOSURE_HEADING):])).strip()
+    post = generate(make_discovery(BASIC))
+    assert disclosure in post and post.rstrip().endswith("I review the result and adjust anything that doesn't seem right.")
+    assert "mostly-automated pipeline" not in (ROOT / "scripts" / "new_modules_generate.py").read_text(encoding="utf-8")
+
+
+def test_a_module_block_has_its_header_dates_author_and_links():
+    users = {"alice": {"display_name": "Alice Example"}, "bob": {"display_name": ""}}
+    post = generate(make_discovery([debut("alice", "widget", "2026-11-05", operatingsystems=["Debian"], tasks=1),
+                                    debut("bob", "gadget", "2026-11-06")], users=users))
+    assert "### alice/widget 1.0.0" in post and "\U0001F31F ***First release:*** 2026-11-05" in post
+    assert "\U0001F310 [View on the Forge](https://forge.puppet.com/modules/alice/widget)" in post
+    assert "\U0001F4BB [Source](https://example.invalid/alice/widget)" in post
+    assert "\U0001F464 [Alice Example](https://forge.puppet.com/modules/alice)" in post
+    assert "\U0001F464 [bob](https://forge.puppet.com/modules/bob)" in post and "/users/" not in post     # username fallback
+    assert "\U0001F9E9 Supports: Debian · Puppet Core >= 7.0.0 < 9.0.0 · 1 Bolt task" in post
+
+
+def test_the_facts_line_labels_the_requirement_counts_releases_and_omits_what_has_no_data():
+    busy = make_module(name="busy", releases=[release("0.1.0", "2026-11-02"), release("0.2.0", "2026-11-09")],
+                       operatingsystems=["Debian", "Ubuntu"], tasks=3, plans=1)
+    line = ngen.facts_line(make_discovery([busy])["modules"][0], {"puppet": "Puppet Core"})
+    assert line == "Supports: Debian, Ubuntu · Puppet Core >= 7.0.0 < 9.0.0 · 3 Bolt tasks, 1 plan · 2 releases this month"
+    bare = make_discovery([debut("alice", "bare", "2026-11-05", requirements=[], endorsement="validated")])
+    assert ngen.facts_line(bare["modules"][0], bare["requirement_labels"]) == ""
+    assert "\U0001F9E9" not in generate(bare)
+
+
+def test_the_source_link_is_dropped_when_the_module_has_no_source():
+    cfg = nmf.normalize_config({"rules": {"Q3_no_source": False}})
+    result = ndisc.run_discovery(FakeForge([debut("alice", "nosrc", "2026-11-05", source="")]), cfg, nmd.month_window(2026, 11),
+                                 {}, progress=lambda m: None)
+    post = generate(discovery_from(result.records))
+    assert "\U0001F4BB" not in post and "[View on the Forge]" in post
+
+
+def test_highlights_become_bullets_and_are_optional():
+    discovery = make_discovery(BASIC)
+    content = make_content(discovery)
+    content["modules"][0]["highlights"] = ["First point", "Second point", "Third point"]
+    post = generate(discovery, content)
+    assert "- First point\n- Second point\n- Third point\n" in post and "MODULE_HIGHLIGHT" not in post
+    assert "- First point" in post.split("### bob/gadget")[0]
+
+
+def test_mixed_case_owner_slugs_generate_and_validate(tmp_path):
+    discovery = make_discovery([debut("Alice1", "widget", "2026-11-05"), debut("bob", "gadget", "2026-11-06")])
+    post = generate(discovery)
+    assert "### Alice1/widget 1.0.0" in post and "(https://forge.puppet.com/modules/Alice1/widget)" in post
+    assert failures(post, discovery, tmp_path) == []
+
+
+def test_generated_wording_never_uses_the_bare_word_puppet_for_the_product():
+    discovery = make_discovery([debut("carol", "older", "2026-09-05", requirements=[], endorsement="validated"),
+                                debut("dave", "declared", "2026-08-05"),
+                                debut("erin", "badge", "2026-07-05", requirements=[], endorsement="supported")])
+    assert not BARE_PUPPET.search(ngen.NO_NEW_MODULES_SENTENCE)
+    for module in discovery["modules"]:
+        assert not BARE_PUPPET.search(module["catch_up_note"]) and not BARE_PUPPET.search(
+            ngen.facts_line(module, discovery["requirement_labels"]))
+
+
+# --- order ---------------------------------------------------------------------------------------
+
+def test_one_list_ordered_by_first_release_with_timestamp_then_slug_breaking_ties():
+    by_date = [debut("zed", "late", "2026-11-20"), debut("aaaa", "early", "2026-11-02"), debut("mid", "middle", "2026-11-10")]
+    assert block_slugs(generate(make_discovery(by_date))) == ["aaaa-early", "mid-middle", "zed-late"]
+    same_day = [debut("alice", "later", "2026-11-05", time_str="18:00:00"), debut("zed", "sooner", "2026-11-05", time_str="09:00:00")]
+    assert block_slugs(generate(make_discovery(same_day))) == ["zed-sooner", "alice-later"]
+    tied = [debut("zed", "same", "2026-11-05"), debut("alice", "same", "2026-11-05"), debut("bob", "other", "2026-11-05")]
+    assert block_slugs(generate(make_discovery(tied))) == ["alice-same", "bob-other", "zed-same"]
+
+
+def test_catch_ups_sit_in_the_same_list_ahead_of_newer_modules_and_spotlights_follow_the_same_order():
+    discovery = make_discovery(WITH_CATCH_UP)
+    assert block_slugs(generate(discovery)) == ["carol-older", "alice-widget", "bob-gadget"]
+    content = make_content(discovery, spotlights=[{"slug": "bob-gadget", "title": "Gadgets", "write_up": "About gadgets."},
+                                                  {"slug": "alice-widget", "title": "Widgets", "write_up": "About widgets."}])
+    post = generate(discovery, content)
+    assert post.index("### Widgets") < post.index("### Gadgets")
+
+
+# --- conditional pieces ------------------------------------------------------------------------
+
+def test_published_earlier_appears_only_on_catch_up_entries():
+    post = generate(make_discovery(WITH_CATCH_UP))
+    assert post.count(ngen.PUBLISHED_EARLIER_MARKER) == 1
+    block = post[post.index("### carol/older"):post.index("### alice/widget")]
+    assert "⏪ ***Published earlier:*** This module was first released in September 2026" in block
+
+
+def test_the_intro_counts_new_modules_publishers_and_earlier_arrivals_with_the_right_wording():
+    with_catch_up = generate(make_discovery(WITH_CATCH_UP))
+    assert "**2 new modules** arrived from **2 publishers**" in with_catch_up
+    assert "The list also includes **1 earlier arrival** that is now ready to try." in with_catch_up
+    assert "Look for the \"Published earlier\" note on its entry." in with_catch_up
+    plural = generate(make_discovery(BASIC + [debut("carol", "one", "2026-08-05"), debut("dave", "two", "2026-09-05")]))
+    assert "**2 earlier arrivals** that are now ready to try" in plural and "on their entries" in plural
+    one = generate(make_discovery([debut("alice", "solo", "2026-11-05")]))
+    assert "**1 new module** arrived from **1 publisher**" in one and "earlier arrival" not in one.split(ngen.LIST_HEADING)[0]
+    two = generate(make_discovery([debut("alice", "a_one", "2026-11-05"), debut("alice", "a_two", "2026-11-06"),
+                                   debut("bob", "b_one", "2026-11-07")]))
+    assert "**3 new modules** arrived from **2 publishers**" in two
+    only_old = generate(make_discovery([debut("carol", "older", "2026-09-05"), debut("dave", "older_two", "2026-10-05")]))
+    intro = only_old.split(ngen.LIST_HEADING)[0]
+    assert ngen.NO_NEW_MODULES_SENTENCE in intro and "arrived from" not in intro
+    assert "The list includes **2 earlier arrivals**" in intro
+
+
+def test_an_empty_month_is_refused():
+    discovery = make_discovery([debut("alice", "no_compat", "2026-11-05", requirements=[])])
+    with pytest.raises(ngen.GenerationError, match="empty month"):
+        generate(discovery, {"month": "November", "year": 2026, "modules": []})
+
+
+def test_the_spotlight_section_exists_only_when_requested_and_has_no_code():
+    discovery = make_discovery(BASIC)
+    plain = generate(discovery)
+    assert "## Spotlight" not in plain and "SPOTLIGHT" not in plain
+    content = make_content(discovery, spotlights=[{"slug": "alice-widget", "title": "Widgets", "write_up": "About widgets."},
+                                                  {"slug": "bob-gadget", "title": "Gadgets", "write_up": "About gadgets."}])
+    post = generate(discovery, content)
+    assert post.index("## Spotlight") < post.index(ngen.LIST_HEADING)
+    assert "**[alice/widget](https://forge.puppet.com/modules/alice/widget)** by [alice](https://forge.puppet.com/modules/alice)" in post
+    spot = post[post.index("## Spotlight"):post.index(ngen.LIST_HEADING)]
+    assert "`" not in spot and "### Widgets" in spot and "### Gadgets" in spot
+
+
+def test_the_intro_hook_is_used_or_dropped():
+    discovery = make_discovery(BASIC)
+    assert "Two modules from two new authors." in generate(discovery, make_content(discovery, intro_hook="Two modules from two new authors."))
+    plain = generate(discovery)
+    assert "INTRO_HOOK" not in plain and "\n\n\n" not in plain
+
+
+def test_the_launch_comment_is_stripped_and_a_launch_post_is_flagged(tmp_path, capsys):
+    discovery = make_discovery(WITH_CATCH_UP, featured_count=0)
+    assert "LAUNCH" not in generate(discovery)
+    assert ngen.main(write_inputs(tmp_path, discovery)) == 0
+    assert "launch post" in capsys.readouterr().err
+
+
+# --- content validation --------------------------------------------------------------------------
+
+def validate(content, discovery):
+    return ngen.validate_content(content, discovery, "November", 2026)
+
+
+def test_valid_content_has_no_errors_and_the_month_must_match_the_window():
+    discovery = make_discovery(BASIC)
+    assert validate(make_content(discovery), discovery) == ([], [])
+    assert any("October" in e for e in validate(make_content(discovery, month="October"), discovery)[0])
+
+
+def test_every_included_slug_needs_exactly_one_entry_and_excluded_or_unknown_slugs_are_errors():
+    discovery = make_discovery(BASIC + [debut("carol", "no_compat", "2026-11-07", requirements=[])])
+    content = make_content(discovery)
+    assert any("bob-gadget" in e and "no modules entry" in e
+               for e in validate({**content, "modules": content["modules"][:1]}, discovery)[0])
+    assert any("alice-widget" in e and "2 entries" in e
+               for e in validate({**content, "modules": content["modules"] + content["modules"][:1]}, discovery)[0])
+    extra = {**content, "modules": content["modules"] + [{"slug": "carol-no_compat", "description": TWO},
+                                                         {"slug": "ghost-nothing", "description": TWO}]}
+    errors = validate(extra, discovery)[0]
+    assert any("carol-no_compat" in e and "excluded" in e for e in errors)
+    assert any("ghost-nothing" in e and "unknown" in e for e in errors)
+    for slug in ("carol-no_compat", "ghost-nothing"):
+        spot = make_content(discovery, spotlights=[{"slug": slug, "title": "T", "write_up": "W"}])
+        assert any(f"spotlight {slug}" in e for e in validate(spot, discovery)[0])
+
+
+def test_description_sentence_count_and_highlight_count_limits():
+    discovery = make_discovery([debut("alice", "widget", "2026-11-05")])
+
+    def check(text):
+        return validate({"month": "November", "year": 2026, "modules": [{"slug": "alice-widget", "description": text}]}, discovery)
+
+    assert check("One sentence only.") == ([], ["alice-widget: description has 1 sentence(s); aim for 2-3"])
+    assert check("A. B. C.")[1] == []
+    assert "5 sentences" in check("One. Two. Three. Four. Five.")[0][0] and check("")[0]
+    content = make_content(discovery)
+    content["modules"][0]["highlights"] = ["a", "b", "c", "d"]
+    assert any("4 highlights" in e for e in validate(content, discovery)[0])
+
+
+def test_the_bare_word_puppet_in_written_text_is_a_warning_not_an_error():
+    discovery = make_discovery([debut("alice", "widget", "2026-11-05")])
+    content = make_content(discovery)
+    content["modules"][0]["description"] = "It works with Puppet. It is tidy."
+    errors, warnings = validate(content, discovery)
+    assert errors == [] and any("bare word 'Puppet'" in w for w in warnings)
+    content["modules"][0]["description"] = "It works with Puppet Core. It is tidy."
+    assert validate(content, discovery)[1] == []
+
+
+# --- exit codes, through main() and as a real subprocess ----------------------------------------------
+
+def test_generate_writes_the_post_with_the_conventional_name_and_validate_accepts_it(tmp_path):
+    discovery = make_discovery(BASIC)
+    assert ngen.main(write_inputs(tmp_path, discovery)) == 0
+    post_path = tmp_path / "posts" / "2026-11 November 2026 New Modules on Puppet Forge.md"
+    assert post_path.exists()
+    assert ngen.main(["--validate", str(post_path), "--discovery", str(tmp_path / "discovery.json"),
+                      "--posts-dir", str(tmp_path / "posts")]) == 0
+
+
+def test_bad_content_exits_non_zero_and_writes_nothing(tmp_path, capsys):
+    discovery = make_discovery(BASIC)
+    content = make_content(discovery)
+    content["modules"] = content["modules"][:1]
+    assert ngen.main(write_inputs(tmp_path, discovery, content)) == 1
+    assert "bob-gadget" in capsys.readouterr().err and not list((tmp_path / "posts").glob("*.md"))
+    content = make_content(discovery)
+    content["modules"][0]["description"] = "x" * 700 + ". Two."
+    assert ngen.main(write_inputs(tmp_path, discovery, content)) == 1
+    assert "character limit" in capsys.readouterr().err
+    content["modules"][0]["description"] = "It uses `code` here. Two."
+    assert ngen.main(write_inputs(tmp_path, discovery, content)) == 1
+    assert "aren't allowed" in capsys.readouterr().err
+
+
+def test_validate_exits_non_zero_on_a_bad_post_also_as_a_subprocess(tmp_path, capsys):
+    discovery = make_discovery(BASIC)
+    assert ngen.main(write_inputs(tmp_path, discovery)) == 0
+    post_path = next((tmp_path / "posts").glob("*.md"))
+    post_path.write_text(post_path.read_text(encoding="utf-8") + "\n{{LEFT_OVER}}\n", encoding="utf-8")
+    args = ["--validate", str(post_path), "--discovery", str(tmp_path / "discovery.json"), "--posts-dir", str(tmp_path / "posts")]
+    assert ngen.main(args) == 1 and "placeholder tokens" in capsys.readouterr().err
+    completed = subprocess.run([sys.executable, str(ROOT / "scripts" / "new_modules_generate.py"), *args],
+                               capture_output=True, text=True, encoding="utf-8")
+    assert completed.returncode == 1 and "Validation FAILED" in completed.stderr
+
+
+def test_a_post_that_does_not_validate_after_generation_exits_non_zero(tmp_path, capsys):
+    discovery = make_discovery(BASIC)
+    args = write_inputs(tmp_path, discovery)
+    (tmp_path / "posts" / "2026-10 October 2026 New Modules on Puppet Forge.md").write_text(
+        "[x](https://forge.puppet.com/modules/alice/widget)", encoding="utf-8")        # alice/widget is already featured
+    assert ngen.main(args) == 1 and "already featured" in capsys.readouterr().err
+
+
+def test_missing_inputs_and_a_multi_month_window_without_month_exit_non_zero(tmp_path, capsys):
+    assert ngen.main(["--discovery", str(tmp_path / "nope.json"), "--content", str(tmp_path / "nope.yaml")]) == 1
+    assert ngen.main(["--validate", str(tmp_path / "nope.md"), "--discovery", str(tmp_path / "nope.json")]) == 1
+    discovery = make_discovery(BASIC, window=(nmd.month_window(2026, 1)[0], nmd.month_window(2026, 11)[1]))
+    assert ngen.main(write_inputs(tmp_path, discovery)) == 1
+    assert "--month and --year" in capsys.readouterr().err
+
+
+def test_template_anchors_are_all_present_and_a_missing_one_fails_clearly():
+    parts = ngen.split_template(TEMPLATE)
+    assert set(parts) == {"header", "spotlight_block", "list_intro", "module_block", "tail"}
+    assert "SPOTLIGHT_USAGE" not in parts["spotlight_block"] and parts["tail"].startswith(ngen.TAIL_HEADING)
+    with pytest.raises(ngen.GenerationError, match="Spotlight"):
+        ngen.split_template(TEMPLATE.replace("## Spotlight", "## Elsewhere"))
+    assert "{%" not in TEMPLATE and "%}" not in TEMPLATE

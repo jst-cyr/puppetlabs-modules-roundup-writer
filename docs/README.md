@@ -20,7 +20,7 @@ Related locations outside `docs/`:
 | Spec | Status |
 |---|---|
 | [module-releases-report.md](specs/module-releases-report.md) | Implemented |
-| [new-modules-roundup.md](specs/new-modules-roundup.md) | Draft, not implemented |
+| [new-modules-roundup.md](specs/new-modules-roundup.md) | Implemented |
 
 ## Spec conventions
 

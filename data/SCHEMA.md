@@ -9,6 +9,8 @@ This directory contains intermediate data files used in the roundup generation p
 3. **Highlights Candidates**: `{month}_{year}_highlights_candidates.yaml` - Auto-detected themes and candidates for "Highlighted Updates" section (curator curates this).
 4. **Final Output**: `posts/{year}-{month_num:02d} {Month_Name} {Year} Puppetlabs Modules Roundup.md` - Generated markdown post.
 
+The **New Modules on Puppet Forge** pipeline is a second, independent pipeline with its own files, documented in sections 7 to 10: a discovery JSON, a content YAML, a filter report, and two config files.
+
 ---
 
 ## 1. Module Discovery Schema
@@ -265,3 +267,193 @@ entire catalog (~1,500 modules as of 2026-08) instead of just the ~108 puppetlab
 it to compare puppetlabs against Vox Pupuli (`puppet`) or the rest of the Forge; the run
 summary buckets rows into `puppetlabs` / `puppet (Vox Pupuli)` / `other` for a quick read, but
 the CSV itself always carries the raw per-row `publisher` slug.
+
+
+---
+
+## 7. New Modules Discovery Schema
+
+**File**: `data/{month}_{year}_new_modules.json` (for example `november_2026_new_modules.json`;
+a custom date range uses `{start:%Y%m%d}_{end:%Y%m%d}` in place of `{month}_{year}`), produced
+by `scripts/new_modules_discover.py` for the **New Modules on Puppet Forge** pipeline, a second
+pipeline that is independent of the four roundup stages above. Not written with `--report-only`.
+
+```json
+{
+  "window": {"start": "2026-11-01", "end": "2026-11-30"},
+  "series_start": "2026-01-01",
+  "catch_up_window": {"start": "2026-01-01", "end": "2026-10-31"},
+  "catch_up_lookback_months": 12,
+  "requirement_labels": {"puppet": "Puppet Core"},
+  "generated_at": "2026-11-26T18:30:00Z",
+  "filters_config_sha": "<sha256 of config/new_modules_filters.yaml>",
+  "featured_count": 0,
+  "out_of_scope_count": 0,
+  "modules": [ { "...": "see below" } ]
+}
+```
+
+| Top-level field | Meaning |
+|---|---|
+| `window` | The resolved range, inclusive, on the UTC date of each release's `created_at` |
+| `series_start` | The earliest debut date the series considers (`catch_up.series_start`, or the `--series-start` override) |
+| `catch_up_window` | The catch-up pool's debut range, or `null` when the pool is empty |
+| `catch_up_lookback_months` | Used by the generator for the "How Modules Make This List" text |
+| `requirement_labels` | Product labels for a declared requirement in the facts line (`puppet` shows as "Puppet Core") |
+| `featured_count` | How many distinct modules earlier new-modules posts already featured. 0 means this looks like a launch post |
+| `out_of_scope_count` | Window debuts skipped because their owner is in `excluded_owners` |
+
+`modules` holds one record per **candidate** (first release in the window) and per **catch-up
+pool member** (first release in the pool range), included and excluded alike, sorted by
+`first_release_at` then `slug`. Out-of-scope owners are counted, not listed.
+
+Every record has:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `slug` | string | Forge slug, `owner-name`. May contain capitals; comparisons elsewhere ignore case |
+| `owner` | string | Forge username |
+| `author_name` | string | The owner's Forge display name, or the username when it's blank or the lookup failed. Only fetched for modules that got past the listing-only rules, so other records hold the username |
+| `name` | string | Module name |
+| `decision` | `include` \| `exclude` | The outcome after rules and overrides |
+| `status` | `included` \| `excluded` \| `already_featured` | `already_featured` is a pool member an earlier post already linked. Never fetched |
+| `kind` | `debut` \| `catch_up` | `debut`: first release in the window. `catch_up`: first release in the pool |
+| `rule_hits` | list | `{rule, verdict: "exclude", evidence}` for every exclude rule that fired. Also `F1_already_featured` (a debut module an earlier post already linked) and `X1_fetch_failed` |
+| `signals` | list | `{rule, verdict: "signal", evidence}` for near-misses (W1 to W5). Empty for modules never fetched |
+| `override` | object or null | `{type: force_include\|force_exclude, reason, overridden_rules}`, only when an override changed the outcome |
+| `first_release_at` | UTC ISO timestamp | `min(created_at)` over **all** releases, deleted ones included. The sort key |
+| `first_release_date` | `YYYY-MM-DD` | UTC date of `first_release_at` |
+| `debut_month` | `YYYY-MM` | |
+| `debut_version` | string | Version of that first release |
+| `forge_url` | string | `https://forge.puppet.com/modules/{owner}/{name}` |
+| `owner_url` | string | `https://forge.puppet.com/modules/{owner}`, the namespace page (never `/users/...`) |
+| `featured_in` | list | Only on records an earlier post already featured: the post file names |
+
+Records with `decision: "include"` add:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `window_version`, `window_version_date` | string or null | Newest non-deleted release created inside the window, which the post shows. `null` for `catch_up` records |
+| `latest_version` | string | The current latest version. A `catch_up` module shows this |
+| `releases_in_window` | int | Non-deleted releases created in the window (0 for `catch_up`) |
+| `source_url` | string or null | `metadata.source`, kept only if it is a plain http(s) URL with no spaces, brackets, parentheses, quotes or other markup characters, else `null` (the post then omits the Source link) |
+| `summary`, `license` | string or null | From the module's metadata |
+| `operatingsystems` | list | Distinct `operatingsystem` names from `operatingsystem_support`, keeping only names made of letters, digits, spaces and `. _ + -` |
+| `puppet_requirement` | string or null | The version range declared for the `puppet` requirement, or `null` (also `null` when the range holds anything but version characters) |
+| `puppet_requirement_name` | string or null | The requirement entry's name that matched, lowercased (the product label is looked up case-insensitively) |
+| `endorsement` | string or null | `supported`, `validated`, `approved`, `partner` or `null` |
+| `eligible_via` | `puppet_requirement` \| `validated` \| `supported` \| null | What made the module eligible. `null` only for a `force_include` override |
+| `catch_up_note` | string or null | The fixed "Published earlier" sentence, from `catch_up.notes` in config. Set only when `kind` is `catch_up` |
+| `dependencies` | list | `owner/name` of each declared dependency |
+| `task_count`, `plan_count` | int | Number of tasks and plans in the current release |
+| `pdk` | bool | |
+| `readme_path` | string | `data/new_modules_readmes/{slug}.md` |
+| `readme_chars` | int | Trimmed README length |
+
+READMEs are saved as separate files rather than inlined because some run to hundreds of KB.
+
+Pseudo-rule IDs `F1_already_featured` and `X1_fetch_failed` are recorded by the discover script
+itself, alongside the engine's rules (S1, E1 to E3, Q1 to Q3, T1 to T4, and signals W1 to W5).
+
+---
+
+## 8. New Modules Content YAML
+
+**File**: `data/{month}_{year}_new_modules_content.yaml`, written by Claude from the discovery
+JSON and the saved READMEs, and read by `scripts/new_modules_generate.py`. The authoring guidance
+is in `.claude/skills/new-modules-roundup/references/content-yaml.md`.
+
+```yaml
+month: November
+year: 2026
+intro_hook: "Optional one-line observation for the intro."   # optional; omit or leave empty
+spotlights: []                   # empty unless the operator named modules to spotlight
+# spotlights:
+#   - slug: datajt-proxmox_virtual_environment
+#     title: "Declarative Proxmox, end to end"
+#     write_up: |
+#       Two short paragraphs.
+#     (no usage field: a spotlight usage snippet is no longer supported)
+modules:                         # exactly one entry per included slug, debut or catch-up
+  - slug: datajt-proxmox_virtual_environment
+    description: "2-3 sentences, present tense, describing what the module does."
+    highlights:                  # 0-3 bullets
+      - "..."
+```
+
+The generator rejects (exit 1): a `month`/`year` that doesn't match the discovery window; an
+included slug with no entry, a duplicate entry, or an entry for an excluded or unknown slug; a
+spotlight that isn't an included module; an empty description or one over 4 sentences; more than
+3 highlights; `{{`, `}}` or an HTML comment in any text; a spotlight `usage` field ("spotlight usage is no
+longer supported"); and anything that isn't plain prose in a description, highlight, title, write-up or
+`intro_hook`. Plain prose is checked as follows. The text is NFKC-normalised, and the generator publishes the
+normalised text. It may then hold only letters, numbers, spaces and combining marks plus the punctuation in
+`content_allowed_punctuation`, and any other character is refused (never stripped) with an error that lists
+it. Also refused: `://` and `www.`, character entities, a line starting with a list marker or made only of
+dashes or plusses, a line indented 4+ spaces, a newline in a single-line field, a template heading, and text
+over the `content_limits` lengths. It warns (and continues) on a
+description of 1 sentence, and on the bare word "Puppet" for the product.
+
+---
+
+## 9. New Modules Filter Report
+
+**File**: `data/{month}_{year}_new_modules_filter_report.md` (custom ranges use
+`{start}_{end}`), written on every discover run, including `--report-only`. Markdown, because a
+person reads it. Sections, in order:
+
+- a title and a header: resolved range, candidate, included and excluded counts, out-of-scope
+  count, the catch-up pool range and how many catch-up modules qualify, and the calibration status
+- **Excluded (n)**: window candidates only. `Module` (linked to its Forge page), `Debut`
+  (version and date), `Rule` (every rule that fired), `Evidence`
+- **Included with signals (n)**: the near-misses, which is the first place to look when a fork
+  slips into the article
+- **Included, no signals (n)**: names only
+- **Catch-up pool (n)**: every pool member and its status: *already featured in {post}*,
+  *qualifies now (included, via {how})*, *still ineligible: {rule}, {evidence}*, or *held back by
+  force_exclude: {reason}*
+- **Overrides applied (n)**
+- **Label disagreements (n)**: labelled modules this run evaluated whose rule-engine decision
+  differs from the label
+- **Fetch errors (n)**: only when some modules couldn't be fetched
+
+Because the listing-only rules (including E3) run before any fetch, a module that fails one is
+reported under it even if a transfer or fork rule would also have fired.
+
+---
+
+## 10. New Modules Config Files
+
+Both live in `config/`, are tracked in git, and are read by `scripts/new_modules_discover.py`.
+
+**`config/new_modules_filters.yaml`**: every key is optional and falls back to the default in
+`scripts/lib/new_module_filters.py` (`DEFAULT_CONFIG`).
+
+| Key | Meaning |
+|---|---|
+| `calibration_mode`, `calibration_started`, `calibration_months` | While `calibration_mode` is true the skill stops after discovery for a filter-report review. `calibration_started` is the month of the first live post, and the discover summary counts live months from it (of `calibration_months`, default 6) |
+| `excluded_owners` | Publishers out of scope (default `[puppetlabs]`) |
+| `rules` | `{rule ID: true/false}` toggles |
+| `thresholds` | `readme_min_chars` (Q2, 500), `mature_debut_major` (T4/W4, 2), `fork_phrase_link_window_chars` (T3, 80) |
+| `patterns` | `placeholder_name` (Q1 regex) and `fork_phrases` (T3/W3) |
+| `eligibility` | `puppet_requirement_names` (default `[puppet]`), `requirement_labels` (`puppet: Puppet Core`), `waive_endorsements` (`validated`, `supported`) |
+| `catch_up` | `lookback_months` (12), `series_start` (2026-01-01), and the fixed `notes` sentences (`validated`, `supported`, `puppet_requirement`, `other`), each with a `{month_year}` slot |
+| `content_limits` | Maximum characters per written field: `description_max_chars` (600), `highlight_max_chars` (200), `write_up_max_chars` (3000), `intro_hook_max_chars` (300), `title_max_chars` (120) |
+| `content_allowed_punctuation` | The only punctuation allowed in written text, on top of letters, numbers, spaces and combining marks (default `. , ; : ! ? ' " - ( ) / & % + $` and the typographic ’ “ ” – —). The config refuses to load if it includes any of ``[ ] { } < > ` * _ # | ~ ^ \ @ =`` or a control or separator character |
+| `force_include`, `force_exclude` | Last-resort overrides: lists of `{slug, reason}`. **`reason` is required**, and a config without one fails to load |
+
+**`config/new_modules_labels.yaml`**: the human-labelled answer key. A mapping keyed by slug:
+`{expected: include|exclude, reason: "...", labelled: YYYY-MM-DD}`. `expected` is the decision for
+the rule engine alone, without overrides. `new_modules_discover.py --check-labels` re-runs the
+rules over every labelled module and reports disagreements (exit 1), and a normal run checks the
+labelled modules it happens to evaluate. An empty mapping (`{}`) is valid.
+
+**Untrusted metadata.** Source URLs, display names, operating systems, version ranges and versions
+come from whoever published the module, so they are sanitized when the record is built
+(`scripts/lib/new_module_safety.py`) and checked again by the generator, which also escapes
+Markdown characters in author names. `new_modules_generate.py --validate` rejects any link that is
+not a Forge URL or the module's own source URL (including a link written with a space between `]` and
+`(`), any raw HTML tag, any Liquid marker (`{%` or `%}`) anywhere, any backtick or `~~~` fence in the module
+list or a spotlight (the generator emits no code), and a template heading that appears twice. The link check covers
+the whole post: outside a module's own block a link must be a Forge URL, a link the template itself carries, or one
+passed with `--allow-link`, and bare `www.` addresses and email addresses count as links.

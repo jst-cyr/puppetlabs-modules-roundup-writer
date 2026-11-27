@@ -33,8 +33,11 @@ than asking. Then:
 
 If that fails, run `.venv\Scripts\python.exe -m pip install -r requirements.txt`.
 
-Check whether `posts/` already holds a post for this month. If it does, you're regenerating —
-say so and confirm before overwriting, since the existing file may carry hand edits.
+Check whether `posts/` already holds a roundup post for this month. Match the **full file
+name**, `{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md`, not just the `{year}-{MM}`
+prefix, because a "New Modules on Puppet Forge" post for the same month sits next to it and is
+not a match. If the roundup post exists, you're regenerating — say so and confirm before
+overwriting, since the existing file may carry hand edits.
 
 ## Step 1 — Discover modules
 
@@ -152,4 +155,4 @@ section the template expects, or a module lacks bullets. Fix the input, don't ed
 - [templates/monthly-roundup.md](../../../templates/monthly-roundup.md) — post structure
 - [data/SCHEMA.md](../../../data/SCHEMA.md) — intermediate file schemas
 - [scripts/README.md](../../../scripts/README.md) — per-stage script detail
-- `posts/` — prior posts; match their tone
+- `posts/` — prior roundup posts (`... Puppetlabs Modules Roundup.md`); match their tone

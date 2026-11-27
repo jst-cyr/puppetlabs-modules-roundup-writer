@@ -12,6 +12,7 @@ help text.
 |---------|---------|
 | `/roundup [Month] [Year]` | Run the whole pipeline for a target month (defaults to last month) |
 | `/roundup-verify [post path]` | Audit a finished post against the `AGENTS.md` checklist and count contributions |
+| `/new-modules [Month] [Year] [--spotlight slug,slug]` | Run the separate **New Modules on Puppet Forge** pipeline for a target month (defaults to last month): modules published to the Forge for the first time by anyone other than `puppetlabs`, plus earlier arrivals that now qualify. Spotlights only when you name the modules |
 | `/module-releases-report [start] [end] [--all-publishers]` | Standalone CSV report of every module release in a date range, with per-release change/contribution counts (defaults to year-to-date). `--all-publishers` extends it to every Forge publisher, for comparing against Vox Pupuli / others |
 
 Stages at a glance, for a target month/year:
@@ -39,10 +40,29 @@ It reuses the same parsing/classification engine (`scripts/lib/`) but talks to F
 `v3/modules` JSON API directly instead of scraping HTML, and produces a CSV rather than a post.
 See the `module-releases-report` skill and [docs/specs/module-releases-report.md](docs/specs/module-releases-report.md).
 
-A second article type, **New Modules on Puppet Forge** (first-ever releases from non-`puppetlabs`
-publishers), is specced but **not yet implemented**. See
-[docs/specs/new-modules-roundup.md](docs/specs/new-modules-roundup.md) and its first-pass
-template, `templates/new-modules-roundup.md`.
+## New Modules on Puppet Forge (second pipeline)
+
+A **second, independent pipeline** that produces a different monthly article: modules published
+to the Forge for the first time by anyone other than `puppetlabs`, which readers can try with
+Puppet Core or Puppet Enterprise. It shares `scripts/lib/` helpers with the roundup but has its
+own scripts (prefixed `new_modules_`, not `NN_`), template, data files and skill, and its post
+sits beside the roundup post in `posts/`. **Use the `new-modules-roundup` skill** (or
+`/new-modules`). The design spec, [docs/specs/new-modules-roundup.md](docs/specs/new-modules-roundup.md),
+is implemented.
+
+| Step | Script | Output |
+|------|--------|--------|
+| 1 – Discover, filter, catch-up | `new_modules_discover.py --month November --year 2026` | `data/november_2026_new_modules.json`, `data/november_2026_new_modules_filter_report.md`, `data/new_modules_readmes/{slug}.md` |
+| 2 – Calibration gate | (human) | Review the filter report while `calibration_mode` is true |
+| 3 – Content YAML | (Claude) | `data/november_2026_new_modules_content.yaml` |
+| 4 – Generate | `new_modules_generate.py --discovery <json> --content <yaml>` | `posts/2026-11 November 2026 New Modules on Puppet Forge.md` |
+| 5 – Validate | `new_modules_generate.py --validate <post> --discovery <json>` | Pass/fail; **exits non-zero on failure** |
+
+Filtering is done entirely in code. Rules and thresholds live in `config/new_modules_filters.yaml`,
+and a human-labelled answer key in `config/new_modules_labels.yaml` guards against regressions
+(`new_modules_discover.py --check-labels`). Unlike the roundup's Stages 3 and 4, the generator and
+`--validate` exit non-zero on any failure. Spotlights are operator-requested only. Tests run offline:
+`pip install -r requirements-dev.txt`, then `.venv\Scripts\python.exe -m pytest`.
 
 ## Repository layout
 
@@ -58,9 +78,13 @@ template, `templates/new-modules-roundup.md`.
 | `.claude/skills/module-releases-report/` | Standalone releases-report workflow |
 | `AGENTS.md` | Generation rules and validation checklist for any LLM |
 | `templates/monthly-roundup.md` | Roundup post template with `{{PLACEHOLDER}}` tokens |
-| `templates/new-modules-roundup.md` | First-pass template for the New Modules on Puppet Forge article (not yet wired up) |
+| `templates/new-modules-roundup.md` | New-modules post template (its AI Disclosure is emitted verbatim; there is no Python copy) |
+| `.claude/skills/new-modules-roundup/` | New Modules on Puppet Forge workflow, content YAML spec, polish guidance |
+| `config/new_modules_filters.yaml` | New-modules rules, thresholds, eligibility, catch-up window, overrides, calibration switch |
+| `config/new_modules_labels.yaml` | Human-labelled answer key for the new-modules filter rules |
+| `tests/` | Offline pytest suite for the new-modules pipeline (`requirements-dev.txt`) |
 | `docs/specs/module-releases-report.md` | Design spec for the module-releases-report tool |
-| `docs/specs/new-modules-roundup.md` | Design spec for the New Modules on Puppet Forge article (draft) |
+| `docs/specs/new-modules-roundup.md` | Design spec for the New Modules on Puppet Forge article (implemented) |
 | `scripts/lib/` | Shared parsing/classification engine used by both the pipeline stages and the report |
 | `config/release_notes_sources.yaml` | Overrides default Forge source for specific modules |
 | `config/internal_contributors.yaml` | Hand-maintained internal vs. community handle map |
@@ -82,4 +106,6 @@ No API keys required. Stage 3 uses Claude directly in this configuration.
 - Raw HTML snapshots land in `data/raw_html/` for audit purposes.
 - `config/release_notes_sources.yaml` maps modules that use external docs (help.puppet.com) instead of the default Forge changelog.
 - Stage 1 automatically recovers modules whose *current* release lands just after the target month but which also shipped a release inside it — see `recover_overshot_releases()`. No manual patching of the discovery JSON should be needed.
-- The AI Disclosure text is duplicated in `templates/monthly-roundup.md` and `AI_DISCLOSURE` in `scripts/04_generate_roundup.py`; keep the two identical.
+- The AI Disclosure text is duplicated in `templates/monthly-roundup.md` and `AI_DISCLOSURE` in `scripts/04_generate_roundup.py`; keep the two identical. (The new-modules post has no such duplication: its generator emits the disclosure straight from its template.)
+- A post's name tells the two articles apart: `... Puppetlabs Modules Roundup.md` and `... New Modules on Puppet Forge.md`. Anything that looks up a month's post must match the full file name, not just the `YYYY-MM` prefix.
+- New-modules posts use `posts/` as their memory: the featured set that stops a module appearing twice is derived from the published posts, so don't delete a module from a published post unless you want it to become eligible again.

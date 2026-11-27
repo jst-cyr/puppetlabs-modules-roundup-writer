@@ -17,6 +17,10 @@ lives in `scripts/lib/` and is imported by the numbered stages above rather than
 `report_module_releases.py` (see [Standalone: Module Releases Report](#standalone-module-releases-report) below) is a separate tool built on that
 same shared library — it is not part of the four-stage pipeline.
 
+A second, independent pipeline, **New Modules on Puppet Forge** (`new_modules_discover.py` and
+`new_modules_generate.py`), produces a different article. It is documented in
+[New Modules on Puppet Forge](#new-modules-on-puppet-forge) below and is not one of the four stages.
+
 ## Prerequisites
 
 Install dependencies:
@@ -341,3 +345,132 @@ lookups for the rest of the run the first time GitHub rate-limits a request. Pas
 `--no-github-lookups` to skip live lookups entirely.
 
 This preserves the benefits of Stages 2-4 (parsing, curation, validation) even if web scraping is problematic.
+
+## New Modules on Puppet Forge
+
+A second, independent pipeline for a different monthly article: modules published to the Forge
+for the **first time** by anyone other than `puppetlabs`, plus earlier arrivals that now qualify
+and have never been featured. It has two scripts, prefixed `new_modules_` because `NN_` means
+"stage N of the puppetlabs roundup". Use the `new-modules-roundup` skill or `/new-modules`
+rather than invoking them directly. Design: [docs/specs/new-modules-roundup.md](../docs/specs/new-modules-roundup.md).
+
+| Step | Who | Command / output |
+|---|---|---|
+| 1. Discover + filter + catch-up | script | `new_modules_discover.py` writes the discovery JSON, a filter report and one README per included module |
+| 2. Filter review | human | Only while `calibration_mode` is true in `config/new_modules_filters.yaml` |
+| 3. Content YAML | Claude | Descriptions, highlights and any operator-requested spotlights |
+| 4. Generate | script | `new_modules_generate.py` writes the post |
+| 5. Review + validate | Claude (read-only) | `new_modules_generate.py --validate`; Claude never edits the post's prose, and the person publishing may edit their own copy |
+
+Run everything from the repo root with the project venv's Python (`.venv/Scripts/python.exe`).
+
+### `new_modules_discover.py`
+
+```bash
+python scripts/new_modules_discover.py --month November --year 2026
+python scripts/new_modules_discover.py                                  # previous calendar month
+python scripts/new_modules_discover.py --start-date 2026-01-01 --end-date 2026-11-30 --report-only
+python scripts/new_modules_discover.py --month December --year 2026 --series-start 2026-01-01   # backtest override
+python scripts/new_modules_discover.py --check-labels
+```
+
+| Option | Meaning |
+|---|---|
+| `--month` / `--year` | Target calendar month. With neither, and no dates, the script uses the previous month |
+| `--start-date` / `--end-date` | A custom window (`YYYY-MM-DD`); end defaults to today |
+| `--report-only` | Write only the filter report: no discovery JSON, no README files. For multi-month backtests |
+| `--check-labels` | Re-run the rules over every module in `config/new_modules_labels.yaml` and report disagreements (exit 1 if any) |
+| `--series-start` | Override `catch_up.series_start` for this run, for backtests |
+| `--config`, `--labels`, `--posts-dir`, `--data-dir` | Alternative locations for the filters config, the labels file, `posts/`, and the output folder |
+| `--delay` | Seconds between per-module requests (default 0.3) |
+
+The **script** resolves the window and prints `Resolved range: <start> to <end>` to stderr before
+any network work, along with the catch-up pool range. Then it:
+
+1. Pages `v3/modules?sort_by=latest_release` newest-first with **no scope filters** (so deprecated
+   and hidden modules reach the report with a stated reason), stopping once a page's oldest
+   current release predates the pool start.
+2. Splits modules by their **first-release** date (earliest of all releases, deleted ones
+   included, in UTC) into window candidates and the catch-up pool, and counts out-of-scope owners.
+3. Runs the listing-only rules (including E3, the eligibility rule) before fetching anything, and
+   drops pool members already featured in an earlier post. A module that is out costs nothing more.
+4. Fetches each remaining module (`v3/modules/{slug}`), its same-name modules, and each distinct
+   owner's `v3/users` record once, with a short delay and retries. A failure on one module is
+   recorded and the run continues.
+5. Runs the remaining rules, applies overrides, and writes the outputs.
+
+**Output** (see `data/SCHEMA.md`):
+
+- `data/{month}_{year}_new_modules.json`: the discovery JSON (a custom window uses
+  `{start}_{end}` in place of `{month}_{year}`)
+- `data/{month}_{year}_new_modules_filter_report.md`: every excluded module, the rule and the
+  evidence, near-misses, the catch-up pool, overrides applied, label disagreements and fetch errors
+- `data/new_modules_readmes/{slug}.md`: each included module's README
+
+**Exit status:** 0 on success; 1 for bad arguments or config, a failed listing request, or label
+disagreements under `--check-labels`; 2 when the run finished but some modules couldn't be
+fetched (they are excluded as `X1_fetch_failed` and listed in the report, so re-run to retry them).
+
+The summary on stdout gives the resolved range, candidates, included, catch-up modules, exclusions
+by rule, how many modules E3 held back, near-misses, overrides applied, label disagreements, and
+which live month of the calibration period the run is in. It says `EMPTY MONTH` when there are no
+new modules and no earlier arrivals.
+
+**Rules** (`scripts/lib/new_module_filters.py`, configured in `config/new_modules_filters.yaml`):
+scope (S1), eligibility (E1 all releases deleted, E2 deprecated, E3 no declared Puppet
+requirement and no Validated or Supported badge), quality (Q1 placeholder name, Q2 short README,
+Q3 no source), transfer/fork/continuation (T1 to T4), and non-excluding signals (W1 to W5). Each
+rule returns an ID, a verdict (`exclude` or `signal`) and evidence. The engine is pure: it never
+touches the network. Because the listing-only rules run before any fetch, a module that fails E3
+is reported under E3 even if a transfer or fork rule would also have fired.
+
+### `new_modules_generate.py`
+
+```bash
+python scripts/new_modules_generate.py --discovery data/november_2026_new_modules.json --content data/november_2026_new_modules_content.yaml
+python scripts/new_modules_generate.py --validate "posts/2026-11 November 2026 New Modules on Puppet Forge.md" --discovery data/november_2026_new_modules.json
+```
+
+Generation checks the content YAML against the discovery JSON first (exactly one entry per
+included module, no excluded or unknown slugs, spotlights only for included modules, 1 to 4
+sentences per description, at most 3 highlights, no stray tokens or comments, and plain prose only: after
+NFKC normalisation, letters, numbers, spaces, combining marks and the punctuation in
+`content_allowed_punctuation`, with anything else refused rather than stripped, no web addresses or
+entities, single-line descriptions and highlights, and the length limits in `content_limits`; a spotlight
+`usage` field is rejected as no longer supported), then fills
+`templates/new-modules-roundup.md`:
+
+- one list, sorted by first-release time ascending (ties by slug), with earlier arrivals in it
+- conditional pieces handled from the data: the Spotlight section (only when `spotlights` is
+  non-empty), the "Published earlier" line, the intro's earlier-arrivals sentence, and the
+  "no new module met the bar" intro when only earlier arrivals qualify
+- author link `[{author_name}](https://forge.puppet.com/modules/{owner})`
+- all HTML comments stripped, and a failure if any `{{` token remains
+- the AI Disclosure emitted exactly as the template has it (no copy in Python)
+
+The post is written to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
+(`--output` overrides), then validated. A discovery window that spans several months needs
+`--month` and `--year`. For a launch post (earlier arrivals but no earlier post) it prints a
+reminder that the person publishing should reword the opening by hand.
+
+`--validate` checks a finished or hand-edited post: no tokens or comments, no Liquid marker (`{%`) anywhere,
+each template heading once and in order, a block for every included module and none for an excluded one,
+first-release order, Forge and author links, "Published earlier" lines on exactly the earlier arrivals, the
+intro sentence present exactly when needed, nothing already featured in another post (this post excluded), and
+the AI Disclosure heading. It also checks **every link in the post**: in a module's block only the Forge or that
+module's own source URL, and everywhere else the Forge, a link the template itself carries (derived from the
+template, `--template`), or a link passed with `--allow-link URL` (repeatable, for related articles added by hand).
+Links written with a space before the `(`, images, reference definitions, bare URLs, bare `www.` addresses and email
+addresses all count. It does not check prose accuracy or the words used outside the module list. **Every failure exits 1.** Warnings, such as a description outside 2 to 3 sentences or a
+bare "Puppet" for the product, print without failing.
+
+### Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The suite under `tests/` runs offline against small hand-made fixtures shaped like Forge API
+records. It covers each rule, the featured set, catch-up pool boundaries, sequential replay, the
+generator's conditional blocks and ordering, and validation exit codes.

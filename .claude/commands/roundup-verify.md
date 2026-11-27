@@ -1,12 +1,13 @@
 ---
 description: Validate a finished roundup post against the AGENTS.md checklist and count contributions
-argument-hint: [post path] — omit to check the most recent post in posts/
+argument-hint: [post path] — omit to check the most recent roundup post in posts/
 ---
 
 Verify the roundup post: **$ARGUMENTS**
 
-If no path was given, use the most recently modified file in `posts/`. Report the path you
-picked.
+If no path was given, use the most recently modified file in `posts/` whose name ends in
+`Puppetlabs Modules Roundup.md`. `posts/` also holds "New Modules on Puppet Forge" posts, which
+are a different article and are not checked by this command. Report the path you picked.
 
 Do not rewrite the post as part of this check. Report findings, then ask before fixing
 anything.
