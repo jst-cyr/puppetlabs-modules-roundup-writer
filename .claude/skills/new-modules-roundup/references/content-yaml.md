@@ -43,7 +43,8 @@ the module in prose"). Describe what the module does in words instead.
 - The file has **exactly one `modules` entry for every module whose `decision` is `include`**,
   catch-up modules as well as debuts. Catch-up modules get the same entry as any other.
 - No entry for an excluded module, and no unknown slug. The generator fails the run for either.
-- Order in the YAML doesn't matter. The generator sorts by first-release time.
+- Order in the YAML doesn't matter. The generator sorts the post newest first (by first-release time,
+  ties by slug).
 
 ## Writing a description
 

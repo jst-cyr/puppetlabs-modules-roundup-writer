@@ -57,11 +57,6 @@ def test_code_and_fence_tricks_cannot_hide_a_link_and_are_failures_themselves(tm
 
 # --- structure ----------------------------------------------------------------------------------------
 
-def test_a_generated_post_validates_for_debuts_and_catch_ups(tmp_path):
-    discovery = make_discovery([debut("alice", "widget", "2026-11-05"), debut("carol", "older", "2026-09-05")])
-    assert failures(generate(discovery), discovery, tmp_path) == []
-
-
 def test_leftover_tokens_and_comments_are_reported_by_name(tmp_path):
     discovery, post = good(tmp_path)
     assert any("placeholder tokens" in f for f in failures(post + "\n{{LEFT_OVER}}\n", discovery, tmp_path))

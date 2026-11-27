@@ -29,6 +29,10 @@ STATUS_FEATURED = 'already_featured'
 # Pseudo-rules the discover script itself records (not part of the rule engine).
 RULE_FEATURED = 'F1_already_featured'
 RULE_FETCH_FAILED = 'X1_fetch_failed'
+RULE_SOURCE_UNREACHABLE = 'Q4_source_unreachable'
+
+SOURCE_REVIEW_NOTE = ("A 404 can mean a private repository, a vendor or organisation publishing with a private "
+                      "repository, or a deleted one. Look at the ones where the publisher might be a legitimate vendor.")
 
 FORGE_MODULES_URL = 'https://forge.puppet.com/modules'
 
@@ -198,6 +202,7 @@ def build_record(
     readme: Optional[str] = None,
     readme_path: Optional[str] = None,
     featured_in: Optional[List[str]] = None,
+    unreachable_source: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """One discovery-JSON record for a candidate or pool member (see data/SCHEMA.md)."""
     owner = nmf.owner_slug(module)
@@ -225,6 +230,8 @@ def build_record(
     if featured_in:
         record['featured_in'] = list(featured_in)
     if decision != 'include':
+        if unreachable_source:                       # Q4: kept so the report can list the URL and status
+            record['unreachable_source'] = dict(unreachable_source)
         return record
 
     current = module.get('current_release') or {}
@@ -281,6 +288,12 @@ def _evidence_cell(record: Dict[str, Any]) -> str:
     return '; '.join(h['evidence'] for h in record['rule_hits'])
 
 
+def source_owner_text(record: Dict[str, Any]) -> str:
+    """The Forge owner as 'username (Display Name)', or just the username when there is no display name."""
+    name = record.get('author_name')
+    return f"{record['owner']} ({name})" if name and name != record['owner'] else record['owner']
+
+
 def pool_status_text(record: Dict[str, Any]) -> str:
     if record['status'] == STATUS_FEATURED:
         return "already featured in " + ', '.join(record.get('featured_in') or ['an earlier post'])
@@ -291,6 +304,16 @@ def pool_status_text(record: Dict[str, Any]) -> str:
     if override and override['type'] == 'force_exclude':
         return f"held back by force_exclude: {override['reason']}"
     return f"still ineligible: {_rules_cell(record)}, {_evidence_cell(record)}"
+
+
+def source_exclusions(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Every record Q4 (source link unreachable) excluded, debut and catch-up alike, sorted by slug.
+
+    The human review list: a 404 can be a private repository, a vendor or organisation publishing with a
+    private repository, or a deleted one, and only a person can tell a legitimate vendor from a throwaway.
+    """
+    return sorted((r for r in records if r['decision'] == 'exclude'
+                   and any(h['rule'] == RULE_SOURCE_UNREACHABLE for h in r['rule_hits'])), key=lambda r: r['slug'])
 
 
 def summarize(records: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -312,7 +335,7 @@ def summarize(records: List[Dict[str, Any]]) -> Dict[str, Any]:
         'featured_in_pool': sum(1 for r in pool if r['status'] == STATUS_FEATURED),
         'excluded_by_rule': dict(sorted(rule_counts.items())),
         'near_misses': sum(1 for r in included if r['signals']),
-        'source_signals': sum(1 for r in included if any(sig['rule'] == 'Q4_source_unreachable' for sig in r['signals'])),
+        'source_signals': sum(1 for r in included if any(sig['rule'] == RULE_SOURCE_UNREACHABLE for sig in r['signals'])),
         'overrides_applied': sum(1 for r in records if r.get('override')),
         'e3_held_back': sum(1 for r in excluded_debuts + [p for p in pool if p['decision'] == 'exclude']
                             if any(h['rule'] == 'E3_no_puppet_compat' for h in r['rule_hits'])),
@@ -363,6 +386,19 @@ def render_filter_report(
                 f"{_cell(_rules_cell(r) or (r['override'] or {}).get('type', ''))} | "
                 f"{_cell(_evidence_cell(r) or (r['override'] or {}).get('reason', ''))} |"
             )
+    else:
+        lines.append("None.")
+    lines.append("")
+
+    unreachable = source_exclusions(records)
+    lines.append(f"## Excluded for unreachable source: review ({len(unreachable)})")
+    if unreachable:
+        lines.append(SOURCE_REVIEW_NOTE)
+        lines += ["| Module | Forge owner | First release | Source | Status |", "|---|---|---|---|---|"]
+        for r in unreachable:
+            found = r.get('unreachable_source') or {}
+            lines.append(f"| {_module_link(r)} | {_cell(source_owner_text(r))} | {r['first_release_date']} | "
+                         f"{_cell(found.get('url') or '?')} | HTTP {_cell(found.get('http_status') or '?')} |")
     else:
         lines.append("None.")
     lines.append("")

@@ -64,6 +64,16 @@ and a human-labelled answer key in `config/new_modules_labels.yaml` guards again
 `--validate` exit non-zero on any failure. Spotlights are operator-requested only. Tests run offline:
 `pip install -r requirements-dev.txt`, then `.venv\Scripts\python.exe -m pytest`.
 
+Things to know about this pipeline:
+
+- **Q4 (source unreachable)** is the one rule that touches the network: a module whose source repository answers
+  404 or 410 is excluded, since its Source link would be dead. Every such exclusion is listed for a human under
+  "Excluded for unreachable source: review" in the filter report and the discover summary (a 404 can also be a
+  vendor with a private repository), and the calibration gate shows it to the user.
+- The post lists modules **newest first** (first-release time, ties by slug A to Z), so earlier arrivals sit
+  after the month's new modules instead of burying them.
+- The content YAML has no `intro_hook` (removed: the opening comes from the template, and the key is rejected).
+
 ## Repository layout
 
 - Root: entry points only (`README.md`, `AGENTS.md`, `CLAUDE.md`, `LICENSE`, `requirements.txt`).
@@ -86,6 +96,7 @@ and a human-labelled answer key in `config/new_modules_labels.yaml` guards again
 | `docs/specs/module-releases-report.md` | Design spec for the module-releases-report tool |
 | `docs/specs/new-modules-roundup.md` | Design spec for the New Modules on Puppet Forge article (implemented) |
 | `scripts/lib/` | Shared parsing/classification engine used by both the pipeline stages and the report |
+| `scripts/lib/new_module_source_check.py` | Rule Q4: the guarded request that checks a module's source link (new-modules pipeline only) |
 | `config/release_notes_sources.yaml` | Overrides default Forge source for specific modules |
 | `config/internal_contributors.yaml` | Hand-maintained internal vs. community handle map |
 | `data/SCHEMA.md` | Schema for all intermediate JSON/YAML files and the releases-report CSV |

@@ -65,6 +65,7 @@ _MAX_LOCATION_LENGTH = 2000
 class SourceCheck:
     status: str                  # REACHABLE, NOT_FOUND or INCONCLUSIVE
     evidence: str                # short text for the filter report
+    http_status: Optional[int] = None    # the 404 or 410 behind a NOT_FOUND, else None
 
 
 class _Inconclusive(Exception):
@@ -205,7 +206,7 @@ def _walk(url: str, settings: Dict[str, Any], session, resolve: Callable, sleep:
             return SourceCheck(REACHABLE, f"HTTP {status}")
         if status in _NOT_FOUND_STATUSES:
             via = "" if hop == 0 else f" after {hop} redirect{'s' if hop > 1 else ''} to {_host_text(current)}"
-            return SourceCheck(NOT_FOUND, f"source {url} returned HTTP {status}{via} (confirmed by GET)")
+            return SourceCheck(NOT_FOUND, f"source {url} returned HTTP {status}{via} (confirmed by GET)", status)
         if status in _REDIRECT_STATUSES and location and len(location) <= _MAX_LOCATION_LENGTH:
             current = urljoin(current, location.strip())
             continue

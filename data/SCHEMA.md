@@ -305,7 +305,7 @@ pipeline that is independent of the four roundup stages above. Not written with 
 
 `modules` holds one record per **candidate** (first release in the window) and per **catch-up
 pool member** (first release in the pool range), included and excluded alike, sorted by
-`first_release_at` then `slug`. Out-of-scope owners are counted, not listed.
+`first_release_at` then `slug` (oldest first; the generated post lists them newest first). Out-of-scope owners are counted, not listed.
 
 Every record has:
 
@@ -328,6 +328,7 @@ Every record has:
 | `forge_url` | string | `https://forge.puppet.com/modules/{owner}/{name}` |
 | `owner_url` | string | `https://forge.puppet.com/modules/{owner}`, the namespace page (never `/users/...`) |
 | `featured_in` | list | Only on records an earlier post already featured: the post file names |
+| `unreachable_source` | object | Only on a record Q4 excluded: `{url, http_status}`, the source URL that answered 404 or 410 and the status. Feeds the report's review section and the discover summary |
 
 Records with `decision: "include"` add:
 
@@ -417,6 +418,12 @@ person reads it. Sections, in order:
   count, the catch-up pool range and how many catch-up modules qualify, and the calibration status
 - **Excluded (n)**: window candidates only. `Module` (linked to its Forge page), `Debut`
   (version and date), `Rule` (every rule that fired), `Evidence`
+- **Excluded for unreachable source: review (n)**: every module Q4 excluded, debut and catch-up alike (`None.` when
+  there are none). A one-line note says a 404 can mean a private repository, a vendor or organisation publishing
+  with a private repository, or a deleted one, and that a person should look at the publishers that might be
+  legitimate vendors. `Module` (linked), `Forge owner` (username and display name), `First release`, `Source`
+  (the URL) and `Status` (`HTTP 404`). Shown at the calibration gate, and the discover summary prints the
+  same list
 - **Included with signals (n)**: the near-misses, which is the first place to look when a fork
   slips into the article. A `Q4_source_unreachable` signal here means the source link could not be
   checked (the evidence gives the URL and why), so check it by hand

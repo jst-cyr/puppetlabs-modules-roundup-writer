@@ -36,7 +36,7 @@ anything Claude typed straight into the post could carry a link or markup that n
 These are generated from verified data. If one looks wrong, fix the cause upstream (the rules, the
 config or the discovery JSON) and regenerate:
 
-- module order (first release, oldest first, ties by slug)
+- module order (first release, newest first, ties by slug)
 - version numbers and first-release dates
 - Forge, source and author links, and the author's display name
 - the facts line

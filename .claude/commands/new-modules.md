@@ -17,7 +17,7 @@ Follow the `new-modules-roundup` skill from Step 0 through Step 6. In particular
   get one. If there is no `--spotlight`, leave `spotlights` empty, and never pick modules
   yourself.
 - If `calibration_mode` is true in `config/new_modules_filters.yaml`, **stop after discovery**
-  and present the filter report. Wait for confirmation or corrections before writing the
+  and present the filter report, including its "Excluded for unreachable source: review" section. Wait for confirmation or corrections before writing the
   content YAML.
 - If the month is empty (no new modules and no earlier arrivals), say so and ask whether to
   skip it. Never generate an empty post.

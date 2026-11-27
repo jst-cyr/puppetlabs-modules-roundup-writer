@@ -228,17 +228,23 @@ def run_discovery(
         )
         content_hits, signals = nmf.evaluate_content(inputs, cfg)
         hits = list(listing_hits) + content_hits
+        unreachable = None
         if not hits:
             source_hit = source_check.source_rule_result(
                 module, cfg, lambda url: client.check_source(url, cfg['source_check']), source_cache)
-            if source_hit is not None:
-                (hits if source_hit.verdict == nmf.EXCLUDE else signals).append(source_hit)
+            if source_hit is not None and source_hit.verdict == nmf.EXCLUDE:
+                hits.append(source_hit)
+                url = source_check.module_source_url(module)
+                unreachable = {'url': url, 'http_status': source_cache[url].http_status}
+            elif source_hit is not None:
+                signals.append(source_hit)
         decision, override = nmf.decide(slug, hits, cfg)
         status = nmd.STATUS_INCLUDED if decision == 'include' else nmd.STATUS_EXCLUDED
         path = readme_path_for(slug) if decision == 'include' else None
         records.append(nmd.build_record(
             module, kind, window, cfg, decision, status, hits=hits, signals=signals, override=override,
-            author_name=display_name(users.get(owner), owner), readme=readme, readme_path=path))
+            author_name=display_name(users.get(owner), owner), readme=readme, readme_path=path,
+            unreachable_source=unreachable))
         if decision == 'include':
             result.readmes[slug] = readme
 
@@ -411,6 +417,14 @@ def _print_summary(
           f"already featured {s['featured_in_pool']})")
     if s['excluded_by_rule']:
         print("Excluded candidates by rule: " + ', '.join(f"{r}={n}" for r, n in s['excluded_by_rule'].items()))
+    unreachable = nmd.source_exclusions(result.records)
+    print(f"Excluded for unreachable source (Q4), review these: {len(unreachable)}")
+    if unreachable:
+        print(f"  {nmd.SOURCE_REVIEW_NOTE}")
+    for r in unreachable:
+        found = r.get('unreachable_source') or {}
+        print(f"  - {r['owner']}/{r['name']} ({r['author_name']}): {found.get('url') or '?'} "
+              f"-> HTTP {found.get('http_status') or '?'}")
     print(f"Held back for no declared Puppet compatibility (E3): {s['e3_held_back']}")
     print(f"Near-misses (included with signals): {s['near_misses']}")
     print(f"Overrides applied: {s['overrides_applied']}")

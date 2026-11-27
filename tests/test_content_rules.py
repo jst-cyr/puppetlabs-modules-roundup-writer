@@ -130,13 +130,6 @@ def test_config_supplies_and_validates_the_limits_and_the_allowed_punctuation(tm
     assert "'(' (U+0028)" in capsys.readouterr().err
 
 
-def test_a_spotlight_usage_field_is_rejected_with_a_clear_message():
-    errors = content_errors(spotlight(usage="include demo"))
-    assert any("spotlight mallory-trap: spotlight usage is no longer supported; describe the module in prose" in e
-               for e in errors)
-    assert "usage_max_chars" not in LIMITS
-
-
 def test_an_empty_usage_key_is_harmless_and_renders_no_code():
     content = spotlight(usage="")
     assert content_errors(content) == []
@@ -146,7 +139,10 @@ def test_an_empty_usage_key_is_harmless_and_renders_no_code():
     assert "`" not in spot and "### A title" in spot
 
 
-def test_a_spotlight_usage_field_makes_the_command_exit_non_zero_and_write_no_file(tmp_path, capsys):
+def test_a_spotlight_usage_field_is_rejected_with_a_clear_message_and_the_command_writes_no_file(tmp_path, capsys):
+    assert any("spotlight mallory-trap: spotlight usage is no longer supported; describe the module in prose" in e
+               for e in content_errors(spotlight(usage="include demo")))
+    assert "usage_max_chars" not in LIMITS
     discovery = make_discovery([debut("alice", "widget", "2026-11-05")])
     content = make_content(discovery, spotlights=[
         {"slug": "alice-widget", "title": "Widgets", "write_up": "About widgets.", "usage": "include widget"}])
@@ -166,7 +162,7 @@ def test_hand_edited_requirement_labels_get_the_same_rules_as_written_text():
 
 
 def test_a_generated_59_module_post_with_41_catch_ups_validates(tmp_path):
-    """Launch simulation: 18 November debuts and 41 earlier arrivals, one list in first-release order."""
+    """Launch simulation: 18 November debuts and 41 earlier arrivals, one list, newest first."""
     from helpers import discover, discovery_from
     modules = [debut(f"owner{i:02d}", f"mod{i:02d}", f"2026-11-{1 + i % 25:02d}") for i in range(18)]
     modules += [debut(f"early{i:02d}", f"old{i:02d}", f"2026-{1 + i % 10:02d}-{5 + i % 20:02d}") for i in range(41)]
@@ -184,7 +180,7 @@ def test_a_generated_59_module_post_with_41_catch_ups_validates(tmp_path):
     assert post.count("Published earlier:") == 41
     assert ngen.validate_post(post, discovery, posts_dir=tmp_path) == []
     order = re.findall(r"^### (\w+)/", post, re.MULTILINE)
-    assert [o[:5] for o in order[:41]] == ["early"] * 41 and [o[:5] for o in order[41:]] == ["owner"] * 18
+    assert [o[:5] for o in order[:18]] == ["owner"] * 18 and [o[:5] for o in order[18:]] == ["early"] * 41
     # The next month finds all 59 already featured, so none of the 41 earlier arrivals is repeated.
     (tmp_path / nmd.post_filename(2026, 11)).write_text(post, encoding="utf-8")
     december, _ = discover(modules, nmd.month_window(2026, 12), featured=posts_featured.build_featured_index(tmp_path))

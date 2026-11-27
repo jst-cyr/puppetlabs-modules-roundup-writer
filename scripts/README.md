@@ -405,7 +405,8 @@ any network work, along with the catch-up pool range. Then it:
 - `data/{month}_{year}_new_modules.json`: the discovery JSON (a custom window uses
   `{start}_{end}` in place of `{month}_{year}`)
 - `data/{month}_{year}_new_modules_filter_report.md`: every excluded module, the rule and the
-  evidence, near-misses, the catch-up pool, overrides applied, label disagreements and fetch errors
+  evidence, the Q4 exclusions to review ("Excluded for unreachable source: review"), near-misses, the catch-up
+  pool, overrides applied, label disagreements and fetch errors
 - `data/new_modules_readmes/{slug}.md`: each included module's README
 
 **Exit status:** 0 on success; 1 for bad arguments or config, a failed listing request, or label
@@ -413,7 +414,7 @@ disagreements under `--check-labels`; 2 when the run finished but some modules c
 fetched (they are excluded as `X1_fetch_failed` and listed in the report, so re-run to retry them).
 
 The summary on stdout gives the resolved range, candidates, included, catch-up modules, exclusions
-by rule, how many modules E3 held back, near-misses, overrides applied, label disagreements, and
+by rule, how many modules E3 held back, the Q4 exclusions to review (module, publisher, source URL and status), near-misses, overrides applied, label disagreements, and
 which live month of the calibration period the run is in. It says `EMPTY MONTH` when there are no
 new modules and no earlier arrivals.
 
@@ -438,7 +439,10 @@ than 443, credentials in the URL, an IP-address host, a host that resolves to a 
 link-local or other non-public address, including on a redirect hop). Redirects are followed by hand and
 re-validated at every hop, the body is never downloaded, and no cookies or credentials are sent.
 A module with no source is excluded by Q3 as before. The discover summary reports how many source
-links could not be checked.
+links could not be checked. Every Q4 exclusion is also listed, with its source URL and status, in the filter
+report's "Excluded for unreachable source: review" section and in the summary, because a 404 can be a
+private repository, a vendor publishing with a private repository, or a deleted one, and a person should
+look at the publishers that might be legitimate vendors.
 
 ### `new_modules_generate.py`
 
@@ -456,7 +460,7 @@ entities, single-line descriptions and highlights, and the length limits in `con
 `usage` field and an `intro_hook` key are rejected as no longer supported), then fills
 `templates/new-modules-roundup.md`:
 
-- one list, sorted by first-release time ascending (ties by slug), with earlier arrivals in it
+- one list, sorted by first-release time descending, newest first (ties by slug A to Z), with earlier arrivals in it
 - conditional pieces handled from the data: the Spotlight section (only when `spotlights` is
   non-empty), the "Published earlier" line (one fixed sentence built from the module's first-release
   month), the intro's earlier-arrivals sentence, and the "no new module met the bar" intro when only

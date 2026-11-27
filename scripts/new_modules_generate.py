@@ -85,9 +85,17 @@ class GenerationError(Exception):
 # ---------------------------------------------------------------------------
 
 def included_modules(discovery: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Included modules (debut and catch-up) in post order: first release ascending, ties by slug."""
-    mods = [m for m in discovery.get('modules', []) if m.get('decision') == 'include']
-    return sorted(mods, key=lambda m: (m['first_release_at'], m['slug']))
+    """Included modules (debut and catch-up) in post order: first release descending (newest first), ties by slug A-Z."""
+    return newest_first([m for m in discovery.get('modules', []) if m.get('decision') == 'include'])
+
+
+def newest_first(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Sort records by `first_release_at` descending, ties by slug ascending. The one ordering rule for the post.
+
+    `first_release_at` is an ISO UTC string, so it sorts as text. Python's reverse sort keeps equal keys in their
+    existing order, so sorting by slug first and then reversing on time gives slug A-Z within a tie.
+    """
+    return sorted(sorted(items, key=lambda m: m['slug']), key=lambda m: m['first_release_at'], reverse=True)
 
 
 def count_sentences(text: str) -> int:
@@ -577,8 +585,8 @@ def generate_post(
                            len(catch_up))
 
     by_slug = {m['slug']: m for m in modules}
-    spotlights = sorted(content.get('spotlights') or [],
-                        key=lambda s: (by_slug[s['slug']]['first_release_at'], s['slug']))
+    spotlights = newest_first([{**s, 'first_release_at': by_slug[s['slug']]['first_release_at']}
+                               for s in content.get('spotlights') or []])
     sections = [header.rstrip('\n')]
     if spotlights:
         blocks = [render_spotlight_block(parts['spotlight_block'], by_slug[s['slug']], s) for s in spotlights]
@@ -1032,7 +1040,7 @@ def validate_post(
     present = [s for s in block_slugs if s in included_slugs]
     expected_order = [s for s in included_slugs if s in blocks]
     if present != expected_order:
-        failures.append("module blocks are not in first-release order (oldest first, ties by slug); expected "
+        failures.append("module blocks are not in first-release order (newest first, ties by slug); expected "
                         + ', '.join(expected_order))
 
     for module in included:
@@ -1064,7 +1072,7 @@ def validate_post(
     if not catch_up_count and has_intro_sentence:
         failures.append("the intro mentions earlier arrivals but no earlier arrival is included")
 
-    # Spotlights: only included modules, in first-release order.
+    # Spotlights: only included modules, in first-release order (newest first, the same as the list).
     spotlight_text = ''
     if spot_pos is not None and list_pos is not None and list_pos > spot_pos:
         spotlight_text = masked[spot_pos:list_pos]
@@ -1074,7 +1082,7 @@ def validate_post(
                 failures.append(f"spotlight {slug}: not an included module")
         in_order = [s for s in included_slugs if s in spot_slugs]
         if [s for s in spot_slugs if s in included_slugs] != in_order:
-            failures.append("spotlights are not in first-release order")
+            failures.append("spotlights are not in first-release order (newest first)")
 
     # Blank out each included module's own block; every other part of the post is checked against the
     # wider allowlist (Forge, the template's links, --allow-link).

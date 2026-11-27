@@ -71,13 +71,13 @@ fuller **spotlight** write-up only when the operator asks for one.
 | Depth | **Medium.** Every module gets a 2–3 sentence description, author credit, Forge and source links, and key facts. |
 | Spotlights | **Off by default, operator-requested only.** The pipeline assumes there are no spotlights and never picks modules to spotlight itself. If the operator names one or more modules to spotlight, those get a fuller write-up in a Spotlight section. With none named, the section is omitted. |
 | Series name | **"New Modules on Puppet Forge – {Month} {Year}"**. "Puppet" stays in the name for search keywords and to distinguish it from other software called "Forge". |
-| Ordering | **By first-release timestamp, oldest first**, with ties broken by slug. The module listing and any spotlights both use this order. Nothing about the name, owner, category or any badge affects placement, so there's no advantage in an `aaaa` username. |
+| Ordering | **By first-release timestamp, newest first**, with ties broken by slug (A to Z). The module listing and any spotlights both use this order. Newest first because the earlier arrivals of a catch-up would otherwise bury the month's news. Nothing about the name, owner, category or any badge affects placement, so there's no advantage in an `aaaa` username. |
 | Author credit | The owner's Forge **display name** (for example "Vox Pupuli", not `puppet`), linked to `https://forge.puppet.com/modules/{username}`, the Forge's listing of all that user's modules. Falls back to the username when there's no display name (see [finding 9](#verified-findings)). |
 | Employee accounts | Puppet and Perforce employees publishing under personal accounts are **treated exactly like any other community member**: no marker and no special handling. |
 | Post location | **Flat `posts/` folder**, next to the roundup posts and told apart by file name: `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md` |
 | Releases report | **No change.** `report_module_releases.py` works as-is. This feature only adds a new article. |
 | Eligibility (rev 5) | **Hard filter.** A module is eligible only if its metadata declares a `puppet` requirement, or it holds the Validated or Supported badge. Read from the Forge API only. The harness's own results ledger isn't used (see [finding 13](#verified-findings)). |
-| Catch-up (rev 5) | Modules first published within a **lookback window** (12 months, never before the **series start** of 2026-01-01) that qualify now and have **never been featured** appear once, in the same list as the month's new modules and in first-release order, with a conditional "Published earlier" note on the entry and **no cap**. "Featured" is derived from our own published posts. The launch settings let this year's earlier modules in (see [Backlog at launch](#backlog-at-launch)). |
+| Catch-up (rev 5) | Modules first published within a **lookback window** (12 months, never before the **series start** of 2026-01-01) that qualify now and have **never been featured** appear once, in the same list as the month's new modules and in first-release order (newest first), with a conditional "Published earlier" note on the entry and **no cap**. "Featured" is derived from our own published posts. The launch settings let this year's earlier modules in (see [Backlog at launch](#backlog-at-launch)). |
 
 ## Verified findings
 
@@ -333,7 +333,7 @@ fetch. A module that fails E3 and isn't a catch-up candidate costs nothing furth
 | `Q1_placeholder_name` | Module name matches the placeholder pattern | `^(test\|hello_?world\|example\|demo\|sample\|my_?module\|foo\|bar\|tmp\|temp)\d*$` | 3 (`joseph/test`, `joseph/test2`, `saksham/helloworld`) |
 | `Q2_readme_too_short` | README is shorter than N characters (whitespace-trimmed) | 500 | 5: the three above, plus `icann/debian` (284 chars) and `puppet/cups` (0 chars; also excluded by T2) |
 | `Q3_no_source` | `metadata.source` is empty | — | 0 |
-| `Q4_source_unreachable` | The declared source URL (the one the post links as "Source") answers 404 or 410. Needs the network, so it runs last (see below) | `source_check` in config | 1 (`saksham/nginx`) |
+| `Q4_source_unreachable` | The declared source URL (the one the post links as "Source") answers 404 or 410. Needs the network, so it runs last (see below) | `source_check` in config | 5 in the November 2026 run (for example `saksham/nginx`, and `beyondtrust/passwordsafe`, a vendor namespace: see "Review flag" below) |
 
 `Q2` has a practical justification as well as a quality one. A 2–3 sentence description
 can't be written honestly from a README with nothing in it.
@@ -364,6 +364,21 @@ How the answer is classified. **Only a definitive not-found excludes.**
 | 405 or 501 on HEAD | ask again with GET and classify that answer |
 | 3xx with a `Location` | followed by hand, at most `max_redirects` hops, re-validated each time |
 | anything else: 401, 403, 429, other 4xx, 5xx, a 3xx with no `Location`, too many redirects, a timeout, a connection or TLS error, a failed DNS lookup, a URL the safety rules refuse | **inconclusive**: no exclusion, a `signal` in the report |
+
+**Review flag.** A 404 does not prove the module is personal work. It can equally mean a private
+repository, a vendor or organisation publishing a module whose source is private, or a deleted
+repository, and only a person can tell a legitimate vendor from a throwaway. So Q4 exclusions
+are surfaced for a human rather than buried in the long Excluded table. The filter report has a
+dedicated section, **"Excluded for unreachable source: review"**, listing every Q4 exclusion (debut and
+catch-up modules alike) with the module, the Forge owner and display name, the first-release date,
+the source URL and the HTTP status, under a one-line note saying what a 404 can mean and that the
+person should look at the publishers that might be legitimate vendors. The discover summary prints
+the same list, and the calibration gate (Step 2 of the skill) shows it to the user. The decision
+for now is to leave such modules out (Q4 already does), so no `force_exclude` is needed. The Forge's
+owner record (`username`, `display_name`, `module_count`, `release_count`, `created_at`) has no
+field that says whether an owner is an organisation or a vendor, so the section makes no guess:
+it shows the display name and leaves the judgement to the person. The URL and status come from the
+discovery record's `unreachable_source` field (see [the schema](../../data/SCHEMA.md)).
 
 An inconclusive result never excludes, because it says nothing about whether the repository
 exists: 403 and 429 are rate limits or blocks, 5xx and timeouts are transient. A failed DNS
@@ -568,7 +583,7 @@ Other differences from a new module's entry:
 - It's otherwise identical: description, facts line and author credit.
 
 **One list, one sort.** New modules and catch-ups share the same list, ordered by
-first-release timestamp, so earlier arrivals naturally appear before the month's new modules.
+first-release timestamp, newest first, so earlier arrivals naturally appear after the month's new modules.
 The intro's "This month" sentence counts every module in the list, debuts and earlier arrivals
 together, and the distinct publishers among them ("This month we have 59 new modules being
 featured from 39 publishers"), and a following sentence says how many of them are earlier
@@ -638,8 +653,8 @@ Usage:
    else excluded, and apply overrides. A pool member that now passes every rule becomes a
    catch-up module.
 7. Write the outputs below, then print a summary: the resolved range, candidates, included,
-   catch-up modules, excluded by rule (including E3), near-misses, overrides applied and
-   label disagreements.
+   catch-up modules, excluded by rule (including E3), the Q4 exclusions to review (module,
+   publisher, source URL and status), near-misses, overrides applied and label disagreements.
 
 `--report-only` writes only the filter report and skips the per-module JSON detail needed for
 writing. Use it for multi-month backtests during calibration.
@@ -691,6 +706,9 @@ pool member, included and excluded alike. Document it in `data/SCHEMA.md`.
 }
 ```
 
+A record excluded by Q4 also carries `"unreachable_source": {"url": "https://github.com/…", "http_status": 404}`,
+which the report and the summary use for the review list.
+
 For `kind: catch_up`, `window_version` fields are null and `latest_version` is shown. The
 "Published earlier" sentence is not stored: the generator builds it from `first_release_date`
 (see [What a catch-up entry shows](#what-a-catch-up-entry-shows)).
@@ -714,6 +732,12 @@ Catch-up pool: 2026-01-01 to 2026-10-31 (series start 2026-01-01) · Catch-up mo
 | bwitt/unspamify | 0.1.0 | E3_no_puppet_compat | requirements list has no puppet entry; endorsement none |
 | freepenguins/omsa | 4.0.0 | T2_continues_version_line | changelog shares 1 version (3.0.1) with vpgrp/omsa |
 | icann/debian | 0.1.1 | Q2_readme_too_short | README 284 chars < 500 |
+
+## Excluded for unreachable source: review (n)
+A 404 can mean a private repository, a vendor or organisation publishing with a private repository, or a deleted one. Look at the ones where the publisher might be a legitimate vendor.
+| Module | Forge owner | First release | Source | Status |
+|---|---|---|---|---|
+| example/mod | example (Example Inc) | 2026-03-26 | https://github.com/example/mod | HTTP 404 |
 
 ## Included with signals — check these for missed forks (n)
 | Module | Debut | Signals |
@@ -809,8 +833,8 @@ Generation:
      the distinct owners among them, singular where it is 1 ("1 new module being featured from
      1 publisher"). If there are **no debut modules** but there are catch-ups, use the intro
      wording that says no new module met the bar this month instead.
-   - Sort the list, and any spotlights, by `first_release_at` ascending with ties broken by
-     slug. Order is never decided by name, owner, category or whether a module is a catch-up.
+   - Sort the list, and any spotlights, by `first_release_at` **descending** (newest first) with
+     ties broken by slug ascending. Order is never decided by name, owner, category or whether a module is a catch-up.
    - If `spotlights` is empty, remove the Spotlight section entirely.
    - The author link is `[{author_name}](https://forge.puppet.com/modules/{owner})`. Facts
      lines are built from discovery JSON fields only, and a fact with no data is omitted
@@ -823,7 +847,7 @@ Generation:
 
 - no `{{`/`}}` tokens remain
 - every included module still has a block, and no excluded module appears
-- modules are still in first-release order (hand edits can reorder them)
+- modules are still in first-release order, newest first (hand edits can reorder them)
 - every module block has a Forge link and an author link to `forge.puppet.com/modules/{owner}`
 - the AI Disclosure section is present
 - every catch-up module has its "Published earlier" line with exactly the fixed wording for its
@@ -885,6 +909,8 @@ the list.
 
 - the filter report
 - the excluded list, with rule and evidence
+- the "Excluded for unreachable source: review" list, so you can say whether any of those
+  publishers look like a legitimate vendor
 - the near-miss list
 
 You confirm or correct. Corrections become a rule change where possible, with a new label
@@ -1041,12 +1067,12 @@ when the fixtures are cached.
    posts, and that every module appears at most once overall.
 6. **`--check-labels` is clean** once the Phase 0 labels exist.
 7. **Launch simulation.** With the launch settings, generate the November 2026 post and
-   confirm it has a single list of 59 modules in first-release order: the 41 catch-ups, each
-   with its "Published earlier" line and all debuting before November, followed by the 18
-   November debuts with none. Then generate December and confirm none of the 41 repeats.
+   confirm it has a single list of 59 modules in first-release order, newest first: the 18
+   November debuts with no note, followed by the 41 catch-ups, each with its "Published earlier"
+   line and all debuting before November. Then generate December and confirm none of the 41 repeats.
 8. **Dry-run post for October 2026** (6 debut modules after E3). Generate it, run
    `--validate`, and confirm:
-   - blocks are in first-release order
+   - blocks are in first-release order, newest first
    - `puppet/victorialogs` is **not** present (no declared Puppet requirement), and the
      modules that are present are credited by display name and link to
      `https://forge.puppet.com/modules/{owner}`

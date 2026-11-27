@@ -95,6 +95,12 @@ present, in this order:
 1. the summary line: candidates, included, catch-up modules, excluded by rule (E3 included),
    near-misses
 2. the **Excluded** table from the filter report, with rule and evidence
+   and, right after it, the **Excluded for unreachable source: review** section (also printed by the discover
+   summary). It lists every module Q4 left out because its source link answered 404 or 410, with the
+   publisher, the source URL and the status. A 404 can mean a private repository, a vendor or organisation
+   publishing with a private repository, or a deleted one, so **show it to the user and ask whether any of
+   those publishers look like a legitimate vendor**. The default is to leave them out, and an override
+   (`force_include` with a reason) is only for when the user asks for one
 3. the **Included with signals** table, which is where a fork that slipped through shows up. A
    `Q4_source_unreachable` signal there means the source link could not be checked (the evidence says
    why), so open that link by hand and say what you found
@@ -160,7 +166,7 @@ Tell the user:
 - which earlier arrivals appeared and why: what qualified each one, meaning a declared
   requirement in its metadata, or the Validated or Supported badge. An arrival through a newly
   earned badge is the signal that the compatibility harness's badge loop is working.
-- which modules Q4 excluded for a dead source link, and which source links could not be checked
+- which modules Q4 excluded for a dead source link (the review section), and which source links could not be checked
 - which modules were spotlighted, if the user asked for any
 - the filter summary, including how many modules E3 held back
 - during calibration, every rule, threshold or label change you made this run

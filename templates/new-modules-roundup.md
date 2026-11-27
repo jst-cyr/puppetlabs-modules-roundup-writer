@@ -15,7 +15,7 @@ That includes **{{CATCH_UP_COUNT}} earlier arrivals** that are now ready to try.
 
 ## Spotlight
 
-<!-- OPTIONAL, OPERATOR-REQUESTED ONLY. Spotlights are never chosen automatically: remove this whole section unless the operator named modules to spotlight. Blocks are in first-release order (same as the listing below).
+<!-- OPTIONAL, OPERATOR-REQUESTED ONLY. Spotlights are never chosen automatically: remove this whole section unless the operator named modules to spotlight. Blocks are in first-release order, newest first (same as the listing below).
 AUTHOR is the owner's Forge display name (falls back to username); OWNER_URL is https://forge.puppet.com/modules/{username}. -->
 
 
@@ -33,7 +33,7 @@ AUTHOR is the owner's Forge display name (falls back to username); OWNER_URL is 
 
 ## New Puppet Forge Modules for {{MONTH_NAME}} {{YEAR}}
 
-The following lists every module that made its first Puppet Forge release in {{MONTH_NAME}} {{YEAR}} and is ready to try with Puppet Core or Puppet Enterprise, in the order they were first published. If a module shipped more than one release during the month, we show the latest version from that month. Entries with a **Published earlier** note first appeared in a previous month and haven't been featured here before. They're included now because they now have confirmation of compatibility with Puppet Core and Puppet Enterprise.
+The following lists new modules that have not been featured yet in our monthly recaps and is ready to try with Puppet Core, or Puppet Enterprise, in the order they were first published (newest first).
 
 ---
 
@@ -69,17 +69,18 @@ The compatibility requirement is shown only when the module declares one, under 
 
 🧩 {{FACTS_LINE_2}}
 
-<!-- Repeat module blocks as needed. Order is by first-release timestamp, oldest first (ties broken by slug), and never by name, owner, or category. Earlier arrivals therefore appear before this month's new modules. Highlights are optional (0–3). -->
+<!-- Repeat module blocks as needed. Order is by first-release timestamp, newest first (ties broken by slug, A to Z), and never by name, owner, or category. Earlier arrivals therefore appear after this month's new modules. Highlights are optional (0–3). -->
 
 ---
 
 ## How Modules Make This List
 
-This roundup includes modules whose **first-ever Puppet Forge release** happened during the month, listed in the order they were published, as long as they're ready to try with Puppet Core or Puppet Enterprise. A module is ready when it lists the Puppet Core versions it supports in its metadata, or when it has earned the Forge's Validated badge, which shows compatibility with Perforce Puppet. There are a few other exceptions:
+This roundup includes modules whose **first-ever Puppet Forge release** happened during the month, listed in the order they were published (newest first), as long as they're ready to try with Puppet Core or Puppet Enterprise. A module is ready when it lists the Puppet Core versions it supports in its metadata, or when it has earned the Forge's Validated badge, which shows compatibility with Perforce Puppet. There are a few other exceptions:
 
 - **`puppetlabs` modules** are covered in the monthly [Puppetlabs Modules Roundup](https://dev.to/jasonstcyr/series/34389) instead.
 - **Moves, forks, and continuations** of modules that already existed on the Forge are left out, even when they're new to their namespace. We want this list to be about new work.
 - **Test and placeholder uploads** that don't have enough documentation to describe aren't included.
+- **Modules whose source can't be opened** are left out. A module's source repository needs to be publicly reachable so readers can look at the code. If the linked source can't be opened, for example because the repository is private or has been removed, the module isn't included.
 
 A module that doesn't show compatibility with Puppet Core yet isn't dismissed. If it earns the Validated badge, or lists the Puppet Core versions it supports, within {{CATCH_UP_LOOKBACK_MONTHS}} months of its debut, it appears in a later post, once, with a "Published earlier" note.
 

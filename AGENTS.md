@@ -90,8 +90,9 @@ remove modules by hand. Change the rules or config instead.
 ## Generation rules
 
 - Fill the template through `scripts/new_modules_generate.py`. Don't assemble the post by hand.
-- Keep **one list**, ordered by first-release timestamp, oldest first, with ties broken by slug.
-  Never order by name, owner, category, or whether a module is an earlier arrival.
+- Keep **one list**, ordered by first-release timestamp, **newest first**, with ties broken by slug
+  (A to Z). Older earlier arrivals would otherwise bury the month's news. Never order by name, owner,
+  category, or whether a module is an earlier arrival.
 - Credit each author by their Forge **display name** (the username when there isn't one), linked
   to `https://forge.puppet.com/modules/{username}`. Never link `/users/{username}`. Treat
   employee accounts like any other author, with no marker.
@@ -126,7 +127,8 @@ remove modules by hand. Change the rules or config instead.
   contains no raw HTML, no Liquid marker (`{%` or `%}`) and no code (backticks or fences) in the module list
   or a spotlight.
 - A module whose declared source repository answers 404 or 410 is excluded by the scripts (rule Q4), since
-  its Source link would be dead. Don't restore it by hand.
+  its Source link would be dead. Don't restore it by hand. The filter report lists every such module under
+  "Excluded for unreachable source: review" so a person can check whether a legitimate vendor was caught.
 - Don't mention modules that were held back, or why. The post promotes modules that are ready.
 - Keep the tone factual rather than promotional.
 - Remove all HTML comments, since the generator does, and don't leave any `{{PLACEHOLDER}}`.
@@ -156,7 +158,7 @@ Before finalizing, verify (`--validate` checks the first eight, plus the link an
 
 - No `{{` or `}}` tokens and no HTML comments remain.
 - Every included module has a block, and no excluded module appears.
-- Modules are in first-release order (oldest first, ties by slug).
+- Modules are in first-release order (newest first, ties by slug).
 - Every block has a Forge link and an author link to `forge.puppet.com/modules/{owner}`.
 - Every earlier arrival has its "Published earlier" line, with exactly the fixed wording, and no other module does.
 - The intro's earlier-arrivals sentence is present exactly when at least one earlier arrival is

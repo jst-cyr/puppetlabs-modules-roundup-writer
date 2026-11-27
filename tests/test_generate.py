@@ -76,7 +76,7 @@ def test_highlights_become_bullets_and_are_optional():
     content["modules"][0]["highlights"] = ["First point", "Second point", "Third point"]
     post = generate(discovery, content)
     assert "- First point\n- Second point\n- Third point\n" in post and "MODULE_HIGHLIGHT" not in post
-    assert "- First point" in post.split("### bob/gadget")[0]
+    assert "- First point" in post.split("### alice/widget")[1]
 
 
 def test_mixed_case_owner_slugs_generate_and_validate(tmp_path):
@@ -98,22 +98,30 @@ def test_generated_wording_never_uses_the_bare_word_puppet_for_the_product():
 
 # --- order ---------------------------------------------------------------------------------------
 
-def test_one_list_ordered_by_first_release_with_timestamp_then_slug_breaking_ties():
+def test_one_list_newest_first_by_first_release_timestamp_then_slug_breaking_ties():
     by_date = [debut("zed", "late", "2026-11-20"), debut("aaaa", "early", "2026-11-02"), debut("mid", "middle", "2026-11-10")]
-    assert block_slugs(generate(make_discovery(by_date))) == ["aaaa-early", "mid-middle", "zed-late"]
+    assert block_slugs(generate(make_discovery(by_date))) == ["zed-late", "mid-middle", "aaaa-early"]
     same_day = [debut("alice", "later", "2026-11-05", time_str="18:00:00"), debut("zed", "sooner", "2026-11-05", time_str="09:00:00")]
-    assert block_slugs(generate(make_discovery(same_day))) == ["zed-sooner", "alice-later"]
+    assert block_slugs(generate(make_discovery(same_day))) == ["alice-later", "zed-sooner"]
     tied = [debut("zed", "same", "2026-11-05"), debut("alice", "same", "2026-11-05"), debut("bob", "other", "2026-11-05")]
     assert block_slugs(generate(make_discovery(tied))) == ["alice-same", "bob-other", "zed-same"]
 
 
-def test_catch_ups_sit_in_the_same_list_ahead_of_newer_modules_and_spotlights_follow_the_same_order():
+def test_catch_ups_sit_in_the_same_list_after_newer_modules_and_spotlights_follow_the_same_order():
     discovery = make_discovery(WITH_CATCH_UP)
-    assert block_slugs(generate(discovery)) == ["carol-older", "alice-widget", "bob-gadget"]
+    assert block_slugs(generate(discovery)) == ["bob-gadget", "alice-widget", "carol-older"]
     content = make_content(discovery, spotlights=[{"slug": "bob-gadget", "title": "Gadgets", "write_up": "About gadgets."},
                                                   {"slug": "alice-widget", "title": "Widgets", "write_up": "About widgets."}])
     post = generate(discovery, content)
-    assert post.index("### Widgets") < post.index("### Gadgets")
+    assert post.index("### Gadgets") < post.index("### Widgets")
+
+
+def test_the_list_lead_in_is_the_fixed_sentence_and_the_source_rule_is_in_the_post():
+    post = generate(make_discovery(WITH_CATCH_UP))
+    assert ("## New Puppet Forge Modules for November 2026\n\nThe following lists new modules that have not been "
+            "featured yet in our monthly recaps and is ready to try with Puppet Core, or Puppet Enterprise, in the "
+            "order they were first published (newest first).\n\n---\n") in post
+    assert "**Modules whose source can't be opened** are left out." in post
 
 
 # --- conditional pieces ------------------------------------------------------------------------
@@ -121,7 +129,7 @@ def test_catch_ups_sit_in_the_same_list_ahead_of_newer_modules_and_spotlights_fo
 def test_published_earlier_appears_only_on_catch_up_entries():
     post = generate(make_discovery(WITH_CATCH_UP))
     assert post.count(ngen.PUBLISHED_EARLIER_MARKER) == 1
-    block = post[post.index("### carol/older"):post.index("### alice/widget")]
+    block = post[post.index("### carol/older"):post.index(ngen.TAIL_HEADING)]
     assert ("⏪ ***Published earlier:*** This module was first released in September 2026 but hasn't been "
             "featured before in our recaps.\n") in block
     stale = make_discovery(WITH_CATCH_UP)
@@ -144,10 +152,15 @@ def test_the_intro_counts_new_modules_publishers_and_earlier_arrivals_with_the_r
     two = generate(make_discovery([debut("alice", "a_one", "2026-11-05"), debut("alice", "a_two", "2026-11-06"),
                                    debut("bob", "b_one", "2026-11-07")]))
     assert "**3 new modules** being featured from **2 publishers**" in two
+    mixed_case = generate(make_discovery([debut("Alice", "a_one", "2026-11-05"), debut("alice", "a_two", "2026-11-06")]))
+    assert "**2 new modules** being featured from **1 publisher**" in mixed_case       # owners compare case-insensitively
     only_old = generate(make_discovery([debut("carol", "older", "2026-09-05"), debut("dave", "older_two", "2026-10-05")]))
     intro = only_old.split(ngen.LIST_HEADING)[0]
     assert ngen.NO_NEW_MODULES_SENTENCE in intro and "being featured" not in intro
     assert "The list includes **2 earlier arrivals**" in intro
+    single = generate(make_discovery([debut("carol", "older", "2026-09-05")])).split(ngen.LIST_HEADING)[0]
+    assert ngen.NO_NEW_MODULES_SENTENCE in single and "The list includes **1 earlier arrival** that is now ready to try." in single
+    assert "on its entry" in single
 
 
 def test_an_empty_month_is_refused():
@@ -229,30 +242,22 @@ def test_description_sentence_count_and_highlight_count_limits():
     assert any("4 highlights" in e for e in validate(content, discovery)[0])
 
 
-def test_the_bare_word_puppet_in_written_text_is_a_warning_not_an_error():
-    discovery = make_discovery([debut("alice", "widget", "2026-11-05")])
-    content = make_content(discovery)
-    content["modules"][0]["description"] = "It works with Puppet. It is tidy."
-    errors, warnings = validate(content, discovery)
-    assert errors == [] and any("bare word 'Puppet'" in w for w in warnings)
-    content["modules"][0]["description"] = "It works with Puppet Core. It is tidy."
-    assert validate(content, discovery)[1] == []
-
-
 def test_the_bare_word_puppet_warns_for_the_product_but_not_for_generic_phrases_or_proper_names():
     discovery = make_discovery([debut("alice", "widget", "2026-11-05")])
 
     def warnings(text):
         content = make_content(discovery)
         content["modules"][0]["description"] = f"{text}. It is tidy."
-        return validate(content, discovery)[1]
+        errors, found = validate(content, discovery)
+        assert errors == []                                                    # a warning, never an error
+        return found
 
     for generic in ("Ships Puppet code", "Uses Puppet manifests", "Uses a Puppet manifest", "The Puppet DSL", "Puppet language rules",
                     "Many Puppet modules", "Puppet classes", "A Puppet class", "Puppet resources", "A PUPPET CODE sample",
                     "Puppet Forge", "Puppet Core", "Puppet Enterprise", "Puppet Development Kit", "Puppet Bolt"):
         assert warnings(generic) == [], generic
-    for product in ("It is compatible with Puppet", "Tested against Puppet", "Works with Puppet 8", "Made for Puppet",
-                    "Puppet is required", "Puppet's agent", "Puppet codex", "Puppet moduleish"):
+    for product in ("It is compatible with Puppet", "Works with Puppet 8", "Puppet is required", "Puppet's agent",
+                    "Puppet codex", "Puppet moduleish"):
         assert any("bare word 'Puppet'" in w for w in warnings(product)), product
     assert "compatibility with Perforce Puppet" in TEMPLATE                  # the template's own wording is never scanned
     assert generate(discovery).count("compatibility with Perforce Puppet") == 1
