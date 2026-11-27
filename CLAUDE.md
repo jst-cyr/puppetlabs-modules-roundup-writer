@@ -1,6 +1,6 @@
 # Puppetlabs Modules Roundup Writer
 
-This project automates the creation of monthly blog posts summarizing new releases in the [puppetlabs namespace on the Puppet Forge](https://forge.puppet.com/modules/puppetlabs). The pipeline fetches release data, parses changelogs, extracts highlights, and generates a finished Markdown post saved to `posts/`.
+This project automates the creation of monthly blog posts summarizing new releases in the [puppetlabs namespace on the Puppet Forge](https://forge.puppet.com/modules/puppetlabs). The pipeline fetches release data, parses changelogs, extracts highlights, and generates a finished Markdown post saved to `posts/puppetlabs-modules-roundup/`.
 
 ## Running the pipeline
 
@@ -22,7 +22,7 @@ Stages at a glance, for a target month/year:
 | 1 – Discover | `01_discover_modules.py --month March --year 2026` | `data/march_2026_modules_discovered.json` |
 | 2 – Fetch notes | `02_fetch_release_notes.py --input <stage 1 json>` | `data/march_2026_release_notes_raw.json`, `data/raw_html/*.html` |
 | 3 – Highlights | `03_extract_highlights.py --input <stage 2 json> --from-file <yaml>` | `data/march_2026_highlights_candidates.yaml` |
-| 4 – Generate | `04_generate_roundup.py --highlights <yaml> --release-notes <stage 2 json>` | `posts/2026-03 March 2026 Puppetlabs Modules Roundup.md` |
+| 4 – Generate | `04_generate_roundup.py --highlights <yaml> --release-notes <stage 2 json>` | `posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md` |
 | 5 – Contributions | `05_count_contributions.py --post <post md>` | Internal vs. community counts (stdout) |
 
 Run from the repo root with `.venv\Scripts\python.exe`.
@@ -45,8 +45,8 @@ See the `module-releases-report` skill and [docs/specs/module-releases-report.md
 A **second, independent pipeline** that produces a different monthly article: modules published
 to the Forge for the first time by anyone other than `puppetlabs`, which readers can try with
 Puppet Core or Puppet Enterprise. It shares `scripts/lib/` helpers with the roundup but has its
-own scripts (prefixed `new_modules_`, not `NN_`), template, data files and skill, and its post
-sits beside the roundup post in `posts/`. **Use the `new-modules-roundup` skill** (or
+own scripts (prefixed `new_modules_`, not `NN_`), template, data files and skill, and its posts
+live in their own folder, `posts/new-modules-on-puppet-forge/`, apart from the roundup posts. **Use the `new-modules-roundup` skill** (or
 `/new-modules`). The design spec, [docs/specs/new-modules-roundup.md](docs/specs/new-modules-roundup.md),
 is implemented.
 
@@ -55,7 +55,7 @@ is implemented.
 | 1 – Discover, filter, catch-up | `new_modules_discover.py --month November --year 2026` | `data/november_2026_new_modules.json`, `data/november_2026_new_modules_filter_report.md`, `data/new_modules_readmes/{slug}.md` |
 | 2 – Calibration gate | (human) | Review the filter report while `calibration_mode` is true |
 | 3 – Content YAML | (Claude) | `data/november_2026_new_modules_content.yaml` |
-| 4 – Generate | `new_modules_generate.py --discovery <json> --content <yaml>` | `posts/2026-11 November 2026 New Modules on Puppet Forge.md` |
+| 4 – Generate | `new_modules_generate.py --discovery <json> --content <yaml>` | `posts/new-modules-on-puppet-forge/2026-11 November 2026 New Modules on Puppet Forge.md` |
 | 5 – Validate | `new_modules_generate.py --validate <post> --discovery <json>` | Pass/fail; **exits non-zero on failure** |
 
 Filtering is done entirely in code. Rules and thresholds live in `config/new_modules_filters.yaml`,
@@ -101,7 +101,7 @@ Things to know about this pipeline:
 | `config/internal_contributors.yaml` | Hand-maintained internal vs. community handle map |
 | `data/SCHEMA.md` | Schema for all intermediate JSON/YAML files and the releases-report CSV |
 | `scripts/README.md` | Detailed per-stage script documentation |
-| `posts/` | Final output — tracked in git |
+| `posts/puppetlabs-modules-roundup/`, `posts/new-modules-on-puppet-forge/` | Final output, one folder per article type — tracked in git |
 
 ## Setup
 
@@ -118,5 +118,5 @@ No API keys required. Stage 3 uses Claude directly in this configuration.
 - `config/release_notes_sources.yaml` maps modules that use external docs (help.puppet.com) instead of the default Forge changelog.
 - Stage 1 automatically recovers modules whose *current* release lands just after the target month but which also shipped a release inside it — see `recover_overshot_releases()`. No manual patching of the discovery JSON should be needed.
 - The AI Disclosure text is duplicated in `templates/monthly-roundup.md` and `AI_DISCLOSURE` in `scripts/04_generate_roundup.py`; keep the two identical. (The new-modules post has no such duplication: its generator emits the disclosure straight from its template.)
-- A post's name tells the two articles apart: `... Puppetlabs Modules Roundup.md` and `... New Modules on Puppet Forge.md`. Anything that looks up a month's post must match the full file name, not just the `YYYY-MM` prefix.
-- New-modules posts use `posts/` as their memory: the featured set that stops a module appearing twice is derived from the published posts, so don't delete a module from a published post unless you want it to become eligible again.
+- `posts/` has one subfolder per article type: `posts/puppetlabs-modules-roundup/` (`... Puppetlabs Modules Roundup.md`) and `posts/new-modules-on-puppet-forge/` (`... New Modules on Puppet Forge.md`). Anything that looks up a month's post looks in its own article's folder and still matches the full file name, not just the `YYYY-MM` prefix. Every `--posts-dir` option takes the `posts/` root, scripts create their output folder if it is missing, and a missing input folder is an error (there is no fallback to a flat `posts/`).
+- New-modules posts use `posts/new-modules-on-puppet-forge/` as their memory: the featured set that stops a module appearing twice is derived from the published posts, so don't delete a module from a published post unless you want it to become eligible again.

@@ -6,7 +6,7 @@ import time
 
 import new_modules_generate as ngen
 from helpers import (TEMPLATE, corpus, debut, discover, discovery_for, discovery_from, failures, generate,
-                     good, hostile, make_content, make_discovery, make_module, post_for, release)
+                     good, hostile, make_content, make_discovery, make_module, new_modules_posts, post_for, release)
 from lib import new_module_safety as safety
 
 CORPUS = corpus()
@@ -155,12 +155,12 @@ def test_the_facts_line_may_not_use_the_bare_word_puppet_for_the_product(tmp_pat
 def test_a_module_already_featured_in_an_earlier_post_fails_unless_it_is_the_posts_own_file(tmp_path):
     discovery = make_discovery([debut("alice", "widget", "2026-11-05")])
     post = generate(discovery)
-    earlier = tmp_path / "2026-10 October 2026 New Modules on Puppet Forge.md"
+    earlier = new_modules_posts(tmp_path) / "2026-10 October 2026 New Modules on Puppet Forge.md"
     earlier.write_text("[x](https://forge.puppet.com/modules/Alice/widget)", encoding="utf-8")
     assert any("alice-widget" in f and "already featured in 2026-10 October 2026" in f
                for f in failures(post, discovery, tmp_path))
     earlier.unlink()
-    own = tmp_path / "2026-11 November 2026 New Modules on Puppet Forge.md"
+    own = new_modules_posts(tmp_path) / "2026-11 November 2026 New Modules on Puppet Forge.md"
     own.write_text(post, encoding="utf-8")
     assert failures(post, discovery, tmp_path, post_path=own) == []
     assert failures(post, discovery, tmp_path) != []                 # without the exclusion it looks featured
@@ -197,10 +197,9 @@ def test_allow_link_admits_a_hand_added_link_only_when_it_is_a_plain_http_url(tm
     related = "https://dev.to/someone/related-article-123"
     post = edit(post_for(discovery), CLOSING, f"{CLOSING} Related: [an article]({related}).")
     posts = tmp_path / "posts"
-    posts.mkdir()
     import json
     (tmp_path / "discovery.json").write_text(json.dumps(discovery), encoding="utf-8")
-    post_file = posts / "2026-11 November 2026 New Modules on Puppet Forge.md"
+    post_file = new_modules_posts(posts) / "2026-11 November 2026 New Modules on Puppet Forge.md"
     post_file.write_text(post, encoding="utf-8")
     base = ["--validate", str(post_file), "--discovery", str(tmp_path / "discovery.json"), "--posts-dir", str(posts)]
     assert ngen.main(base) == 1 and related in capsys.readouterr().err

@@ -1,6 +1,6 @@
 ---
 name: monthly-roundup
-description: Run the monthly Puppetlabs Modules Roundup pipeline end to end — discover Forge releases for a target month, fetch and parse changelogs, author the highlights YAML, generate the post into posts/, then polish and validate it. Use whenever the user asks to produce, run, generate, or redo a monthly roundup ("run the roundup for July 2026", "do this month's roundup", "regenerate the June post"), or to re-run a single stage of that pipeline.
+description: Run the monthly Puppetlabs Modules Roundup pipeline end to end — discover Forge releases for a target month, fetch and parse changelogs, author the highlights YAML, generate the post into posts/puppetlabs-modules-roundup/, then polish and validate it. Use whenever the user asks to produce, run, generate, or redo a monthly roundup ("run the roundup for July 2026", "do this month's roundup", "regenerate the June post"), or to re-run a single stage of that pipeline.
 ---
 
 # Monthly Roundup
@@ -16,7 +16,7 @@ alphabetizing, template filling, validation. Do not hand-write anything a script
 
 - **Always run from the repo root.** Every path the scripts take is relative to it.
 - **Use the project venv:** `.venv/Scripts/python.exe`. Fall back to `python` only if it's absent.
-- `data/` is gitignored scratch; `posts/` is tracked. Never commit unless asked.
+- `data/` is gitignored scratch; `posts/` is tracked (roundup posts in `posts/puppetlabs-modules-roundup/`). Never commit unless asked.
 - Stages 3 and 4 print validation problems as **warnings and still exit 0**. Read every line
   of their output — a silent success is not the same as a clean run.
 - `{month}` below means the lowercase month name (`july`), `{Month}` the capitalized one (`July`).
@@ -33,10 +33,10 @@ than asking. Then:
 
 If that fails, run `.venv\Scripts\python.exe -m pip install -r requirements.txt`.
 
-Check whether `posts/` already holds a roundup post for this month. Match the **full file
-name**, `{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md`, not just the `{year}-{MM}`
-prefix, because a "New Modules on Puppet Forge" post for the same month sits next to it and is
-not a match. If the roundup post exists, you're regenerating — say so and confirm before
+Check whether `posts/puppetlabs-modules-roundup/` already holds a roundup post for this month.
+Match the **full file name**, `{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md`, not just
+the `{year}-{MM}` prefix. The "New Modules on Puppet Forge" posts live in their own folder
+(`posts/new-modules-on-puppet-forge/`), so they never appear here. If the roundup post exists, you're regenerating — say so and confirm before
 overwriting, since the existing file may carry hand edits.
 
 ## Step 1 — Discover modules
@@ -104,7 +104,8 @@ Do not run Stage 4 until they've answered. Apply their edits to the YAML, then c
 .venv\Scripts\python.exe scripts\04_generate_roundup.py --highlights data\{month}_{year}_highlights_candidates.yaml --release-notes data\{month}_{year}_release_notes_raw.json
 ```
 
-Writes `posts/{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md`, where `MM` is the
+Writes `posts/puppetlabs-modules-roundup/{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md`
+(the script creates the folder if it is missing), where `MM` is the
 **target** month. That's the current convention; posts before April 2026 used the publication
 month instead, so ignore the older filenames as precedent. Read the validation output.
 
@@ -118,7 +119,7 @@ recurring copy errors to fix, and the full pre-ship checklist. Follow it.
 Then count contributions:
 
 ```powershell
-.venv\Scripts\python.exe scripts\05_count_contributions.py --post "posts\{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md"
+.venv\Scripts\python.exe scripts\05_count_contributions.py --post "posts\puppetlabs-modules-roundup\{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md"
 ```
 
 Any handle reported as **Unknown** needs classifying into
@@ -155,4 +156,4 @@ section the template expects, or a module lacks bullets. Fix the input, don't ed
 - [templates/monthly-roundup.md](../../../templates/monthly-roundup.md) — post structure
 - [data/SCHEMA.md](../../../data/SCHEMA.md) — intermediate file schemas
 - [scripts/README.md](../../../scripts/README.md) — per-stage script detail
-- `posts/` — prior roundup posts (`... Puppetlabs Modules Roundup.md`); match their tone
+- `posts/puppetlabs-modules-roundup/` — prior roundup posts (`... Puppetlabs Modules Roundup.md`); match their tone

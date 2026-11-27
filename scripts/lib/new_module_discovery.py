@@ -468,6 +468,6 @@ def render_filter_report(
 # ---------------------------------------------------------------------------
 
 def post_filename(year: int, month: int) -> str:
-    """posts/ file name for a month's new-modules post (distinct from the roundup's)."""
+    """File name for a month's new-modules post (it lives in posts/new-modules-on-puppet-forge/)."""
     month_name = date(year, month, 1).strftime('%B')
     return f"{year}-{month:02d} {month_name} {year} New Modules on Puppet Forge.md"

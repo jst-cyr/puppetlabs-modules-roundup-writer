@@ -5,10 +5,10 @@ Write final roundup post from curated highlights and release notes.
 
 Usage:
     python scripts/04_generate_roundup.py --highlights data/march_2026_highlights_candidates.yaml --release-notes data/march_2026_release_notes_raw.json
-    python scripts/04_generate_roundup.py --highlights data/march_2026_highlights_candidates.yaml --release-notes data/march_2026_release_notes_raw.json --output "posts/2026-03 March 2026 Puppetlabs Modules Roundup.md"
+    python scripts/04_generate_roundup.py --highlights data/march_2026_highlights_candidates.yaml --release-notes data/march_2026_release_notes_raw.json --output "posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md"
 
 Output:
-    - posts/YYYY-MM Month Year Puppetlabs Modules Roundup.md
+    - posts/puppetlabs-modules-roundup/YYYY-MM Month Year Puppetlabs Modules Roundup.md
 """
 
 import argparse
@@ -680,7 +680,7 @@ def main():
     )
     parser.add_argument(
         '--output',
-        help='Output markdown path (default: posts/YYYY-MM Month Year Puppetlabs Modules Roundup.md)'
+        help='Output markdown path (default: posts/puppetlabs-modules-roundup/YYYY-MM Month Year Puppetlabs Modules Roundup.md)'
     )
     parser.add_argument(
         '--template',
@@ -738,9 +738,9 @@ def main():
     if args.output:
         output_path = Path(args.output)
     else:
-        # Format: posts/YYYY-MM Month Year Puppetlabs Modules Roundup.md
+        # Format: posts/puppetlabs-modules-roundup/YYYY-MM Month Year Puppetlabs Modules Roundup.md
         month_num = datetime.strptime(month_name, '%B').month
-        output_path = Path(f"posts/{year}-{month_num:02d} {month_name} {year} Puppetlabs Modules Roundup.md")
+        output_path = Path(f"posts/puppetlabs-modules-roundup/{year}-{month_num:02d} {month_name} {year} Puppetlabs Modules Roundup.md")
     
     output_path.parent.mkdir(parents=True, exist_ok=True)
     

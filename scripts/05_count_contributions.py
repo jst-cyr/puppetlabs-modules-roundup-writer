@@ -9,7 +9,7 @@ Counts CONTRIBUTIONS (one per attributed bullet), not unique contributors --
 someone who lands 5 PRs in a month counts 5 times.
 
 Usage:
-    python scripts/05_count_contributions.py --post "posts/2026-06 June 2026 Puppetlabs Modules Roundup.md"
+    python scripts/05_count_contributions.py --post "posts/puppetlabs-modules-roundup/2026-06 June 2026 Puppetlabs Modules Roundup.md"
 
 Output:
     Human-readable summary to stdout. Any GitHub handle not found in

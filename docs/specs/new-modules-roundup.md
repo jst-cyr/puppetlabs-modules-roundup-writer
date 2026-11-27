@@ -74,7 +74,7 @@ fuller **spotlight** write-up only when the operator asks for one.
 | Ordering | **By first-release timestamp, newest first**, with ties broken by slug (A to Z). The module listing and any spotlights both use this order. Newest first because the earlier arrivals of a catch-up would otherwise bury the month's news. Nothing about the name, owner, category or any badge affects placement, so there's no advantage in an `aaaa` username. |
 | Author credit | The owner's Forge **display name** (for example "Vox Pupuli", not `puppet`), linked to `https://forge.puppet.com/modules/{username}`, the Forge's listing of all that user's modules. Falls back to the username when there's no display name (see [finding 9](#verified-findings)). |
 | Employee accounts | Puppet and Perforce employees publishing under personal accounts are **treated exactly like any other community member**: no marker and no special handling. |
-| Post location | **Flat `posts/` folder**, next to the roundup posts and told apart by file name: `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md` |
+| Post location | **Its own subfolder of `posts/`**: `posts/new-modules-on-puppet-forge/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`. (Rev 1 to 5 kept a flat `posts/` folder, told apart by file name; see [Done in this PR](#follow-ups-for-separate-prs).) |
 | Releases report | **No change.** `report_module_releases.py` works as-is. This feature only adds a new article. |
 | Eligibility (rev 5) | **Hard filter.** A module is eligible only if its metadata declares a `puppet` requirement, or it holds the Validated or Supported badge. Read from the Forge API only. The harness's own results ledger isn't used (see [finding 13](#verified-findings)). |
 | Catch-up (rev 5) | Modules first published within a **lookback window** (12 months, never before the **series start** of 2026-01-01) that qualify now and have **never been featured** appear once, in the same list as the month's new modules and in first-release order (newest first), with a conditional "Published earlier" note on the entry and **no cap**. "Featured" is derived from our own published posts. The launch settings let this year's earlier modules in (see [Backlog at launch](#backlog-at-launch)). |
@@ -512,7 +512,7 @@ normal list.
 `scripts/lib/posts_featured.py` provides `build_featured_set(posts_dir, exclude_post=None)`,
 the same pattern as `posts_attribution_cache`. It:
 
-- reads every `posts/*New Modules on Puppet Forge.md`
+- reads every `posts/new-modules-on-puppet-forge/*New Modules on Puppet Forge.md`, and nothing else in `posts/` (a roundup post never counts; a missing folder is an error, with no fallback to a flat `posts/`)
 - extracts each `forge.puppet.com/modules/{owner}/{name}` link, from module blocks, catch-up
   entries and spotlights alike
 - returns `{owner}-{name}` slugs
@@ -624,7 +624,7 @@ roundup."
 | 1. Discover + filter + catch-up | script | `new_modules_discover.py --month November --year 2026` → `data/november_2026_new_modules.json`, `data/november_2026_new_modules_filter_report.md`, `data/new_modules_readmes/{slug}.md` |
 | 2. Filter review gate | human | **Calibration phase only.** The skill stops and presents the filter report. See [Calibration](#calibration-and-rollout). |
 | 3. Content YAML | Claude | `data/november_2026_new_modules_content.yaml` (descriptions, highlights, and any operator-requested spotlights) |
-| 4. Generate | script | `new_modules_generate.py --discovery … --content …` → `posts/2026-11 November 2026 New Modules on Puppet Forge.md` |
+| 4. Generate | script | `new_modules_generate.py --discovery … --content …` → `posts/new-modules-on-puppet-forge/2026-11 November 2026 New Modules on Puppet Forge.md` |
 | 5. Review + validate | Claude | Read the post (never edit its prose), check facts against the READMEs, and run `new_modules_generate.py --validate <post>`. The opening and closing come from the template, and the person publishing may edit their own copy by hand. |
 | 6. Article review | human | The final review happens in the post. Filter escapes found here go back into rules and labels. |
 
@@ -816,7 +816,7 @@ Never infer features from the module name.
 Usage:
     python scripts/new_modules_generate.py --discovery data/november_2026_new_modules.json \
         --content data/november_2026_new_modules_content.yaml
-    python scripts/new_modules_generate.py --validate "posts/2026-11 November 2026 New Modules on Puppet Forge.md" \
+    python scripts/new_modules_generate.py --validate "posts/new-modules-on-puppet-forge/2026-11 November 2026 New Modules on Puppet Forge.md" \
         --discovery data/november_2026_new_modules.json
 ```
 
@@ -847,7 +847,7 @@ Generation:
      rather than left as a blank placeholder. A declared requirement is shown under its
      product label from `requirement_labels`. Catch-up entries show the fixed "Published earlier"
      sentence, built from the first-release date.
-4. Write to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`.
+4. Write to `posts/new-modules-on-puppet-forge/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`, creating the folder if it is missing.
 
 `--validate` runs the post-polish checks against an edited post:
 
@@ -970,31 +970,37 @@ tests/
   test_catch_up.py                  # NEW — pool boundaries, series start, replay
 ```
 
-**Flat `posts/` is safe.** The only code that reads `posts/` is
-`posts_attribution_cache.build_pr_author_cache()`, which globs `posts/*.md` and therefore
-*will* read new-module posts. It only matches the exact
-`[#N](pull-url) ([login](github-url))` shape that the roundup's changelog enrichment
-produces. New-module posts don't contain that shape, and if one ever did, the credit would
-still be correct. No code change is needed.
+**Layout note (as built, original rev).** This spec first kept a flat `posts/` folder, in which
+`posts_attribution_cache.build_pr_author_cache()` globbed `posts/*.md` and so also read
+new-module posts. That was harmless, because it only matches the exact
+`[#N](pull-url) ([login](github-url))` shape that the roundup's changelog enrichment produces.
+The layout has since moved to one subfolder per article type (see "Done in this PR" below):
+the attribution cache now reads only `posts/puppetlabs-modules-roundup/`, and the featured set
+reads only `posts/new-modules-on-puppet-forge/`.
 
-Four places that look up a month's post or "the latest post" must match the **full file
-name**, not just the `YYYY-MM` prefix, now that each month has two posts side by side:
+Four places that look up a month's post or "the latest post" matched the **full file name**,
+not just the `YYYY-MM` prefix, while each month had two posts side by side. They now look only
+in their own article's folder and still match the full file name:
 
-- the roundup skill's "a post for this month already exists" check (`monthly-roundup/SKILL.md`, step 0)
+- the roundup skill's "a post for this month already exists" check (`monthly-roundup/SKILL.md`, step 0),
+  in `posts/puppetlabs-modules-roundup/`
 - `/roundup-verify`, which with no path picks the most recently modified file ending
-  `Puppetlabs Modules Roundup.md`
-- the roundup polish guide, which reads the two most recent *roundup* posts for tone and
-  ignores new-modules posts
-- this feature's own skill, in the same step
+  `Puppetlabs Modules Roundup.md` in `posts/puppetlabs-modules-roundup/`
+- the roundup polish guide, which reads the two most recent *roundup* posts for tone, from
+  `posts/puppetlabs-modules-roundup/`
+- this feature's own skill, in the same step, in `posts/new-modules-on-puppet-forge/`
 
 ### Follow-ups for separate PRs
 
-Recorded here so they are not lost. Neither is started by this feature, and each waits until
+Recorded here so they are not lost. None is started by this feature, and each waits until
 this one has been used and closed.
 
-- **Posts subfolders.** Move `posts/` into one subfolder per article type. This would end the
-  whole class of "two posts with the same `YYYY-MM` prefix" collisions that the four
-  file-name checks above work around. Folder names are to be agreed first.
+- **Done in this PR: posts subfolders.** `posts/` is now one subfolder per article type:
+  `posts/puppetlabs-modules-roundup/` and `posts/new-modules-on-puppet-forge/`. File names are
+  unchanged. This ends the "two posts with the same `YYYY-MM` prefix" collision class that the
+  four file-name checks above worked around. Every `--posts-dir` still takes the `posts/`
+  root, and each script picks its own subfolder from it. There is no fallback to the old flat
+  layout, and a missing folder is an error.
 - **Bridge Crew rigour for the rest of the application.** Review (code, security), offline
   tests and fixes for the existing roundup pipeline, `report_module_releases.py` and the
   older shared libs. Of note, the roundup post takes changelog bullets verbatim from
@@ -1009,9 +1015,8 @@ when the fixtures are cached.
 ### Skill outline (`new-modules-roundup`)
 
 0. Resolve the target month. Default to the previous calendar month and state that in one
-   line. Check whether `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
-   already exists. Match the full name, since the roundup post for the same month sits next
-   to it.
+   line. Check whether `posts/new-modules-on-puppet-forge/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
+   already exists. Look only in the new-modules folder and match the full name.
 1. Run discover and read the summary. If the month is empty, see
    [Empty months](#empty-months).
 2. **If `calibration_mode` is true, stop.** Present the filter report, including E3

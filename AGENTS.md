@@ -35,7 +35,7 @@ Collect the following before writing:
 - Keep summary language factual and concise; avoid speculation.
 - Use Markdown bullets for changes, matching the existing style.
 - Include external links only when they add clear value (Forge/release notes).
-- Keep tone consistent with prior roundup posts in `posts/`.
+- Keep tone consistent with prior roundup posts in `posts/puppetlabs-modules-roundup/`.
 - When a module appears to be a brand new release (typically `1.0.0` with no prior monthly versions), use the special release line format: `🌟 ***New Module:*** YYYY-MM-DD (🌐 [View on the Forge](...))`.
 
 ## Output Procedure
@@ -44,7 +44,7 @@ Collect the following before writing:
 2. Fill title, intro month/year, and highlighted updates.
 3. Add one module block per updated module.
 4. Remove optional placeholder lines if unused (for example, release notes lines).
-5. Save the completed post in `posts/` with the existing naming pattern.
+5. Save the completed post in `posts/puppetlabs-modules-roundup/` with the existing naming pattern.
 
 ## Validation Checklist
 
@@ -149,7 +149,7 @@ remove modules by hand. Change the rules or config instead.
    content YAML and regenerating. The person publishing may edit their own copy by hand.
 6. Run `scripts/new_modules_generate.py --validate <post> --discovery ...` until it exits 0, on the generated post
    and again on the person's edited copy. Add `--allow-link URL` (repeatable) for a link they added by hand.
-7. Save to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md` and leave it
+7. Save to `posts/new-modules-on-puppet-forge/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md` and leave it
    uncommitted.
 
 ## Validation checklist

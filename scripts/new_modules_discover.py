@@ -50,6 +50,7 @@ from lib import (
     new_module_safety,
     new_module_source_check as source_check,
     posts_featured,
+    posts_layout,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -378,7 +379,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument('--config', default=str(DEFAULT_FILTERS_CONFIG), help='Path to new_modules_filters.yaml')
     parser.add_argument('--labels', default=str(DEFAULT_LABELS_CONFIG), help='Path to new_modules_labels.yaml')
     parser.add_argument('--posts-dir', default=str(DEFAULT_POSTS_DIR),
-                        help='posts/ directory used to work out which modules were already featured')
+                        help='posts/ directory; its new-modules-on-puppet-forge/ folder is used to work out which modules were already featured')
     parser.add_argument('--data-dir', default=str(DEFAULT_DATA_DIR), help='Directory for outputs (default: data/)')
     parser.add_argument('--delay', type=float, default=DEFAULT_DELAY_SECONDS,
                         help=f'Seconds to wait between per-module requests (default {DEFAULT_DELAY_SECONDS})')
@@ -504,13 +505,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     if month_window:
         stem = f"{window[0].strftime('%B').lower()}_{window[0].year}"
         title = window[0].strftime('%B %Y')
-        exclude_post = Path(args.posts_dir) / nmd.post_filename(window[0].year, window[0].month)
+        exclude_post = posts_layout.new_modules_posts_dir(args.posts_dir) / nmd.post_filename(window[0].year, window[0].month)
     else:
         stem = f"{window[0]:%Y%m%d}_{window[1]:%Y%m%d}"
         title = f"{window[0].isoformat()} to {window[1].isoformat()}"
         exclude_post = None
 
-    featured_index = posts_featured.build_featured_index(Path(args.posts_dir), exclude_post)
+    try:
+        featured_index = posts_featured.build_featured_index(Path(args.posts_dir), exclude_post)
+    except posts_layout.PostsFolderError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return EXIT_ERROR
     print(f"Already featured in earlier posts: {len(featured_index)} modules", file=sys.stderr)
 
     readme_dir = data_dir / "new_modules_readmes"

@@ -1,9 +1,9 @@
 # Polishing the generated post (Step 6)
 
 Stage 4 produces a structurally valid post with generic template prose. Every published
-roundup in `posts/` has been rewritten past that point. Read the two most recent roundup posts
-(file names ending `Puppetlabs Modules Roundup.md`) before editing — they define the voice.
-Ignore the "New Modules on Puppet Forge" posts beside them; that's a different article.
+roundup in `posts/puppetlabs-modules-roundup/` has been rewritten past that point. Read the two most
+recent roundup posts there (file names ending `Puppetlabs Modules Roundup.md`) before editing — they
+define the voice. Ignore `posts/new-modules-on-puppet-forge/`; that's a different article.
 
 ## What to rewrite
 

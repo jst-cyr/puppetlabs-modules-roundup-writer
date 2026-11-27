@@ -1,7 +1,8 @@
 """Works out which modules earlier "New Modules on Puppet Forge" posts already featured.
 
 The set is derived from the published posts themselves (posts/ is tracked
-output), the same pattern as posts_attribution_cache, so there is no separate
+output; this reads only posts/new-modules-on-puppet-forge/), the same pattern as
+posts_attribution_cache, so there is no separate
 state file to forget to commit. Catch-up uses it to feature a module at most
 once, and the generator's --validate uses it to reject a post that repeats one.
 
@@ -14,6 +15,8 @@ Spotlights, catch-up entries and ordinary module blocks all carry such a link.
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Union
+
+from . import posts_layout
 
 POST_GLOB = "*New Modules on Puppet Forge.md"
 
@@ -51,16 +54,15 @@ def build_featured_index(
 ) -> Dict[str, List[str]]:
     """Return {slug: [post file names that feature it]} for every earlier new-modules post.
 
-    `exclude_post` is ignored entirely. Pass the post being generated so that
-    re-running a month gives the same result. Returns {} if posts_dir doesn't exist.
+    `posts_dir` is the posts/ root; only its new-modules subfolder is read, so a roundup post never
+    counts. `exclude_post` is ignored entirely. Pass the post being generated so that re-running a
+    month gives the same result. Raises PostsFolderError if the new-modules folder doesn't exist.
     """
-    posts_dir = Path(posts_dir) if posts_dir else Path("posts")
+    folder = posts_layout.require_dir(posts_layout.new_modules_posts_dir(posts_dir or "posts"))
     exclude = Path(exclude_post) if exclude_post else None
     index: Dict[str, List[str]] = {}
-    if not posts_dir.exists():
-        return index
 
-    for post in sorted(posts_dir.glob(POST_GLOB)):
+    for post in sorted(folder.glob(POST_GLOB)):
         if exclude is not None and _same_file(post, exclude):
             continue
         text = post.read_text(encoding="utf-8")
@@ -75,7 +77,7 @@ def build_featured_set(
 ) -> Set[str]:
     """Return the '{owner}-{name}' slugs already featured in earlier new-modules posts.
 
-    Reads posts_dir/*New Modules on Puppet Forge.md and ignores `exclude_post`.
+    Reads posts_dir/new-modules-on-puppet-forge/*New Modules on Puppet Forge.md and ignores `exclude_post`.
     No network calls.
     """
     return set(build_featured_index(posts_dir, exclude_post))

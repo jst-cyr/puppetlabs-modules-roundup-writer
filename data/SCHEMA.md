@@ -7,7 +7,7 @@ This directory contains intermediate data files used in the roundup generation p
 1. **Module Discovery**: `{month}_{year}_modules_discovered.json` - Raw list of all puppetlabs modules from Forge listing, filtered for the target month.
 2. **Release Notes**: `{month}_{year}_release_notes_raw.json` - Raw parsed bullets from Forge changelogs and external docs.
 3. **Highlights Candidates**: `{month}_{year}_highlights_candidates.yaml` - Auto-detected themes and candidates for "Highlighted Updates" section (curator curates this).
-4. **Final Output**: `posts/{year}-{month_num:02d} {Month_Name} {Year} Puppetlabs Modules Roundup.md` - Generated markdown post.
+4. **Final Output**: `posts/puppetlabs-modules-roundup/{year}-{month_num:02d} {Month_Name} {Year} Puppetlabs Modules Roundup.md` - Generated markdown post.
 
 The **New Modules on Puppet Forge** pipeline is a second, independent pipeline with its own files, documented in sections 7 to 10: a discovery JSON, a content YAML, a filter report, and two config files.
 

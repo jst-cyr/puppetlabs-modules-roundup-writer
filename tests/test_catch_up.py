@@ -8,7 +8,8 @@ from datetime import date
 
 import new_modules_discover as ndisc
 import new_modules_generate as ngen
-from helpers import (NOV, TEMPLATE, FakeForge, by_slug, debut, discover, discovery_from, make_module, release)
+from helpers import (NOV, TEMPLATE, FakeForge, by_slug, debut, discover, discovery_from, make_module, new_modules_posts,
+                     release)
 from lib import new_module_discovery as nmd
 from lib import new_module_filters as nmf
 from lib import posts_featured
@@ -194,14 +195,14 @@ def corpus(month):
 
 
 def test_sequential_replay_features_each_module_at_most_once_and_regenerating_a_month_ignores_its_own_post(tmp_path):
-    posts = tmp_path / "posts"
-    posts.mkdir()
+    posts = tmp_path / "posts"                    # the posts root; the posts themselves sit in its new-modules folder
+    folder = new_modules_posts(posts)
     featured_by_month = {}
     for month in (1, 2, 3):
         window = nmd.month_window(2026, month)
-        path = posts / nmd.post_filename(2026, month)
+        path = folder / nmd.post_filename(2026, month)
         result, _ = discover(corpus(month), window, featured=posts_featured.build_featured_index(posts, exclude_post=path))
-        write_post(posts, window, result)
+        write_post(folder, window, result)
         featured_by_month[month] = [r["slug"] for r in result.records if r["decision"] == "include"]
     assert featured_by_month == {1: ["alice-jan_declared"],
                                  2: ["bob-jan_badge_later", "carol-feb_declared"],      # the badge earner is a catch-up
@@ -210,7 +211,7 @@ def test_sequential_replay_features_each_module_at_most_once_and_regenerating_a_
     assert len(everything) == len(set(everything))
     assert "frank-old_news" not in everything and "erin-jan_never" not in everything
     # Re-running February with February's post on disk gives the same answer; without the exclusion it vanishes.
-    feb, path = nmd.month_window(2026, 2), posts / nmd.post_filename(2026, 2)
+    feb, path = nmd.month_window(2026, 2), folder / nmd.post_filename(2026, 2)
     again, _ = discover(corpus(2), feb, featured=posts_featured.build_featured_index(posts, exclude_post=path))
     assert [r["slug"] for r in again.records if r["decision"] == "include"] == featured_by_month[2]
     naive, _ = discover(corpus(2), feb, featured=posts_featured.build_featured_index(posts))
@@ -223,7 +224,7 @@ def run_main(monkeypatch, tmp_path, forge, *argv):
     monkeypatch.setattr(ndisc, "ForgeClient", lambda session: forge)
     monkeypatch.setattr(ndisc.http_common, "make_session", lambda: None)
     posts, data = tmp_path / "posts", tmp_path / "data"
-    posts.mkdir(exist_ok=True)
+    new_modules_posts(posts)
     code = ndisc.main(["--posts-dir", str(posts), "--data-dir", str(data), "--delay", "0",
                        "--labels", str(tmp_path / "labels.yaml"), *argv])
     return code, data
@@ -270,8 +271,7 @@ def test_main_says_so_for_an_empty_month(monkeypatch, tmp_path, capsys):
 
 def test_main_ignores_the_months_own_post(monkeypatch, tmp_path):
     posts = tmp_path / "posts"
-    posts.mkdir()
-    (posts / nmd.post_filename(2026, 11)).write_text("[x](https://forge.puppet.com/modules/alice/fresh)", encoding="utf-8")
+    (new_modules_posts(posts) / nmd.post_filename(2026, 11)).write_text("[x](https://forge.puppet.com/modules/alice/fresh)", encoding="utf-8")
     _, data = run_main(monkeypatch, tmp_path, FakeForge([debut("alice", "fresh", "2026-11-05")]), "--month", "November", "--year", "2026")
     payload = load(data)
     assert payload["modules"][0]["decision"] == "include" and payload["featured_count"] == 0

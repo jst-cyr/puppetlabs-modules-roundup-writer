@@ -1,6 +1,6 @@
 ---
 name: new-modules-roundup
-description: Run the "New Modules on Puppet Forge" pipeline end to end — discover modules published to the Forge for the first time by anyone other than puppetlabs, filter out forks and test uploads, add earlier arrivals that now qualify, write the content YAML, generate the post into posts/, then review and validate it. Use whenever the user asks for the new-modules article, "new modules on Puppet Forge", "the community modules post", or to regenerate or re-check one of those posts. Not for the puppetlabs roundup (use monthly-roundup).
+description: Run the "New Modules on Puppet Forge" pipeline end to end — discover modules published to the Forge for the first time by anyone other than puppetlabs, filter out forks and test uploads, add earlier arrivals that now qualify, write the content YAML, generate the post into posts/new-modules-on-puppet-forge/, then review and validate it. Use whenever the user asks for the new-modules article, "new modules on Puppet Forge", "the community modules post", or to regenerate or re-check one of those posts. Not for the puppetlabs roundup (use monthly-roundup).
 ---
 
 # New Modules on Puppet Forge
@@ -9,7 +9,7 @@ Produces one community-focused post per month that introduces modules **publishe
 Forge for the first time** by anyone other than `puppetlabs`, and that are ready to try with
 Puppet Core or Puppet Enterprise. It is a second pipeline, independent of the `monthly-roundup`
 skill: different scripts (`new_modules_*.py`), different data files, a different template,
-and a post that sits beside the roundup post in `posts/`.
+and a post that lives in its own folder, `posts/new-modules-on-puppet-forge/`, apart from the roundup posts.
 
 Two scripts do the mechanical work. Filtering is done **entirely in code**, with no curator
 approval of a module list. You write the content YAML (Step 3) and review and validate the result (Step 5).
@@ -23,7 +23,7 @@ Design: [docs/specs/new-modules-roundup.md](../../../docs/specs/new-modules-roun
 - **The scripts compute dates, you don't.** Pass `--month`/`--year` through, or omit them and
   let the script resolve the previous month. Quote the `Resolved range:` line it prints to
   stderr rather than restating a range yourself.
-- `data/` is gitignored scratch; `posts/` is tracked. Never commit unless asked.
+- `data/` is gitignored scratch; `posts/` is tracked (new-modules posts in `posts/new-modules-on-puppet-forge/`). Never commit unless asked.
 - **Never edit the generated post's prose.** The opening and closing come from the template and the rest
   from the content YAML. To change what the post says, edit the content YAML and regenerate. The user's own hand edits to their copy are free, and `--validate` is the check run on that
   edited copy.
@@ -53,9 +53,9 @@ slugs they named.
 
 If that fails, run `.venv\Scripts\python.exe -m pip install -r requirements.txt`.
 
-Check whether `posts/{year}-{MM} {Month} {year} New Modules on Puppet Forge.md` already
-exists. **Match the full file name**: the roundup post for the same month,
-`{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md`, sits next to it and is not a match.
+Check whether `posts/new-modules-on-puppet-forge/{year}-{MM} {Month} {year} New Modules on Puppet Forge.md`
+already exists. Look only in the new-modules folder and **match the full file name**: the roundup
+posts live in `posts/puppetlabs-modules-roundup/`, so they never appear there.
 If the new-modules post exists you are regenerating, so say so and confirm before overwriting,
 since it may carry hand edits.
 
@@ -131,7 +131,8 @@ and read it before writing. Leave `spotlights` empty unless the user named modul
 .venv\Scripts\python.exe scripts\new_modules_generate.py --discovery data\{month}_{year}_new_modules.json --content data\{month}_{year}_new_modules_content.yaml
 ```
 
-Writes `posts/{year}-{MM} {Month} {year} New Modules on Puppet Forge.md`. A non-zero exit
+Writes `posts/new-modules-on-puppet-forge/{year}-{MM} {Month} {year} New Modules on Puppet Forge.md`
+(the script creates the folder if it is missing). A non-zero exit
 means fix the **YAML** (a missing entry, an unknown slug, too many sentences or highlights, a character
 outside the plain-prose allowlist, a spotlight `usage` field, or an `intro_hook` key, which no longer
 exists), not the post. Warnings (a description outside 2-3 sentences, a bare "Puppet" used for the
@@ -152,7 +153,7 @@ Fix problems in the content YAML (or the rules) and regenerate.
 Then validate:
 
 ```powershell
-.venv\Scripts\python.exe scripts\new_modules_generate.py --validate "posts\{year}-{MM} {Month} {year} New Modules on Puppet Forge.md" --discovery data\{month}_{year}_new_modules.json
+.venv\Scripts\python.exe scripts\new_modules_generate.py --validate "posts\new-modules-on-puppet-forge\{year}-{MM} {Month} {year} New Modules on Puppet Forge.md" --discovery data\{month}_{year}_new_modules.json
 ```
 
 A failure exits 1 and lists every problem. Fix the cause at the source and run it again. When the user has
@@ -196,7 +197,7 @@ fix the template or the generator, not the post.
 
 **Validation says a module is already featured.** An earlier post links it. Either that earlier
 post is right and the module should have been excluded (re-run discover, which reads the
-featured set from `posts/`), or someone deleted it from the earlier post. To keep a module out
+featured set from `posts/new-modules-on-puppet-forge/`), or someone deleted it from the earlier post. To keep a module out
 for good, add it to `force_exclude` with a reason.
 
 ## Reference

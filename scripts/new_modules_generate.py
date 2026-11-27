@@ -13,11 +13,11 @@ Usage:
     python scripts/new_modules_generate.py --discovery data/november_2026_new_modules.json \\
         --content data/november_2026_new_modules_content.yaml
     python scripts/new_modules_generate.py \\
-        --validate "posts/2026-11 November 2026 New Modules on Puppet Forge.md" \\
+        --validate "posts/new-modules-on-puppet-forge/2026-11 November 2026 New Modules on Puppet Forge.md" \\
         --discovery data/november_2026_new_modules.json
 
 Output:
-    posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md
+    posts/new-modules-on-puppet-forge/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md
 
 Unlike stages 3 and 4 of the roundup, every validation failure here EXITS NON-ZERO
 (status 1). Warnings (for example, a description outside 2-3 sentences) are printed
@@ -45,7 +45,7 @@ except ImportError:
     print("ERROR: PyYAML required. Install with: pip install pyyaml", file=sys.stderr)
     sys.exit(1)
 
-from lib import new_module_discovery as nmd, new_module_filters as nmf, new_module_safety as safety, posts_featured
+from lib import new_module_discovery as nmd, new_module_filters as nmf, new_module_safety as safety, posts_featured, posts_layout
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_TEMPLATE = REPO_ROOT / "templates" / "new-modules-roundup.md"
@@ -1194,7 +1194,8 @@ def run_generate(args) -> int:
     post = generate_post(template_text, discovery, content, month_name, year, allowed)
 
     posts_dir = Path(args.posts_dir)
-    output = Path(args.output) if args.output else posts_dir / nmd.post_filename(year, month_num)
+    output = (Path(args.output) if args.output
+              else posts_layout.new_modules_posts_dir(posts_dir) / nmd.post_filename(year, month_num))
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(post, encoding='utf-8')
 
@@ -1254,8 +1255,8 @@ def build_parser() -> argparse.ArgumentParser:
                              'Forge URL or one of the template\'s own links fails validation')
     parser.add_argument('--config', default=str(DEFAULT_FILTERS_CONFIG),
                         help='Path to new_modules_filters.yaml (for the content length limits)')
-    parser.add_argument('--output', help='Output path (default: posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md)')
-    parser.add_argument('--posts-dir', default=str(DEFAULT_POSTS_DIR), help='posts/ directory (for the featured check)')
+    parser.add_argument('--output', help='Output path (default: posts/new-modules-on-puppet-forge/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md)')
+    parser.add_argument('--posts-dir', default=str(DEFAULT_POSTS_DIR), help='posts/ directory; the default output folder and the featured check use its new-modules-on-puppet-forge/ subfolder')
     parser.add_argument('--month', help='Month name, when the discovery window spans several months')
     parser.add_argument('--year', type=int, help='Year, when the discovery window spans several months')
     return parser
@@ -1265,7 +1266,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return run_validate(args) if args.validate else run_generate(args)
-    except GenerationError as e:
+    except (GenerationError, posts_layout.PostsFolderError) as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return EXIT_FAILED
 

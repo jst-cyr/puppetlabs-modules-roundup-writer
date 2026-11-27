@@ -151,7 +151,7 @@ python scripts/04_generate_roundup.py \
 ```
 
 **Output:**
-- `posts/2026-03 March 2026 Puppetlabs Modules Roundup.md`
+- `posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md`
 
 **What it does:**
 - Reads curated highlights YAML (after curator has deleted rows)
@@ -168,7 +168,7 @@ python scripts/04_generate_roundup.py \
   - ✓ Modules in alphabetical order
   - ✓ All Forge URLs present
   - ✓ At least 1 bullet per module
-- Saves final markdown to `posts/`
+- Saves final markdown to `posts/puppetlabs-modules-roundup/` (created if missing)
 
 ### Stage 5 (optional): Count Internal vs. Community Contributions
 
@@ -176,7 +176,7 @@ Count how many contributions in a finished post came from Puppet/Perforce
 employees vs. the community.
 
 ```bash
-python scripts/05_count_contributions.py --post "posts/2026-03 March 2026 Puppetlabs Modules Roundup.md"
+python scripts/05_count_contributions.py --post "posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md"
 ```
 
 **What it does:**
@@ -225,7 +225,7 @@ python scripts/04_generate_roundup.py \
   --release-notes data/march_2026_release_notes_raw.json
 ```
 
-Once complete, the final roundup markdown is in `posts/2026-03 March 2026 Puppetlabs Modules Roundup.md`.
+Once complete, the final roundup markdown is in `posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md`.
 
 ## Configuration
 
@@ -340,7 +340,7 @@ data-fetching front end.
 
 **GitHub API use:** live PR-author lookups (for changelog bullets that reference a PR but don't
 already credit an author inline) are on by default, seeded first from a free cache mined from
-already-published `posts/*.md` files, with a per-run circuit breaker that disables further live
+already-published `posts/puppetlabs-modules-roundup/*.md` files, with a per-run circuit breaker that disables further live
 lookups for the rest of the run the first time GitHub rate-limits a request. Pass
 `--no-github-lookups` to skip live lookups entirely.
 
@@ -381,7 +381,7 @@ python scripts/new_modules_discover.py --check-labels
 | `--report-only` | Write only the filter report: no discovery JSON, no README files. For multi-month backtests |
 | `--check-labels` | Re-run the rules over every module in `config/new_modules_labels.yaml` and report disagreements (exit 1 if any) |
 | `--series-start` | Override `catch_up.series_start` for this run, for backtests |
-| `--config`, `--labels`, `--posts-dir`, `--data-dir` | Alternative locations for the filters config, the labels file, `posts/`, and the output folder |
+| `--config`, `--labels`, `--posts-dir`, `--data-dir` | Alternative locations for the filters config, the labels file, `posts/` (the root; the featured set is read from its `new-modules-on-puppet-forge/` folder), and the output folder |
 | `--delay` | Seconds between per-module requests (default 0.3) |
 
 The **script** resolves the window and prints `Resolved range: <start> to <end>` to stderr before
@@ -448,7 +448,7 @@ look at the publishers that might be legitimate vendors.
 
 ```bash
 python scripts/new_modules_generate.py --discovery data/november_2026_new_modules.json --content data/november_2026_new_modules_content.yaml
-python scripts/new_modules_generate.py --validate "posts/2026-11 November 2026 New Modules on Puppet Forge.md" --discovery data/november_2026_new_modules.json
+python scripts/new_modules_generate.py --validate "posts/new-modules-on-puppet-forge/2026-11 November 2026 New Modules on Puppet Forge.md" --discovery data/november_2026_new_modules.json
 ```
 
 Generation checks the content YAML against the discovery JSON first (exactly one entry per
@@ -473,8 +473,8 @@ entities, single-line descriptions and highlights, and the length limits in `con
 - all HTML comments stripped, and a failure if any `{{` token remains
 - the AI Disclosure emitted exactly as the template has it (no copy in Python)
 
-The post is written to `posts/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
-(`--output` overrides), then validated. A discovery window that spans several months needs
+The post is written to `posts/new-modules-on-puppet-forge/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
+(the folder is created if missing; `--output` overrides; `--posts-dir` is the `posts/` root), then validated. A discovery window that spans several months needs
 `--month` and `--year`. For a launch post (earlier arrivals but no earlier post) it prints a
 reminder that the person publishing should reword the "This month" sentence by hand (keeping "Let's take a
 look at the list!" as the intro's final paragraph).

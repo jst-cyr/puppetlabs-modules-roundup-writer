@@ -11,8 +11,8 @@ import re
 import pytest
 
 import new_modules_generate as ngen
-from helpers import (PHISH, TWO, content_errors, corpus, discovery_for, entry, every_field, generate, hostile,
-                     make_content, make_discovery, debut, spotlight, write_inputs, ROOT, TEMPLATE)
+from helpers import (PHISH, TWO, content_errors, corpus, discovery_for, entry, every_field, failures, generate, hostile,
+                     make_content, make_discovery, debut, new_modules_posts, spotlight, write_inputs, ROOT, TEMPLATE)
 from lib import new_module_discovery as nmd
 from lib import new_module_filters as nmf
 from lib import posts_featured
@@ -178,11 +178,11 @@ def test_a_generated_59_module_post_with_41_catch_ups_validates(tmp_path):
     assert content_errors(content, discovery) == []
     post = ngen.generate_post(TEMPLATE, discovery, content, "November", 2026)
     assert post.count("Published earlier:") == 41
-    assert ngen.validate_post(post, discovery, posts_dir=tmp_path) == []
+    assert failures(post, discovery, tmp_path) == []
     order = re.findall(r"^### (\w+)/", post, re.MULTILINE)
     assert [o[:5] for o in order[:18]] == ["owner"] * 18 and [o[:5] for o in order[18:]] == ["early"] * 41
     # The next month finds all 59 already featured, so none of the 41 earlier arrivals is repeated.
-    (tmp_path / nmd.post_filename(2026, 11)).write_text(post, encoding="utf-8")
+    (new_modules_posts(tmp_path) / nmd.post_filename(2026, 11)).write_text(post, encoding="utf-8")
     december, _ = discover(modules, nmd.month_window(2026, 12), featured=posts_featured.build_featured_index(tmp_path))
     assert [r for r in december.records if r["decision"] == "include"] == []
 

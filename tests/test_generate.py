@@ -8,7 +8,7 @@ import pytest
 
 import new_modules_generate as ngen
 from helpers import (ROOT, TEMPLATE, TWO, FakeForge, debut, discovery_from, failures, generate,
-                     make_content, make_discovery, make_module, release, write_inputs)
+                     make_content, make_discovery, make_module, new_modules_posts, release, write_inputs)
 from lib import new_module_discovery as nmd
 from lib import new_module_filters as nmf
 import new_modules_discover as ndisc
@@ -271,8 +271,8 @@ def test_the_bare_word_puppet_warns_for_the_product_but_not_for_generic_phrases_
 def test_generate_writes_the_post_with_the_conventional_name_and_validate_accepts_it(tmp_path):
     discovery = make_discovery(BASIC)
     assert ngen.main(write_inputs(tmp_path, discovery)) == 0
-    post_path = tmp_path / "posts" / "2026-11 November 2026 New Modules on Puppet Forge.md"
-    assert post_path.exists()
+    post_path = tmp_path / "posts" / "new-modules-on-puppet-forge" / "2026-11 November 2026 New Modules on Puppet Forge.md"
+    assert post_path.exists() and not list((tmp_path / "posts").glob("*.md"))    # in its own folder, not loose in posts/
     assert ngen.main(["--validate", str(post_path), "--discovery", str(tmp_path / "discovery.json"),
                       "--posts-dir", str(tmp_path / "posts")]) == 0
 
@@ -282,7 +282,7 @@ def test_bad_content_exits_non_zero_and_writes_nothing(tmp_path, capsys):
     content = make_content(discovery)
     content["modules"] = content["modules"][:1]
     assert ngen.main(write_inputs(tmp_path, discovery, content)) == 1
-    assert "bob-gadget" in capsys.readouterr().err and not list((tmp_path / "posts").glob("*.md"))
+    assert "bob-gadget" in capsys.readouterr().err and not list((tmp_path / "posts").rglob("*.md"))
     content = make_content(discovery)
     content["modules"][0]["description"] = "x" * 700 + ". Two."
     assert ngen.main(write_inputs(tmp_path, discovery, content)) == 1
@@ -295,7 +295,7 @@ def test_bad_content_exits_non_zero_and_writes_nothing(tmp_path, capsys):
 def test_validate_exits_non_zero_on_a_bad_post_also_as_a_subprocess(tmp_path, capsys):
     discovery = make_discovery(BASIC)
     assert ngen.main(write_inputs(tmp_path, discovery)) == 0
-    post_path = next((tmp_path / "posts").glob("*.md"))
+    post_path = next((tmp_path / "posts").rglob("*.md"))
     post_path.write_text(post_path.read_text(encoding="utf-8") + "\n{{LEFT_OVER}}\n", encoding="utf-8")
     args = ["--validate", str(post_path), "--discovery", str(tmp_path / "discovery.json"), "--posts-dir", str(tmp_path / "posts")]
     assert ngen.main(args) == 1 and "placeholder tokens" in capsys.readouterr().err
@@ -307,7 +307,7 @@ def test_validate_exits_non_zero_on_a_bad_post_also_as_a_subprocess(tmp_path, ca
 def test_a_post_that_does_not_validate_after_generation_exits_non_zero(tmp_path, capsys):
     discovery = make_discovery(BASIC)
     args = write_inputs(tmp_path, discovery)
-    (tmp_path / "posts" / "2026-10 October 2026 New Modules on Puppet Forge.md").write_text(
+    (new_modules_posts(tmp_path / "posts") / "2026-10 October 2026 New Modules on Puppet Forge.md").write_text(
         "[x](https://forge.puppet.com/modules/alice/widget)", encoding="utf-8")        # alice/widget is already featured
     assert ngen.main(args) == 1 and "already featured" in capsys.readouterr().err
 

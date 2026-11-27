@@ -149,6 +149,7 @@ import new_modules_discover as ndisc  # noqa: E402
 import new_modules_generate as ngen  # noqa: E402
 from lib import new_module_discovery as nmd  # noqa: E402
 from lib import new_module_filters as nmf  # noqa: E402
+from lib import posts_layout  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ngen.DEFAULT_TEMPLATE.read_text(encoding="utf-8")
@@ -203,7 +204,15 @@ def generate(discovery, content=None):
     return ngen.generate_post(TEMPLATE, discovery, content or make_content(discovery), "November", 2026)
 
 
+def new_modules_posts(posts_root):
+    """The new-modules folder under a posts root, created if missing."""
+    folder = posts_layout.new_modules_posts_dir(posts_root)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
 def failures(post, discovery, tmp_path, **kwargs):
+    new_modules_posts(tmp_path)
     return ngen.validate_post(post, discovery, posts_dir=tmp_path, **kwargs)
 
 

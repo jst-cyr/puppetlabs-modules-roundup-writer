@@ -11,8 +11,8 @@ in one line before starting.
 Follow the `new-modules-roundup` skill from Step 0 through Step 6. In particular:
 
 - Run every script from the repo root using `.venv\Scripts\python.exe`.
-- This is a separate pipeline from `/roundup`. Its post sits next to the roundup post for the
-  same month in `posts/`, and the two are told apart by file name.
+- This is a separate pipeline from `/roundup`. Its posts live in their own folder,
+  `posts/new-modules-on-puppet-forge/`, apart from the roundup posts.
 - Spotlights are **operator-requested only**. Only the slugs named after `--spotlight` above
   get one. If there is no `--spotlight`, leave `spotlights` empty, and never pick modules
   yourself.

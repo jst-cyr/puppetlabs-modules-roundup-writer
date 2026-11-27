@@ -172,7 +172,7 @@ scripts/
     changelog_parse.py           # NEW — extracted parsing half of 02_fetch_release_notes.py
     external_docs.py             # NEW — extracted MadCap/generic docs parsing from 02
     contributor_classification.py # NEW — extracted from 05_count_contributions.py
-    posts_attribution_cache.py   # NEW — mines posts/*.md for resolved PR→author credits
+    posts_attribution_cache.py   # NEW — mines posts/puppetlabs-modules-roundup/*.md for resolved PR→author credits
   01_discover_modules.py         # refactored to use lib/release_sources.py (behavior-preserving)
   02_fetch_release_notes.py      # refactored to use lib/changelog_parse.py + lib/external_docs.py
   05_count_contributions.py      # refactored to use lib/contributor_classification.py
@@ -271,7 +271,7 @@ than accidental.
 
 ```python
 def build_pr_author_cache(posts_dir=Path("posts")) -> Dict[str, str]:
-    """Scan posts/*.md for '[#N](pull-url) ([login](...))' pairs → {pr_url: login}.
+    """Scan posts_dir/puppetlabs-modules-roundup/*.md for '[#N](pull-url) ([login](...))' pairs → {pr_url: login}.
     No network calls."""
 ```
 

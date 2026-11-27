@@ -145,7 +145,7 @@ class ReleaseRow:
 class AttributionResolver:
     """Resolves a changelog bullet to a classified contribution.
 
-    Resolution order: inline credit already in the bullet -> the posts/*.md
+    Resolution order: inline credit already in the bullet -> the posts/puppetlabs-modules-roundup/*.md
     attribution cache -> a live GitHub lookup (unless the circuit breaker has
     tripped or live lookups are disabled). Tracks resolution-source stats and
     unknown handles for the run summary.
@@ -537,7 +537,7 @@ def main():
     parser.add_argument(
         '--posts-dir',
         default=str(DEFAULT_POSTS_DIR),
-        help='Path to posts/ directory used to seed the PR-author attribution cache',
+        help='Path to posts/ directory; its puppetlabs-modules-roundup/ folder seeds the PR-author attribution cache',
     )
     parser.add_argument(
         '--no-github-lookups',
@@ -566,7 +566,11 @@ def main():
     release_sources_config = load_release_sources_config(Path(args.config))
     internal_set, community_set = contributor_classification.load_classification(Path(args.contributors_config))
 
-    posts_cache = posts_attribution_cache.build_pr_author_cache(Path(args.posts_dir))
+    try:
+        posts_cache = posts_attribution_cache.build_pr_author_cache(Path(args.posts_dir))
+    except FileNotFoundError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        sys.exit(1)
     print(f"Mined {len(posts_cache)} PR->author credits from {args.posts_dir}", file=sys.stderr)
 
     session = http_common.make_session()

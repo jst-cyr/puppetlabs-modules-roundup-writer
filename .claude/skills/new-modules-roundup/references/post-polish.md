@@ -1,6 +1,6 @@
 # Reviewing and validating the generated post (Step 5)
 
-**Claude never edits the post's prose.** The generated file in `posts/` is read-only for you. The opening
+**Claude never edits the post's prose.** The generated file in `posts/new-modules-on-puppet-forge/` is read-only for you. The opening
 and the closing come from the template, and every module description comes from the content YAML.
 So the only way to change what the post says is to **edit the content YAML and
 regenerate**. The person publishing the post is free to edit their own copy by hand, and
@@ -65,7 +65,7 @@ config or the discovery JSON) and regenerate:
 ## What `--validate` checks, and what it doesn't
 
 ```powershell
-.venv\Scripts\python.exe scripts\new_modules_generate.py --validate "posts\{year}-{MM} {Month} {year} New Modules on Puppet Forge.md" --discovery data\{month}_{year}_new_modules.json
+.venv\Scripts\python.exe scripts\new_modules_generate.py --validate "posts\new-modules-on-puppet-forge\{year}-{MM} {Month} {year} New Modules on Puppet Forge.md" --discovery data\{month}_{year}_new_modules.json
 ```
 
 It exits 0 on success and 1 with the list of problems otherwise. Add `--allow-link URL` (repeatable) for
