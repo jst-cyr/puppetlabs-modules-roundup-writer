@@ -1,6 +1,6 @@
 # New Open Source Modules on Puppet Forge – {{MONTH_NAME}} {{YEAR}}
 
-**Tags:** #puppet #community
+**Tags:** #puppet #opensource
 
 Welcome to the {{MONTH_NAME}} {{YEAR}} recap of new modules, where we shine a light on the open source modules the Puppet community published for the first time to the [Puppet Forge](https://forge.puppet.com). Every one of these modules is the result of someone deciding to share their work with the rest of us.
 
