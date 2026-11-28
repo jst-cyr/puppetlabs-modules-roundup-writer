@@ -153,6 +153,14 @@ from lib import posts_layout  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ngen.DEFAULT_TEMPLATE.read_text(encoding="utf-8")
+# The template's skeleton, read the way the generator reads it. Tests take headings and the title from here, so
+# rewording one in the template needs no test change.
+STRUCTURE = ngen.parse_structure(TEMPLATE)
+SPOTLIGHT_H = STRUCTURE.heading("spotlight").line
+LIST_H = STRUCTURE.heading("list").line
+TAIL_H = STRUCTURE.heading("tail").line
+DISCLOSURE_H = STRUCTURE.heading("disclosure").line
+OTHER_H = [h.line for h in STRUCTURE.headings if h.key.startswith("section:")]     # between the tail and the disclosure
 CFG = nmf.normalize_config({})
 NOV = nmd.month_window(2026, 11)
 LABELS = {"puppet": "Puppet Core"}

@@ -505,6 +505,10 @@ entities, single-line descriptions and highlights, and the length limits in `con
   its own final paragraph of the intro
 - author link `[{author_name}](https://forge.puppet.com/modules/{owner})`
 - all HTML comments stripped, and a failure if any `{{` token remains
+- the title (H1, currently "New Open Source Modules on Puppet Forge – {Month} {Year}"), the `**Tags:**` line, every
+  `##` heading and the intro's closing line taken from the template, never from the code: `parse_structure()` finds
+  each section by what it holds (the Spotlight section holds `{{SPOTLIGHT_TITLE_1}}`, the list holds `{{OWNER_1}}`, the
+  last `##` is the disclosure), so rewording one needs no code change
 - the AI Disclosure emitted exactly as the template has it (no copy in Python)
 
 The post is written to `posts/new-modules-on-puppet-forge/{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`
@@ -514,12 +518,12 @@ reminder that the person publishing should reword the "This month" sentence by h
 look at the list!" as the intro's final paragraph).
 
 `--validate` checks a finished or hand-edited post: no tokens or comments, no Liquid marker (`{%`) anywhere,
-each template heading once and in order, a block for every included module and none for an excluded one,
+the title (the template's H1 with the post's month and year, and only one H1), the template's `**Tags:**` line, each
+template `##` heading exactly once and in the template's order (only Spotlight may be absent), a block for every included module and none for an excluded one,
 first-release order, Forge and author links, "Published earlier" lines on exactly the earlier arrivals and with
 exactly the fixed wording, the
 intro sentence present exactly when needed, "Let's take a look at the list!" as the intro's final paragraph
-(and only once), nothing already featured in another post (this post excluded), and
-the AI Disclosure heading. It also checks **every link in the post**: in a module's block only the Forge or that
+(and only once), and nothing already featured in another post (this post excluded). It also checks **every link in the post**: in a module's block only the Forge or that
 module's own source URL, and everywhere else the Forge, a link the template itself carries (derived from the
 template, `--template`), or a link passed with `--allow-link URL` (repeatable, for related articles added by hand).
 Links written with a space before the `(`, images, reference definitions, bare URLs, bare `www.` addresses and email

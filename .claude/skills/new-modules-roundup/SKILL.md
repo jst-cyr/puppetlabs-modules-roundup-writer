@@ -138,6 +138,10 @@ outside the plain-prose allowlist, a spotlight `usage` field, or an `intro_hook`
 exists), not the post. Warnings (a description outside 2-3 sentences, a bare "Puppet" used for the
 product) don't fail the run, so read them and fix them.
 
+The post's title, tags line, `##` headings and the intro's closing line come from the template (the H1 reads
+"New Open Source Modules on Puppet Forge – {Month} {Year}" today), and `--validate` checks the post against the same
+template, so never retype them. The file name keeps "New Modules on Puppet Forge" regardless of the title.
+
 If the script prints a launch-post note, the "This month" sentence needs rewording by the user, since it
 comes from the template. Report that; don't edit the post yourself. (Their rewording must keep "Let's take
 a look at the list!" as its own final paragraph of the intro; `--validate` checks that.)

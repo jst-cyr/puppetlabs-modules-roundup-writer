@@ -70,7 +70,7 @@ fuller **spotlight** write-up only when the operator asks for one.
 | Filter calibration | While the rules are being tuned, every run produces a **filter report**: each excluded module, the rule that excluded it, and the evidence. Reviews continue until the algorithm is trusted (see [Calibration](#calibration-and-rollout)). |
 | Depth | **Medium.** Every module gets a 2–3 sentence description, author credit, Forge and source links, and key facts. |
 | Spotlights | **Off by default, operator-requested only.** The pipeline assumes there are no spotlights and never picks modules to spotlight itself. If the operator names one or more modules to spotlight, those get a fuller write-up in a Spotlight section. With none named, the section is omitted. |
-| Series name | **"New Modules on Puppet Forge – {Month} {Year}"**. "Puppet" stays in the name for search keywords and to distinguish it from other software called "Forge". |
+| Series name | **Pipeline and file names: "New Modules on Puppet Forge"**. **The post's H1: "New Open Source Modules on Puppet Forge – {Month} {Year}"** (changed after the first draft). "Puppet" stays in the name for search keywords and to distinguish it from other software called "Forge". "Open Source" stays in the title for every post: it explains the public-source criterion (a module whose source can't be opened is left out). The file name keeps "New Modules on Puppet Forge" because the featured-set lookup (`posts_featured.POST_GLOB`) and the skills match that file name against the posts already committed; the featured-set parser never reads the title, so both H1 wordings work. |
 | Ordering | **By first-release timestamp, newest first**, with ties broken by slug (A to Z). The module listing and any spotlights both use this order. Newest first because the earlier arrivals of a catch-up would otherwise bury the month's news. Nothing about the name, owner, category or any badge affects placement, so there's no advantage in an `aaaa` username. |
 | Author credit | The owner's Forge **display name** (for example "Vox Pupuli", not `puppet`), linked to `https://forge.puppet.com/modules/{username}`, the Forge's listing of all that user's modules. Falls back to the username when there's no display name (see [finding 9](#verified-findings)). |
 | Employee accounts | Perforce Puppet employees publishing under personal accounts are **treated exactly like any other community member**: no marker and no special handling. |
@@ -829,7 +829,10 @@ Generation:
    - each spotlight slug appears in `modules` (and so is an included module)
    - each description is 1–4 sentences (warn outside 2–3)
    - there are at most 3 highlights per module
-3. Fill the template.
+3. Fill the template. The template is the source of truth for the post's skeleton: `parse_structure()` reads the
+   H1, the `**Tags:**` line, every `##` heading (in order) and the intro's closing line from it, finding each section
+   by what it holds (`{{SPOTLIGHT_TITLE_1}}`, `{{OWNER_1}}`, the last `##` being the AI Disclosure) rather than by
+   its words, so rewording any of them needs no code change.
    - Debut modules and catch-up modules go in **one list**. Catch-up entries get the
      "Published earlier" line, and the intro gets its sentence about earlier arrivals, only
      when there is at least one. The "This month" sentence counts all modules in the list and
@@ -852,10 +855,13 @@ Generation:
 `--validate` runs the post-polish checks against an edited post:
 
 - no `{{`/`}}` tokens remain
+- the title is the template's H1 with the post's month and year (one H1 only), and the tags line is the template's
+- every `##` heading the template has appears exactly once and in the template's order (Spotlight is the only
+  optional one); all are derived from the template, so rewording a heading needs no code change
 - every included module still has a block, and no excluded module appears
 - modules are still in first-release order, newest first (hand edits can reorder them)
 - every module block has a Forge link and an author link to `forge.puppet.com/modules/{owner}`
-- the AI Disclosure section is present
+- the AI Disclosure section (the template's last `##` heading) is present
 - every catch-up module has its "Published earlier" line with exactly the fixed wording for its
   first-release month, no other module does, and the intro's earlier-arrivals sentence is present exactly when at least one catch-up module is
   included

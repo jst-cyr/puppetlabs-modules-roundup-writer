@@ -12,7 +12,8 @@ import pytest
 
 import new_modules_generate as ngen
 from helpers import (PHISH, TWO, content_errors, corpus, discovery_for, entry, every_field, failures, generate, hostile,
-                     make_content, make_discovery, debut, new_modules_posts, spotlight, write_inputs, ROOT, TEMPLATE)
+                     make_content, make_discovery, debut, new_modules_posts, spotlight, write_inputs, ROOT, TEMPLATE,
+                     LIST_H, SPOTLIGHT_H)
 from lib import new_module_discovery as nmd
 from lib import new_module_filters as nmf
 from lib import posts_featured
@@ -135,7 +136,7 @@ def test_an_empty_usage_key_is_harmless_and_renders_no_code():
     assert content_errors(content) == []
     post = generate(discovery_for(hostile(), users={"mallory": {"display_name": "Mallory"}}),
                     {"month": "November", "year": 2026, **content})
-    spot = post[post.index("## Spotlight"):post.index(ngen.LIST_HEADING)]
+    spot = post[post.index(SPOTLIGHT_H):post.index(LIST_H)]
     assert "`" not in spot and "### A title" in spot
 
 

@@ -28,16 +28,24 @@ spotlight block as patterns and repeats them, removes the conditional pieces tha
 don't apply, fills every {{PLACEHOLDER}}, and strips all HTML comments from the
 result. The AI Disclosure section is emitted exactly as the template has it, so
 there is no second copy to keep in sync.
+
+The template is also the source of truth for the post's skeleton. parse_structure() reads
+the H1, the **Tags:** line, every "##" heading (in order) and the intro's closing line from
+it, finding each section by what it holds rather than by its words, and --validate checks
+a post against the same structure. Rewording any of those in the template needs no code
+change. (File names keep "New Modules on Puppet Forge" whatever the title says.)
 """
 
 import argparse
+import calendar
 import json
 import re
 import sys
 import unicodedata
 from datetime import date, datetime
+from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
 
 try:
     import yaml
@@ -56,14 +64,9 @@ EXIT_OK = 0
 EXIT_FAILED = 1
 
 MAX_HIGHLIGHTS = 3
-LIST_HEADING = "## New Puppet Forge Modules for"
-TAIL_HEADING = "## How Modules Make This List"
-SPOTLIGHT_HEADING = "## Spotlight"
-DISCLOSURE_HEADING = "## 🤖 AI Disclosure"
 PUBLISHED_EARLIER_MARKER = "⏪ ***Published earlier:***"
 
 NO_NEW_MODULES_SENTENCE = "No new module met the bar this month."
-LIST_INVITATION = "Let's take a look at the list!"      # always the intro's own, final paragraph
 
 _COMMENT_RE = re.compile(r'<!--.*?-->', re.DOTALL)
 _TOKEN_RE = re.compile(r'\{\{|\}\}')
@@ -103,9 +106,6 @@ def count_sentences(text: str) -> int:
     return len([s for s in _SENTENCE_SPLIT_RE.split(' '.join(str(text).split())) if s.strip()])
 
 
-STRUCTURE_HEADING_TEXTS = ["Spotlight", "New Puppet Forge Modules for", "How Modules Make This List",
-                           "Publish Your Own", "Until Next Time!", "AI Disclosure"]
-
 # Written text is plain prose. The main rule is a CHARACTER ALLOWLIST (see disallowed_characters):
 # letters, numbers, spaces, combining marks and a short list of punctuation. Nothing in that set can
 # make a link, image, Liquid tag, HTML tag, heading, emphasis, code span or fence in any Markdown
@@ -127,15 +127,114 @@ ALLOWED_TEXT_HINT = ("Write plain prose: letters, digits and spaces, and only th
 
 
 def template_headings(template: str) -> List[str]:
-    """Heading texts in the template (placeholders dropped), plus the fixed structural ones."""
-    found = list(STRUCTURE_HEADING_TEXTS)
+    """Heading texts in the template (placeholders dropped; a heading with a leading emoji is also tried without it).
+
+    Written text may not contain any of these after a '#' (see text_rule_errors). Derived from the template,
+    so a reworded heading needs no code change.
+    """
+    found: List[str] = []
     for line in strip_comments(template).splitlines():
         match = re.match(r'^#{1,6}\s+(.+?)\s*$', line)
-        if match:
-            text = match.group(1).split('{{')[0].strip()
-            if text and text not in found:
-                found.append(text)
+        if not match:
+            continue
+        text = match.group(1).split('{{')[0].strip()
+        for variant in (text, re.sub(r'^[^A-Za-z0-9]+', '', text)):
+            if variant and variant not in found:
+                found.append(variant)
     return found
+
+
+@lru_cache(maxsize=None)
+def _default_template_text() -> str:
+    return DEFAULT_TEMPLATE.read_text(encoding='utf-8')
+
+
+def default_heading_texts() -> List[str]:
+    """template_headings of the shipped template, for callers that are not handed a template."""
+    return template_headings(_default_template_text())
+
+
+# ---------------------------------------------------------------------------
+# Template structure: title, tags line, headings, closing line of the intro
+# ---------------------------------------------------------------------------
+
+class Heading(NamedTuple):
+    key: str      # 'spotlight', 'list', 'tail', 'disclosure', or 'section:<line>' for the ones in between
+    line: str     # the heading as the template writes it, cut before its first {{token}} (so '## New ... for')
+    prefix: bool  # True when the template heading carries tokens, so a post's heading only has to start with `line`
+
+
+class TemplateStructure(NamedTuple):
+    title: str                      # the H1 line with its tokens, e.g. '# New ... - {{MONTH_NAME}} {{YEAR}}'
+    tags: Optional[str]             # the '**Tags:** ...' line, or None when the template has none
+    headings: Tuple[Heading, ...]   # every H2, in template order
+    invitation: str                 # the intro's final paragraph (the invitation to read the list)
+
+    def heading(self, key: str) -> Heading:
+        return next(h for h in self.headings if h.key == key)
+
+
+OPTIONAL_HEADING_KEYS = frozenset({'spotlight'})     # the only template section a post may leave out
+
+
+def parse_structure(template: str) -> TemplateStructure:
+    """Read the post's skeleton from the template, so a wording change there needs no code change.
+
+    Roles are found by what a section holds, not by its words: the Spotlight section is the H2 holding the
+    spotlight tokens, the list is the H2 holding the module-block tokens, 'tail' is the H2 right after the
+    list and the disclosure is the last H2. Raises GenerationError when the template can't carry the pipeline.
+    """
+    lines = strip_comments(template).splitlines()
+    title = next((l.strip() for l in lines if re.match(r'^# \S', l)), None)
+    if title is None:
+        raise GenerationError("template has no title line ('# ...')")
+    tags = next((l.strip() for l in lines if l.startswith('**Tags:**')), None)
+
+    h2_at = [i for i, l in enumerate(lines) if re.match(r'^## \S', l)]
+    if not h2_at:
+        raise GenerationError("template has no '##' headings")
+    ends = h2_at[1:] + [len(lines)]
+    bodies = ['\n'.join(lines[start:end]) for start, end in zip(h2_at, ends)]
+    spot_n = next((n for n, b in enumerate(bodies) if '{{SPOTLIGHT_TITLE_1}}' in b), None)
+    list_n = next((n for n, b in enumerate(bodies) if '{{OWNER_1}}' in b), None)
+    if spot_n is None:
+        raise GenerationError("template is missing the Spotlight section (the '##' section holding {{SPOTLIGHT_TITLE_1}})")
+    if list_n is None:
+        raise GenerationError("template is missing the module list section (the '##' section holding {{OWNER_1}})")
+    if spot_n >= list_n:
+        raise GenerationError("template has the Spotlight section after the module list; it must come first")
+    if len(h2_at) - list_n < 3:
+        raise GenerationError("template needs a section after the module list, then a closing AI Disclosure section")
+
+    headings: List[Heading] = []
+    for n, i in enumerate(h2_at):
+        raw = lines[i].strip()
+        prefix = '{{' in raw
+        line = raw.split('{{')[0].rstrip() if prefix else raw
+        key = ('spotlight' if n == spot_n else 'list' if n == list_n else 'tail' if n == list_n + 1
+               else 'disclosure' if n == len(h2_at) - 1 else f'section:{line}')
+        headings.append(Heading(key, line, prefix))
+    if len({h.line for h in headings}) != len(headings):
+        raise GenerationError("template has two '##' headings with the same text")
+
+    paragraphs = [p.strip() for p in re.split(r'\n[ \t]*\n', '\n'.join(lines[:h2_at[0]])) if p.strip()]
+    intro = [p for p in paragraphs if p != title and p != tags and not p.startswith(title + '\n')]
+    if not intro:
+        raise GenerationError("template has no intro paragraph before its first '##' heading")
+    return TemplateStructure(title, tags, tuple(headings), intro[-1])
+
+
+@lru_cache(maxsize=None)
+def default_structure() -> TemplateStructure:
+    return parse_structure(_default_template_text())
+
+
+def title_regex(structure: TemplateStructure) -> 're.Pattern[str]':
+    """A regex for a filled-in title line: the template's H1 with a month name and a four-digit year as wildcards."""
+    months = '|'.join(calendar.month_name[m] for m in range(1, 13))
+    wildcards = {'{{MONTH_NAME}}': f'(?:{months})', '{{YEAR}}': r'[0-9]{4}'}
+    return re.compile('^' + ''.join(
+        wildcards.get(part, re.escape(part)) for part in re.split(r'(\{\{\w+\}\})', structure.title)) + '$')
 
 
 def normalize_text(text: Any) -> str:
@@ -235,7 +334,7 @@ def validate_content(
     set; all three default to the shipped values.
     """
     limits = {**nmf.DEFAULT_CONFIG['content_limits'], **(limits or {})}
-    heading_texts = heading_texts or STRUCTURE_HEADING_TEXTS
+    heading_texts = heading_texts if heading_texts is not None else default_heading_texts()
     errors: List[str] = []
     warnings: List[str] = []
 
@@ -328,12 +427,31 @@ def _find(text: str, needle: str, what: str, start: int = 0) -> int:
     return index
 
 
-def split_template(template: str) -> Dict[str, str]:
-    """Cut the template into header, spotlight pattern, list intro, module-block pattern and tail."""
-    spot_start = _find(template, SPOTLIGHT_HEADING, "the Spotlight section")
-    list_start = _find(template, LIST_HEADING, "the module list heading", spot_start)
+def heading_regex(heading: Heading) -> 're.Pattern[str]':
+    """Matches the heading as a whole line (for a heading with tokens, a line that starts with its fixed text)."""
+    return re.compile('^' + re.escape(heading.line) + (r'[^\n]*' if heading.prefix else r'[ \t]*') + '$', re.MULTILINE)
+
+
+def _heading_offset(template: str, structure: TemplateStructure, key: str, start: int = 0) -> int:
+    """Offset of a template heading, ignoring anything inside an HTML comment."""
+    heading = structure.heading(key)
+    blanked = _COMMENT_RE.sub(lambda m: re.sub(r'[^\n]', ' ', m.group(0)), template)
+    match = heading_regex(heading).search(blanked, start)
+    if not match:
+        raise GenerationError(f"template is missing the heading {heading.line!r}")
+    return match.start()
+
+
+def split_template(template: str, structure: Optional[TemplateStructure] = None) -> Dict[str, str]:
+    """Cut the template into header, spotlight pattern, list intro, module-block pattern and tail.
+
+    The cut points are the template's own headings (see parse_structure), so rewording one changes nothing here.
+    """
+    structure = structure or parse_structure(template)
+    spot_start = _heading_offset(template, structure, 'spotlight')
+    list_start = _heading_offset(template, structure, 'list', spot_start)
     block_start = _find(template, "### {{OWNER_1}}", "the first module block", list_start)
-    tail_start = _find(template, TAIL_HEADING, "the 'How Modules Make This List' section", block_start)
+    tail_start = _heading_offset(template, structure, 'tail', block_start)
 
     spotlight = template[spot_start:list_start]
     first = _find(spotlight, "### {{SPOTLIGHT_TITLE_1}}", "the first spotlight block")
@@ -390,7 +508,7 @@ def _checked_text(label: str, text: Any, allowed_punctuation: Optional[str], lim
     """
     body = normalize_text(text)
     errors = text_rule_errors(label, body, 'line', nmf.DEFAULT_CONFIG['content_limits'][limit_key],
-                              STRUCTURE_HEADING_TEXTS, allowed_punctuation)
+                              default_heading_texts(), allowed_punctuation)
     if errors:
         raise GenerationError('; '.join(errors))
     return body
@@ -572,7 +690,8 @@ def generate_post(
     allowed_punctuation: Optional[str] = None,
 ) -> str:
     """Fill the template. Content and discovery are assumed to have passed validate_content."""
-    parts = split_template(template)
+    structure = parse_structure(template)
+    parts = split_template(template, structure)
     modules = included_modules(discovery)
     if not modules:
         raise GenerationError("no included modules: this is an empty month, so no post is generated")
@@ -590,7 +709,7 @@ def generate_post(
     sections = [header.rstrip('\n')]
     if spotlights:
         blocks = [render_spotlight_block(parts['spotlight_block'], by_slug[s['slug']], s) for s in spotlights]
-        sections.append(SPOTLIGHT_HEADING + "\n\n" + "\n\n".join(blocks))
+        sections.append(structure.heading('spotlight').line + "\n\n" + "\n\n".join(blocks))
 
     # The template's own text (header, list intro, tail) gets the month tokens. Module and spotlight
     # blocks were filled on their own above, so untrusted text in them is never scanned for tokens.
@@ -619,17 +738,6 @@ def generate_post(
 
 _BLOCK_HEADING_RE = re.compile(r'^### ([A-Za-z0-9_-]+)/([A-Za-z0-9_]+)(?:[ \t]+\S+)?[ \t]*$', re.MULTILINE)
 
-PUBLISH_HEADING = "## Publish Your Own"
-UNTIL_HEADING = "## Until Next Time!"
-# The template's own H2 headings, in the order they appear: (key, heading text, matches as a prefix).
-_H2_ORDER = [
-    ('spotlight', SPOTLIGHT_HEADING, False),
-    ('list', LIST_HEADING, True),
-    ('tail', TAIL_HEADING, False),
-    ('publish', PUBLISH_HEADING, False),
-    ('until', UNTIL_HEADING, False),
-    ('disclosure', DISCLOSURE_HEADING, False),
-]
 
 _FENCE_OPEN_RE = re.compile(r'^ {0,3}(`{3,}|~{3,})(.*)$')
 _FENCE_CLOSE_RE = re.compile(r'^ {0,3}(`{3,}|~{3,})[ \t]*$')
@@ -845,19 +953,19 @@ def _is_forge_url(target: str) -> bool:
     return bool(_FORGE_URL_RE.match(target))
 
 
-def find_headings(masked: str) -> Dict[str, List[int]]:
-    """Offsets of each template H2 heading, matched as a whole line outside code (never as a substring)."""
-    found: Dict[str, List[int]] = {}
-    for key, heading, prefix in _H2_ORDER:
-        body = re.escape(heading) + (r'[^\n]*' if prefix else r'[ \t]*')
-        found[key] = [m.start() for m in re.finditer(r'^' + body + r'$', masked, re.MULTILINE)]
-    return found
+def find_headings(masked: str, structure: Optional[TemplateStructure] = None) -> Dict[str, List[int]]:
+    """Offsets of each template H2 heading, matched as a whole line outside code (never as a substring).
+
+    Keyed by the heading's role (see parse_structure). `structure` defaults to the shipped template's.
+    """
+    structure = structure or default_structure()
+    return {h.key: [m.start() for m in heading_regex(h).finditer(masked)] for h in structure.headings}
 
 
-def locate_sections(post: str) -> Dict[str, Any]:
+def locate_sections(post: str, structure: Optional[TemplateStructure] = None) -> Dict[str, Any]:
     """The masked post and where its template sections are. Used by validate_post and the tests."""
     masked, unclosed = mask_code(post)
-    headings = find_headings(masked)
+    headings = find_headings(masked, structure)
     list_pos = headings['list'][0] if headings['list'] else None
     tail_pos = None
     if list_pos is not None:
@@ -952,6 +1060,37 @@ def definition_failures(post: str, allowed_links: Set[str]) -> List[str]:
     return failures
 
 
+def title_and_tags_failures(masked: str, structure: TemplateStructure, discovery: Dict[str, Any]) -> List[str]:
+    """The post's single H1 must be the template's title with the month and year filled in, and the tags line
+    the template's own. `masked` is the post with code blanked, so a '#' line in a code block isn't a title."""
+    failures: List[str] = []
+    titles = re.findall(r'^# [^\n]*$', masked, re.MULTILINE)
+    if not titles:
+        failures.append(f"the title is missing; the post must start with the template's title, '{structure.title}'")
+    else:
+        if len(titles) > 1:
+            failures.append(f"there are {len(titles)} '# ' title lines; the post has exactly one")
+        expected: Optional[str] = None
+        try:
+            _num, month_name, year = window_month(discovery, None, None)
+            expected = _fill(structure.title, {'MONTH_NAME': month_name, 'YEAR': str(year)})
+        except (GenerationError, ValueError):
+            pass          # a window spanning several months: any month and year will do
+        title = titles[0].rstrip()
+        if expected is not None:
+            if title != expected:
+                failures.append(f"the title is '{title}' but the template's title for this month reads '{expected}'")
+        elif not title_regex(structure).match(title):
+            failures.append(f"the title is '{title}' but the template's title reads '{structure.title}' "
+                            "(with a month name and a year)")
+    if structure.tags is not None:
+        count = len(re.findall(r'^' + re.escape(structure.tags) + r'[ \t]*$', masked, re.MULTILINE))
+        if count != 1:
+            failures.append(f"the tags line '{structure.tags}' must appear exactly once, as the template has it "
+                            f"(found {count})")
+    return failures
+
+
 def validate_post(
     post: str,
     discovery: Dict[str, Any],
@@ -962,13 +1101,15 @@ def validate_post(
 ) -> List[str]:
     """Checks for a generated (and possibly hand-edited) post. Returns failures; empty means pass.
 
-    `template_text` (default: the shipped template) supplies the set of links that may appear outside the
-    module blocks, and `allowed_links` adds links the person has put in by hand (see --allow-link).
+    `template_text` (default: the shipped template) supplies everything structural: the title and tags line,
+    the H2 headings and their order, the intro's closing line and the set of links that may appear outside
+    the module blocks. `allowed_links` adds links the person has put in by hand (see --allow-link).
     """
     failures: List[str] = []
-    if template_text is None and DEFAULT_TEMPLATE.exists():
-        template_text = DEFAULT_TEMPLATE.read_text(encoding='utf-8')
-    allowed = with_www_forms(template_links(template_text or '') | set(allowed_links))
+    if template_text is None:
+        template_text = _default_template_text()
+    structure = parse_structure(template_text)
+    allowed = with_www_forms(template_links(template_text) | set(allowed_links))
 
     if _TOKEN_RE.search(post):
         failures.append("'{{' or '}}' placeholder tokens remain")
@@ -985,21 +1126,23 @@ def validate_post(
     failures.extend(definition_failures(post, allowed))
 
     # The post is masked ONCE (code blanked, offsets kept) and every section below is a slice of it.
-    found = locate_sections(post)
+    found = locate_sections(post, structure)
     masked, unclosed, headings = found['masked'], found['unclosed'], found['headings']
 
-    for key, heading, _prefix in _H2_ORDER:
-        if len(headings[key]) > 1:
-            failures.append(f"the '{heading}' heading appears {len(headings[key])} times; "
+    failures.extend(title_and_tags_failures(masked, structure, discovery))
+
+    # Every H2 the template has appears exactly once, in the template's order. Only Spotlight may be absent.
+    for heading in structure.headings:
+        count = len(headings[heading.key])
+        if count > 1:
+            failures.append(f"the '{heading.line}' heading appears {count} times; "
                             "each template heading must appear exactly once, on its own line")
-    if not headings['disclosure']:
-        failures.append(f"the AI Disclosure section is missing (expected a '{DISCLOSURE_HEADING}' heading)")
-    if not headings['tail']:
-        failures.append(f"the '{TAIL_HEADING}' section is missing")
-    firsts = [(headings[key][0], heading) for key, heading, _p in _H2_ORDER if headings[key]]
-    if [h for _, h in firsts] != [h for _, h in sorted(firsts)]:
+        elif count == 0 and heading.key not in OPTIONAL_HEADING_KEYS and heading.key != 'list':
+            failures.append(f"the '{heading.line}' section is missing (expected it as a '##' heading on its own line)")
+    firsts = [(headings[h.key][0], h.line) for h in structure.headings if headings[h.key]]
+    if [line for _, line in firsts] != [line for _, line in sorted(firsts)]:
         failures.append("the template headings are out of order; expected " + ', '.join(
-            heading for key, heading, _p in _H2_ORDER if headings[key]))
+            h.line for h in structure.headings if headings[h.key]))
 
     modules = discovery.get('modules', [])
     included = included_modules(discovery)
@@ -1010,7 +1153,7 @@ def validate_post(
 
     list_pos, tail_pos, spot_pos = found['list'], found['tail'], found['spotlight']
     if list_pos is None:
-        failures.append(f"the module list section ('{LIST_HEADING} ...') is missing")
+        failures.append(f"the module list section ('{structure.heading('list').line} ...') is missing")
         section = ''
     else:
         section = masked[list_pos:tail_pos if tail_pos is not None else len(masked)]
@@ -1077,11 +1220,11 @@ def validate_post(
     if h2_positions:
         first_h2 = min(h2_positions)
         paragraphs = [p.strip() for p in re.split(r'\n[ \t]*\n', post[:first_h2]) if p.strip()]
-        if not paragraphs or paragraphs[-1] != LIST_INVITATION:
-            failures.append(f"the intro must end with \"{LIST_INVITATION}\" as its own final paragraph, "
+        if not paragraphs or paragraphs[-1] != structure.invitation:
+            failures.append(f"the intro must end with \"{structure.invitation}\" as its own final paragraph, "
                             "right before the first '##' heading")
-    if post.count(LIST_INVITATION) > 1:
-        failures.append(f"\"{LIST_INVITATION}\" appears {post.count(LIST_INVITATION)} times; it belongs once, "
+    if post.count(structure.invitation) > 1:
+        failures.append(f"\"{structure.invitation}\" appears {post.count(structure.invitation)} times; it belongs once, "
                         "at the end of the intro")
 
     # Spotlights: only included modules, in first-release order (newest first, the same as the list).

@@ -2,10 +2,11 @@
 Liquid or an excluded or repeated module. Hostile edits live in tests/data/hostile_strings.yaml.
 """
 
+import json
 import time
 
 import new_modules_generate as ngen
-from helpers import (TEMPLATE, corpus, debut, discover, discovery_for, discovery_from, failures, generate,
+from helpers import (DISCLOSURE_H, OTHER_H, SPOTLIGHT_H, STRUCTURE, TAIL_H, TEMPLATE, corpus, debut, discover, discovery_for, discovery_from, failures, generate,
                      good, hostile, make_content, make_discovery, make_module, new_modules_posts, post_for, release)
 from lib import new_module_safety as safety
 
@@ -37,7 +38,8 @@ def test_harmless_hand_edits_still_validate(tmp_path):
     discovery, post = good(tmp_path)
     for case in CORPUS["post_accept"]:
         assert failures(edit(post, BLOCK, case["payload"]), discovery, tmp_path) == [], case
-    assert "`metadata.json`" in post.split(ngen.TAIL_HEADING)[1]     # the template's own tail uses code names
+    code_in_tail = edit(post, TAIL_H, TAIL_H + "\n\nUse `code` here.")                # code is only barred from the list
+    assert failures(code_in_tail, discovery, tmp_path) == []
     assert failures(post, discovery, tmp_path) == []
 
 
@@ -91,17 +93,63 @@ def test_a_block_may_link_only_to_the_forge_or_its_own_source(tmp_path):
     assert any("neither a Forge URL nor the module's source URL" in f for f in failures(other_source, discovery, tmp_path))
 
 
-def test_the_ai_disclosure_and_template_headings_are_required_once_and_in_order(tmp_path):
-    discovery, post = good(tmp_path)
-    assert any("AI Disclosure" in f for f in failures(post[:post.index(ngen.DISCLOSURE_HEADING)], discovery, tmp_path))
-    for heading in ("## Publish Your Own", "## Until Next Time!", "## How Modules Make This List",
-                    "## \U0001F916 AI Disclosure"):
-        assert any("appears 2 times" in f for f in failures(inject(post, BLOCK, heading), discovery, tmp_path)), heading
-    swapped = post.replace("## Publish Your Own", "## TMP").replace("## Until Next Time!", "## Publish Your Own") \
-                  .replace("## TMP", "## Until Next Time!")
+def heading_text(heading):
+    """A heading as a post writes it: the list heading carries the month and year after the template's fixed words."""
+    return heading.line + (" November 2026" if heading.prefix else "")
+
+
+def test_every_template_heading_but_spotlight_is_required_once_and_in_the_template_order(tmp_path):
+    discovery, post = good(tmp_path, spotlight=True)
+    assert [h.line for h in STRUCTURE.headings][0] == SPOTLIGHT_H                    # the template's own order
+    for heading in STRUCTURE.headings:
+        text = heading_text(heading)
+        assert text in post, text                                                     # the generator emitted all of them
+        assert any("appears 2 times" in f for f in failures(inject(post, BLOCK, text), discovery, tmp_path)), text
+    for heading in STRUCTURE.headings:
+        if heading.key == "list":
+            continue                                       # its own message, 'the module list section ... is missing'
+        gone = post.replace(heading_text(heading) + "\n", "", 1)
+        found = failures(gone, discovery, tmp_path)
+        assert any(heading.line in f for f in found) == (heading.key != "spotlight"), (heading.line, found)
+    assert any(DISCLOSURE_H in f for f in failures(post[:post.index(DISCLOSURE_H)], discovery, tmp_path))
+    first, second = STRUCTURE.headings[2].line, STRUCTURE.headings[3].line          # the tail and the section after it
+    swapped = post.replace(first, "TMP", 1).replace(second, first, 1).replace("TMP", second, 1)
     assert any("out of order" in f for f in failures(swapped, discovery, tmp_path))
-    text = "intro\n\n## How Modules Make This List\n\n```\n## How Modules Make This List\n```\n\nSee ## How Modules Make This List."
+    text = ("intro\n\n" + TAIL_H + "\n\n```\n" + TAIL_H + "\n```\n\nSee " + TAIL_H + ".")
     assert len(ngen.find_headings(ngen.mask_code(text)[0])["tail"]) == 1      # whole lines outside code only
+
+
+def test_the_title_and_tags_line_are_checked_against_the_template_not_against_the_code(tmp_path):
+    discovery, post = good(tmp_path)
+    title = STRUCTURE.title.replace("{{MONTH_NAME}}", "November").replace("{{YEAR}}", "2026")
+    assert post.startswith(title + "\n")
+    assert any("title" in f and "October" in f for f in failures(post.replace(title, title.replace("November", "October"), 1),
+                                                                 discovery, tmp_path))
+    assert any("title is missing" in f for f in failures(post.replace(title + "\n", "", 1), discovery, tmp_path))
+    assert any("2 '# ' title lines" in f for f in failures(inject(post, BLOCK, title), discovery, tmp_path))
+    in_code = "```\n" + title + "\n```"
+    assert failures(inject(post, BLOCK, in_code), discovery, tmp_path)               # fails for the fence, not the title
+    assert not any("title" in f for f in failures(inject(post, BLOCK, in_code), discovery, tmp_path))
+    # The same post against a template with another title, other headings and another tags line.
+    other = TEMPLATE.replace(STRUCTURE.title, "# Another Series – {{MONTH_NAME}} {{YEAR}}")
+    other = other.replace(STRUCTURE.tags, "**Tags:** #something #else").replace(OTHER_H[0], "## A Reworded Heading")
+    assert other != TEMPLATE and STRUCTURE.title not in other and OTHER_H[0] not in other
+    found = "\n".join(failures(post, discovery, tmp_path, template_text=other))
+    assert "Another Series" in found and "#something #else" in found and "A Reworded Heading" in found
+    content = make_content(discovery)
+    own = ngen.generate_post(other, discovery, content, "November", 2026)
+    assert own.startswith("# Another Series – November 2026") and "A Reworded Heading" in own and "#something #else" in own
+    assert failures(own, discovery, tmp_path, template_text=other) == []
+    assert any("title" in f for f in failures(own, discovery, tmp_path))              # and not against the shipped one
+
+
+def test_a_window_spanning_months_accepts_any_month_in_the_title_but_still_wants_the_template_wording(tmp_path):
+    discovery, post = good(tmp_path)
+    title = STRUCTURE.title.replace("{{MONTH_NAME}}", "November").replace("{{YEAR}}", "2026")
+    discovery["window"] = {"start": "2026-01-01", "end": "2026-10-31"}
+    assert failures(post, discovery, tmp_path) == []
+    assert failures(post.replace(title, title.replace("November", "October"), 1), discovery, tmp_path) == []
+    assert any("title" in f for f in failures(post.replace(title, "# Something Else – November 2026", 1), discovery, tmp_path))
 
 
 def test_published_earlier_lines_and_the_intro_sentence_must_match_the_earlier_arrivals(tmp_path):
@@ -265,3 +313,45 @@ def test_link_scanning_stays_fast_on_pathological_input():
         started = time.time()
         ngen.link_targets(text)
         assert time.time() - started < 5, text[:12]
+
+
+def test_a_multi_month_title_wants_a_real_month_name_and_a_four_digit_ascii_year(tmp_path):
+    discovery, post = good(tmp_path)
+    title = STRUCTURE.title.replace("{{MONTH_NAME}}", "November").replace("{{YEAR}}", "2026")
+    discovery["window"] = {"start": "2026-01-01", "end": "2026-10-31"}
+    for bad in ("Smarch 2026", "November 26", "November 20266", "November abcd", "2026", "November ٢٠٢٦"):
+        wrong = STRUCTURE.title.replace("{{MONTH_NAME} {{YEAR}}", bad) if False else \
+            title.replace("November 2026", bad)
+        assert wrong != title
+        assert any("title" in f for f in failures(post.replace(title, wrong, 1), discovery, tmp_path)), bad
+
+
+def test_a_heading_inside_a_code_fence_is_not_counted_as_a_template_heading(tmp_path):
+    discovery, post = good(tmp_path)
+    found = failures(inject(post, BLOCK, "```\n" + TAIL_H + "\n" + DISCLOSURE_H + "\n```"), discovery, tmp_path)
+    assert found                                              # the fence itself is a failure ...
+    assert not any(" times" in f or "out of order" in f for f in found), found      # ... but not a duplicate heading
+
+
+def test_the_intro_invitation_comes_from_the_template_not_from_the_code(tmp_path):
+    discovery, post = good(tmp_path)
+    other = TEMPLATE.replace(STRUCTURE.invitation, "Read on for the full list.")
+    assert other != TEMPLATE and STRUCTURE.invitation not in other
+    own = ngen.generate_post(other, discovery, make_content(discovery), "November", 2026)
+    assert failures(own, discovery, tmp_path, template_text=other) == []
+    assert any("Read on for the full list." in f for f in failures(post, discovery, tmp_path, template_text=other))
+    assert any(STRUCTURE.invitation in f for f in failures(own, discovery, tmp_path))
+
+
+def test_a_crlf_saved_post_validates_from_the_command_line_because_the_file_is_read_in_text_mode(tmp_path):
+    discovery, post = good(tmp_path)
+    assert failures(post, discovery, tmp_path) == []
+    # validate_post itself refuses raw CRs (and, as a side effect, no longer recognises '## ...' lines that end
+    # in one). That only matters to a library caller; the CLI reads the file with universal newlines.
+    crlf = post.replace("\n", "\r\n")
+    assert any(r"'\r'" in f for f in failures(crlf, discovery, tmp_path))
+    (tmp_path / "discovery.json").write_text(json.dumps(discovery), encoding="utf-8")
+    post_path = tmp_path / "crlf post.md"
+    post_path.write_bytes(crlf.encode("utf-8"))
+    assert ngen.main(["--validate", str(post_path), "--discovery", str(tmp_path / "discovery.json"),
+                      "--posts-dir", str(tmp_path)]) == 0

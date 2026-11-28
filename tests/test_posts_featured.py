@@ -79,3 +79,19 @@ def test_the_index_names_every_post_that_features_a_module_and_slugs_are_lowerca
     assert posts_featured.build_featured_index(tmp_path)["alice-widget"] == [JAN, march]
     text = "[a](https://forge.puppet.com/modules/Alice/Widget) [b](https://forge.puppet.com/modules/alice/widget)"
     assert posts_featured.extract_module_slugs(text) == ["alice-widget"]
+
+
+def test_the_featured_set_comes_from_file_names_and_links_so_any_post_title_counts(tmp_path):
+    folder = new_modules_posts(tmp_path)
+    link = "[View on the Forge](https://forge.puppet.com/modules/{}/{})"
+    titles = {
+        "2026-01 January 2026 New Modules on Puppet Forge.md": "# New Modules on Puppet Forge – January 2026",
+        "2026-02 February 2026 New Modules on Puppet Forge.md": "# New Open Source Modules on Puppet Forge – February 2026",
+        "2026-03 March 2026 New Modules on Puppet Forge.md": "# New Open Source Modules on Puppet Forge – January to March 2026",
+    }
+    for index, (name, title) in enumerate(titles.items()):
+        (folder / name).write_text(f"{title}\n\n**Tags:** #puppet\n\n### owner{index}/mod\n\n{link.format(f'owner{index}', 'mod')}\n",
+                                   encoding="utf-8")
+    (folder / "2026-04 April 2026 Something Else.md").write_text(link.format("ignored", "mod"), encoding="utf-8")
+    assert posts_featured.build_featured_set(tmp_path) == {"owner0-mod", "owner1-mod", "owner2-mod"}
+    assert posts_featured.build_featured_index(tmp_path)["owner1-mod"] == ["2026-02 February 2026 New Modules on Puppet Forge.md"]

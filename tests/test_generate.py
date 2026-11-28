@@ -7,8 +7,9 @@ import sys
 import pytest
 
 import new_modules_generate as ngen
-from helpers import (ROOT, TEMPLATE, TWO, FakeForge, debut, discovery_from, failures, generate,
-                     make_content, make_discovery, make_module, new_modules_posts, release, write_inputs)
+from helpers import (DISCLOSURE_H, LIST_H, ROOT, SPOTLIGHT_H, STRUCTURE, TAIL_H, TEMPLATE, TWO, FakeForge, debut,
+                     discovery_from, failures, generate, make_content, make_discovery, make_module, new_modules_posts,
+                     release, write_inputs)
 from lib import new_module_discovery as nmd
 from lib import new_module_filters as nmf
 import new_modules_discover as ndisc
@@ -19,25 +20,43 @@ BARE_PUPPET = re.compile(r"\bPuppet\b(?!\s+(?:Core|Enterprise|Forge|Development|
 
 
 def block_slugs(post):
-    section = post[post.index(ngen.LIST_HEADING):post.index(ngen.TAIL_HEADING)]
+    section = post[post.index(LIST_H):post.index(TAIL_H)]
     return [f"{m.group(1)}-{m.group(2)}" for m in re.finditer(r"^### ([\w-]+)/(\w+)", section, re.MULTILINE)]
 
 
 # --- the post ---------------------------------------------------------------------------------------
 
-def test_title_month_and_lookback_tokens_are_filled_and_nothing_is_left_over():
+def test_the_title_comes_from_the_template_with_the_month_and_year_filled_in_and_no_token_is_left_over():
+    expected_title = STRUCTURE.title.replace("{{MONTH_NAME}}", "November").replace("{{YEAR}}", "2026")
+    assert "{{" not in expected_title and expected_title.startswith("# ")
     for modules in (BASIC, WITH_CATCH_UP):
         post = generate(make_discovery(modules))
-        assert post.startswith("# New Modules on Puppet Forge – November 2026\n")
-        assert "Welcome to the November 2026 recap" in post and "within 12 months of its debut" in post
+        assert post.startswith(expected_title + "\n")
+        assert post.count("November 2026") >= TEMPLATE.count("{{MONTH_NAME}} {{YEAR}}")     # every use is filled
         assert "{{" not in post and "}}" not in post and "<!--" not in post and "-->" not in post
 
 
+def test_the_title_keeps_open_source_in_it():
+    # The criteria sections explain that every module's source is public; the title has to say so too.
+    assert "Open Source" in STRUCTURE.title
+
+
+def test_the_lookback_token_is_filled_from_the_discovery_json():
+    marked = TEMPLATE.replace("{{CATCH_UP_LOOKBACK_MONTHS}}", "LOOKBACK=<{{CATCH_UP_LOOKBACK_MONTHS}}>")
+    assert "LOOKBACK=<{{CATCH_UP_LOOKBACK_MONTHS}}>" in marked
+    discovery = make_discovery(BASIC)
+    assert "LOOKBACK=<12>" in ngen.generate_post(marked, discovery, make_content(discovery), "November", 2026)
+    discovery["catch_up_lookback_months"] = 7
+    assert "LOOKBACK=<7>" in ngen.generate_post(marked, discovery, make_content(discovery), "November", 2026)
+
+
 def test_the_ai_disclosure_is_emitted_verbatim_from_the_template_and_has_no_python_copy():
-    disclosure = ngen.tidy(ngen.strip_comments(TEMPLATE[TEMPLATE.index(ngen.DISCLOSURE_HEADING):])).strip()
+    disclosure = ngen.tidy(ngen.strip_comments(TEMPLATE[TEMPLATE.index(DISCLOSURE_H):])).strip()
+    assert disclosure.startswith(DISCLOSURE_H) and len(disclosure.splitlines()) > 2
     post = generate(make_discovery(BASIC))
-    assert disclosure in post and post.rstrip().endswith("I review the result and adjust anything that doesn't seem right.")
-    assert "mostly-automated pipeline" not in (ROOT / "scripts" / "new_modules_generate.py").read_text(encoding="utf-8")
+    assert post.rstrip().endswith(disclosure)                  # the template's last section, word for word
+    first_paragraph = disclosure.splitlines()[2]               # heading, blank line, then the first sentence
+    assert first_paragraph and first_paragraph not in (ROOT / "scripts" / "new_modules_generate.py").read_text(encoding="utf-8")
 
 
 def test_a_module_block_has_its_header_dates_author_and_links():
@@ -116,12 +135,14 @@ def test_catch_ups_sit_in_the_same_list_after_newer_modules_and_spotlights_follo
     assert post.index("### Gadgets") < post.index("### Widgets")
 
 
-def test_the_list_lead_in_is_the_fixed_sentence_and_the_source_rule_is_in_the_post():
+def test_the_list_heading_and_lead_in_come_from_the_template_and_the_template_tail_is_emitted_whole():
     post = generate(make_discovery(WITH_CATCH_UP))
-    assert ("## New Puppet Forge Modules for November 2026\n\nThe following lists new modules that have not been "
-            "featured yet in our monthly recaps and are ready to try with Puppet Core, or Puppet Enterprise, in the "
-            "order they were first published (newest first).\n\n---\n") in post
-    assert "**Modules whose source can't be opened** are left out." in post
+    parts = ngen.split_template(TEMPLATE)
+    fill = {"MONTH_NAME": "November", "YEAR": "2026", "CATCH_UP_LOOKBACK_MONTHS": "12"}
+    lead_in = ngen._fill(ngen.strip_comments(parts["list_intro"]).strip("\n"), fill)
+    assert lead_in.startswith(LIST_H + " November 2026") and (lead_in + "\n\n---\n\n### ") in post
+    tail = ngen._fill(ngen.strip_comments(parts["tail"]).strip("\n"), fill)
+    assert post.rstrip().endswith(ngen.tidy(tail).strip())          # criteria, publish and closing sections, unchanged
 
 
 # --- conditional pieces ------------------------------------------------------------------------
@@ -129,7 +150,7 @@ def test_the_list_lead_in_is_the_fixed_sentence_and_the_source_rule_is_in_the_po
 def test_published_earlier_appears_only_on_catch_up_entries():
     post = generate(make_discovery(WITH_CATCH_UP))
     assert post.count(ngen.PUBLISHED_EARLIER_MARKER) == 1
-    block = post[post.index("### carol/older"):post.index(ngen.TAIL_HEADING)]
+    block = post[post.index("### carol/older"):post.index(TAIL_H)]
     assert ("⏪ ***Published earlier:*** This module was first released in September 2026 but hasn't been "
             "featured before in our recaps.\n") in block
     stale = make_discovery(WITH_CATCH_UP)
@@ -149,7 +170,7 @@ def test_the_intro_counts_new_modules_publishers_and_earlier_arrivals_with_the_r
     plural = generate(make_discovery(BASIC + [debut("carol", "one", "2026-08-05"), debut("dave", "two", "2026-09-05")]))
     assert "**2 earlier arrivals** that are now ready to try" in plural and "on their entries" in plural
     one = generate(make_discovery([debut("alice", "solo", "2026-11-05")]))
-    assert "**1 new module** being featured from **1 publisher**" in one and "earlier arrival" not in one.split(ngen.LIST_HEADING)[0]
+    assert "**1 new module** being featured from **1 publisher**" in one and "earlier arrival" not in one.split(LIST_H)[0]
     assert "**1 publisher**.\n\nLet's take a look at the list!\n\n## New Puppet" in one         # no earlier-arrivals sentence
     two = generate(make_discovery([debut("alice", "a_one", "2026-11-05"), debut("alice", "a_two", "2026-11-06"),
                                    debut("bob", "b_one", "2026-11-07")]))
@@ -157,11 +178,11 @@ def test_the_intro_counts_new_modules_publishers_and_earlier_arrivals_with_the_r
     mixed_case = generate(make_discovery([debut("Alice", "a_one", "2026-11-05"), debut("alice", "a_two", "2026-11-06")]))
     assert "**2 new modules** being featured from **1 publisher**" in mixed_case       # owners compare case-insensitively
     only_old = generate(make_discovery([debut("carol", "older", "2026-09-05"), debut("dave", "older_two", "2026-10-05")]))
-    intro = only_old.split(ngen.LIST_HEADING)[0]
+    intro = only_old.split(LIST_H)[0]
     assert ngen.NO_NEW_MODULES_SENTENCE in intro and "being featured" not in intro
     assert ("No new module met the bar this month. The list includes **2 earlier arrivals** that are now ready to try. "
             "Look for the \"Published earlier\" note on their entries.\n\nLet's take a look at the list!\n\n") in intro
-    single = generate(make_discovery([debut("carol", "older", "2026-09-05")])).split(ngen.LIST_HEADING)[0]
+    single = generate(make_discovery([debut("carol", "older", "2026-09-05")])).split(LIST_H)[0]
     assert ngen.NO_NEW_MODULES_SENTENCE in single and "The list includes **1 earlier arrival** that is now ready to try." in single
     assert "on its entry" in single and single.count("Let's take a look") == 1
 
@@ -175,13 +196,13 @@ def test_an_empty_month_is_refused():
 def test_the_spotlight_section_exists_only_when_requested_and_has_no_code():
     discovery = make_discovery(BASIC)
     plain = generate(discovery)
-    assert "## Spotlight" not in plain and "SPOTLIGHT" not in plain
+    assert SPOTLIGHT_H not in plain and "SPOTLIGHT" not in plain
     content = make_content(discovery, spotlights=[{"slug": "alice-widget", "title": "Widgets", "write_up": "About widgets."},
                                                   {"slug": "bob-gadget", "title": "Gadgets", "write_up": "About gadgets."}])
     post = generate(discovery, content)
-    assert post.index("## Spotlight") < post.index(ngen.LIST_HEADING)
+    assert post.index(SPOTLIGHT_H) < post.index(LIST_H)
     assert "**[alice/widget](https://forge.puppet.com/modules/alice/widget)** by [alice](https://forge.puppet.com/modules/alice)" in post
-    spot = post[post.index("## Spotlight"):post.index(ngen.LIST_HEADING)]
+    spot = post[post.index(SPOTLIGHT_H):post.index(LIST_H)]
     assert "`" not in spot and "### Widgets" in spot and "### Gadgets" in spot
 
 
@@ -262,8 +283,6 @@ def test_the_bare_word_puppet_warns_for_the_product_but_not_for_generic_phrases_
     for product in ("It is compatible with Puppet", "Works with Puppet 8", "Puppet is required", "Puppet's agent",
                     "Puppet codex", "Puppet moduleish"):
         assert any("bare word 'Puppet'" in w for w in warnings(product)), product
-    assert "compatibility with Perforce Puppet" in TEMPLATE                  # the template's own wording is never scanned
-    assert generate(discovery).count("compatibility with Perforce Puppet") == 1
 
 
 # --- exit codes, through main() and as a real subprocess ----------------------------------------------
@@ -323,7 +342,8 @@ def test_missing_inputs_and_a_multi_month_window_without_month_exit_non_zero(tmp
 def test_template_anchors_are_all_present_and_a_missing_one_fails_clearly():
     parts = ngen.split_template(TEMPLATE)
     assert set(parts) == {"header", "spotlight_block", "list_intro", "module_block", "tail"}
-    assert "SPOTLIGHT_USAGE" not in parts["spotlight_block"] and parts["tail"].startswith(ngen.TAIL_HEADING)
+    assert "SPOTLIGHT_USAGE" not in parts["spotlight_block"] and parts["tail"].startswith(TAIL_H)
+    assert parts["header"].startswith(STRUCTURE.title) and parts["list_intro"].startswith(LIST_H)
     with pytest.raises(ngen.GenerationError, match="Spotlight"):
-        ngen.split_template(TEMPLATE.replace("## Spotlight", "## Elsewhere"))
+        ngen.split_template(TEMPLATE.replace("{{SPOTLIGHT_TITLE_1}}", "{{SOMETHING_ELSE}}"))
     assert "{%" not in TEMPLATE and "%}" not in TEMPLATE

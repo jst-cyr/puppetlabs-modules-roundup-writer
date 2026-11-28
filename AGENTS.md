@@ -79,6 +79,11 @@ workflow is in the `new-modules-roundup` skill.
 
 ## What the article is
 
+The post's title is "New Open Source Modules on Puppet Forge – {Month} {Year}" ("Open Source" stays in it: every
+listed module's source is public). The title, tags line, headings and their order all come from the template, and
+`--validate` checks a post against them, so never retype them by hand. The file name is still
+`{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`.
+
 Each month it introduces modules published to the Puppet Forge for the **first time** by anyone
 other than `puppetlabs`, and that readers can try with Puppet Core or Puppet Enterprise. A
 module appears when its first-ever release is in the month (or, as an earlier arrival, in an
@@ -175,10 +180,12 @@ Before finalizing, verify (`--validate` checks the first eight, plus the link an
 - "Let's take a look at the list!" is its own paragraph and the last line of the intro, right before the
   first `##` heading, and appears once.
 - No module already featured in an earlier new-modules post appears.
-- The AI Disclosure section is present.
+- The title is the template's title with the target month and year, the tags line is the template's, and every
+  template heading (all but Spotlight, which is optional) appears exactly once, on its own line, in the template's
+  order, ending with the AI Disclosure section. *(validate)*
 - Every link goes to the Forge or the module's own source URL, and there is no raw HTML. *(validate)*
 - Every description is supported by its README, with no invented features.
 - No bare "Puppet" for the product in text written for the post (generic phrases such as "Puppet code" are fine).
 - Spotlights, if any, are exactly the modules the operator named.
-- The title and every in-body month and year name the target month.
+- Every in-body month and year names the target month.
 - The file name is `{YYYY}-{MM} {Month} {Year} New Modules on Puppet Forge.md`.

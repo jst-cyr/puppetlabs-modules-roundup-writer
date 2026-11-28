@@ -81,6 +81,17 @@ Things to know about this pipeline:
 - The post lists modules **newest first** (first-release time, ties by slug A to Z), so earlier arrivals sit
   after the month's new modules instead of burying them.
 - The content YAML has no `intro_hook` (removed: the opening comes from the template, and the key is rejected).
+- The post's H1 is **"New Open Source Modules on Puppet Forge – {Month} {Year}"** ("Open Source" stays in it: it
+  explains the public-source criterion). The pipeline, the scripts and the **file names** keep the shorter
+  "New Modules on Puppet Forge" (`... New Modules on Puppet Forge.md`), because the featured-set lookup and validation
+  match that file name against the posts already committed, so don't rename files to follow the title.
+- **The template is the source of truth for the post's skeleton.** `new_modules_generate.py` (`parse_structure()`)
+  and `--validate` read the H1, the `**Tags:**` line, every `##` heading and its order, and the intro's closing line
+  ("Let's take a look at the list!") from `templates/new-modules-roundup.md`, so rewording one of them needs no code
+  change. Roles are found by what a section holds (the Spotlight section holds `{{SPOTLIGHT_TITLE_1}}`, the list holds
+  `{{OWNER_1}}`, the closing section is the last `##`), not by its words. `--validate` fails when a post's title isn't
+  the template's with the right month and year, when the tags line differs, or when a template heading is missing,
+  repeated or out of order (only Spotlight may be absent). The featured-set lookup ignores titles entirely.
 
 ## Repository layout
 

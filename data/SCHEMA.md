@@ -482,6 +482,8 @@ come from whoever published the module, so they are sanitized when the record is
 Markdown characters in author names. `new_modules_generate.py --validate` rejects any link that is
 not a Forge URL or the module's own source URL (including a link written with a space between `]` and
 `(`), any raw HTML tag, any Liquid marker (`{%` or `%}`) anywhere, any backtick or `~~~` fence in the module
-list or a spotlight (the generator emits no code), and a template heading that appears twice. The link check covers
+list or a spotlight (the generator emits no code), a template heading that appears twice or is missing or out of order,
+a title other than the template's H1 with the post's month and year, and a changed tags line (the title, tags line,
+headings and intro closing line are read from the template, not hard-coded). The link check covers
 the whole post: outside a module's own block a link must be a Forge URL, a link the template itself carries, or one
 passed with `--allow-link`, and bare `www.` addresses and email addresses count as links.

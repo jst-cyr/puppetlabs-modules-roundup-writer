@@ -45,7 +45,8 @@ config or the discovery JSON) and regenerate:
 - the "Published earlier" lines and their wording (one fixed sentence built from the first-release month)
 - the **AI Disclosure** section, which is emitted verbatim from `templates/new-modules-roundup.md`.
   If it needs to change, change the template, and say so.
-- the "How Modules Make This List" and "Publish Your Own" sections. They state the eligibility
+- the criteria and publishing sections ("How Modules Make This List" and "How to Publish Your Own Module" at the
+  moment; their names come from the template). They state the eligibility
   rules, so change them in the template when the rules change, not in a single post.
 
 ## Wording rules
@@ -75,8 +76,11 @@ each link the user added by hand.
 
 - no `{{` or `}}` tokens and no HTML comments
 - no Liquid marker (`{%` or `%}`) anywhere in the post, code or not
-- the template headings each appear exactly once, on their own line, in order, and the AI Disclosure
-  and "How Modules Make This List" sections are present
+- the title is the template's H1 with the target month and year (the H1 reads "New Open Source Modules on Puppet
+  Forge – {Month} {Year}" today; it comes from the template, so don't retype it), and there is only one H1
+- the `**Tags:**` line is the template's own
+- every template `##` heading appears exactly once, on its own line, in the template's order, and each one is
+  present (only Spotlight is optional)
 - every included module has a block, no excluded module appears, and the blocks are in first-release
   order
 - every block has its Forge link and author link, and a "Published earlier" line only on the earlier
@@ -119,7 +123,8 @@ each link the user added by hand.
 - [ ] Source links, author names and facts lines look right, as above.
 - [ ] The opening and closing read acceptably. The user changes them by hand if not. For a launch post
       the "This month" sentence is reworded by the user, and "Let's take a look at the list!" stays last.
-- [ ] Title and every in-body month and year name the target month.
+- [ ] The title is the template's, and it and every in-body month and year name the target month. *(validate
+      checks the title; read the body)*
 - [ ] Spotlights, if any, are exactly the modules the user named.
 - [ ] File name is `{year}-{MM} {Month} {year} New Modules on Puppet Forge.md`, with the target
       month's `MM`.
