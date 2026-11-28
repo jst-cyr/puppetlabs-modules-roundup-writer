@@ -1,8 +1,8 @@
-# New Modules on Puppet Forge – November 2026
+# New Open Source Modules on Puppet Forge – November 2026
 
-**Tags:** #puppet #community
+**Tags:** #puppet #opensource
 
-Welcome to the November 2026 recap of new modules, where we shine a light on the modules the Puppet community published for the first time to the [Puppet Forge](https://forge.puppet.com). Every one of these modules is the result of someone deciding to share their work with the rest of us.
+Welcome to the November 2026 recap of new modules, where we shine a light on the open source modules the Puppet community published for the first time to the [Puppet Forge](https://forge.puppet.com). Every one of these modules is the result of someone deciding to share their work with the rest of us.
 
 This month we have **18 new modules** being featured from **9 publishers**.
 
@@ -198,22 +198,23 @@ A Choria external agent that moves files to and from nodes in chunks over standa
 
 ## How Modules Make This List
 
-This roundup includes modules whose **first-ever Puppet Forge release** happened during the month, listed in the order they were published (newest first), as long as they're ready to try with Puppet Core or Puppet Enterprise. A module is ready when it lists the Puppet Core versions it supports in its metadata, or when it has earned the Forge's Validated badge, which shows compatibility with Perforce Puppet. There are a few other exceptions:
+The main criteria for inclusion is that the module has had its **first-ever Puppet Forge release** during the month being recapped. There are a few other criteria as well:
 
-- **`puppetlabs` modules** are covered in the monthly [Puppetlabs Modules Roundup](https://dev.to/jasonstcyr/series/34389) instead.
+- **`puppetlabs` modules** are excluded, and covered in the monthly [Puppetlabs Modules Roundup](https://dev.to/jasonstcyr/series/34389) instead.
 - **Moves, forks, and continuations** of modules that already existed on the Forge are left out, even when they're new to their namespace. We want this list to be about new work.
 - **Test and placeholder uploads** that don't have enough documentation to describe aren't included.
-- **Modules whose source can't be opened** are left out. A module's source repository needs to be publicly reachable so readers can look at the code. If the linked source can't be opened, for example because the repository is private or has been removed, the module isn't included.
+- **Modules whose source can't be opened** are left out. For the purpose of this series, we're highlighting open source contributions so the source needs to be publicly reachable so readers can look at the code. If the linked source can't be opened, for example because the repository is private or has been removed, the module is excluded.
+- **Modules must be compatible with Puppet Core or Puppet Enterprise**. A module must list the Puppet Core versions it supports in its metadata, or have the `Validated` badge which shows compatibility.
 
-A module that doesn't show compatibility with Puppet Core yet isn't dismissed. If it earns the Validated badge, or lists the Puppet Core versions it supports, within 12 months of its debut, it appears in a later post, once, with a "Published earlier" note.
+A module that doesn't meet these criteria during its release month isn't dismissed. That module can appear in a later post if the module meets the criteria within 12 months of its debut. If the module later earns the Validated badge, or lists the Puppet Core versions it supports, or adds a public source project, or expands its documentation, the article will include the module with a "Published earlier" note.
 
 The filtering is automated, so it won't always get it right. If we missed your module or listed something that doesn't belong, let us know!
 
-## Publish Your Own
+## How to Publish Your Own Module
 
-Have a module that solves a problem for you? It might solve it for someone else too. The [Puppet Development Kit (PDK)](https://help.puppet.com/pdk/current/topics/pdk.htm) will scaffold, validate, and build a module for you, and the [module publishing guide](https://help.puppet.com/core/current/Content/PuppetCore/modules_publishing.htm) walks through getting it live.
+Have a module that solves a problem for you? It might solve it for someone else too! The [Puppet Development Kit (PDK)](https://help.puppet.com/pdk/current/topics/pdk.htm) will scaffold, validate, and build a module for you, and the [module publishing guide](https://help.puppet.com/core/current/Content/PuppetCore/modules_publishing.htm) walks through getting it live.
 
-To appear in this post, your module needs to show it works with Puppet Core, and so with the matching version of Puppet Enterprise. You can list the Puppet Core versions you've tested against in your module's `metadata.json`, or you can earn the Validated badge. If you can't test against Puppet Core yourself, the [Puppet Module Compatibility Harness](https://github.com/puppetlabs/puppet-module-compat-harness) can do it for you. Just [request your module](https://github.com/puppetlabs/puppet-module-compat-harness/issues/new?template=module-request.yml) and it will be tested against Puppet Core, so you can find out whether there's a problem. Validated badges are added in a monthly batch, so allow some time. Once your module has earned one, it can appear in a later post.
+Remember to make sure your module meets all the criteria for inclusion in the post if you'd like to be featured. Most of them are simple enough to do in your project yourself, but if you can't test against Puppet Core, the [Puppet Module Compatibility Harness](https://github.com/puppetlabs/puppet-module-compat-harness) can do it for you. You can [request your module](https://github.com/puppetlabs/puppet-module-compat-harness/issues/new?template=module-request.yml) to be added to the harness and it will be tested against Puppet Core 8 and Puppet Core 9. Validated badges are added to the Forge in a monthly batch, so there is a lag between your module achieving compatibility and the badge being earned.
 
 ## Until Next Time!
 
