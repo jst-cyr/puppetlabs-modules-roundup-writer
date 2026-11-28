@@ -1,6 +1,6 @@
 # New Open Source Modules on Puppet Forge – January to October 2026
 
-**Tags:** #puppet
+**Tags:** #puppet #opensource
 
 It has been just under a year since I launched the [Puppetlabs Modules Roundup](https://dev.to/jasonstcyr/series/34389) series and to celebrate that anniversary I'm introducing a new series that will also be coming out every month or so!
 
