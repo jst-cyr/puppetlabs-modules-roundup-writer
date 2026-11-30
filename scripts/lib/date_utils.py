@@ -46,3 +46,22 @@ def resolve_date_range(
             f"start date {start.isoformat()} is after end date {end.isoformat()}"
         )
     return start, end
+
+
+def parse_forge_timestamp(value: str) -> datetime:
+    """Parse a Forge timestamp ('2026-11-06 14:02:11 -0800') to an aware UTC datetime.
+
+    ISO 8601 ('2026-11-06T14:02:11Z') is accepted as well. Raises ValueError if neither shape
+    matches. UTC is the project's date basis for "which month did this happen in" (same as
+    01_discover_modules.py and the releases report).
+    """
+    from datetime import timezone
+
+    text = (value or '').strip()
+    try:
+        parsed = datetime.strptime(text, '%Y-%m-%d %H:%M:%S %z')
+    except ValueError:
+        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)

@@ -6,7 +6,8 @@ Write `data/{month}_{year}_highlights_candidates.yaml` from the `release_notes` 
 
 ## Schema
 
-All five keys must be present. An empty list is valid and preferred over a weak entry.
+All five keys must be present. An empty list is valid and preferred over a weak entry. The file is plain
+YAML: no markdown code fence and no commentary around it.
 
 ```yaml
 themes:

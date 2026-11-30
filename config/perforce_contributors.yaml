@@ -1,0 +1,109 @@
+# Hand-maintained map of GitHub handles, used to split roundup contributions into
+# those made by Perforce Puppet employees and those made by the community, in
+# scripts/05_count_contributions.py and scripts/report_module_releases.py.
+#
+# A handle that is in no list is reported as "unknown" so a person can classify it
+# and add it for next time. Handles are matched without regard to case.
+#
+# Last reviewed: 2026-08 (module releases report, 2026-01-01 to 2026-08-01)
+
+# Employees of Perforce Puppet. Signals that a new handle belongs here: the person
+# confirms it, a public LinkedIn profile shows them working at Perforce, or their
+# commits use a Perforce email address.
+perforce:
+  - imaqsood
+  - LukasAud
+  - steveax
+  - owenbeckles
+  - mcdonaldseanp
+  - david22swan
+  - skyamgarp
+  - gavindidrichsen
+  - Ziaunys
+  - SugatD
+  - CharithaDunuwille
+  - jst-cyr
+  - shubhamshinde360
+  - amitkarsale
+  - AriaXLi
+  - ComplianceService
+  - Jade2153
+  - Ramesh7
+  - albatrossflavour
+  - jonathannewman
+  - joshcooper
+  - mhashizume
+  - span786
+  - beechtom
+  - mehul-jain1
+  - michaelr3207
+  - seamymckenna
+  - Magisus
+  - chambersmp
+  - klab-systems
+  - tvpartytonight
+  - bronachfalls
+  - coreymbe
+
+# Contributors who are not known to work at Perforce Puppet. Listing them
+# explicitly (instead of leaving them unclassified) lets the scripts tell
+# "known community" apart from "never seen before, needs a human to check".
+community:
+  - alexjfisher
+  - ikonia
+  - bastelfreak
+  - smortex
+  - mpdude
+  - mika
+  - kajinamit
+  - deligatedgeek
+  - davidassigbi
+  - JGodin-C2C
+  - deric
+  - trefzer
+  - cocker-cc
+  - matejzero
+  - zaben903
+  - binford2k
+  - Lightning-
+  - ashishrase
+  - bwitt
+  - davidmalloncares
+  - elfranne
+  - jcpunk
+  - jordanbreen28
+  - jpartlow
+  - kenyon
+  - kjetilho
+  - malikparvez
+  - mend-for-github-com
+  - moritz-makandra
+  - nabertrand
+  - rajat-puppet
+  - techsk8
+  - traylenator
+  - zen-fu
+  - xbulat
+  - C24-AK
+  - Geod24
+  - InsanesTheName
+  - UiP9AV6Y
+  - XMol
+  - h0tw1r3
+  - jiayuchen888
+  - jplindquist
+  - kapouik
+  - ndelic0
+  - rwaffen
+  - viscountstyx
+  - zivis
+  - stdietrich
+  - bovy89
+  - antaflos
+  - vchepkov
+
+# Automation accounts. They are people in neither group, so they are reported
+# separately and counted in neither the Perforce nor the community totals.
+bots:
+  - copilot-swe-agent
+  - github-actions

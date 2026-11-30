@@ -10,6 +10,8 @@ from urllib.parse import urldefrag, urljoin
 
 import requests
 
+from . import http_common
+
 
 def get_release_notes_source(module_name: str, config: Dict) -> Dict:
     """Determine release notes source for a module, per release_notes_sources.yaml."""
@@ -90,14 +92,17 @@ def fetch_external_docs_html(
 ) -> Tuple[Optional[str], Optional[str]]:
     """Fetch an external-docs page, retrying the alternate-prefix URL on 404.
 
+    Each candidate URL is fetched with a bounded retry for transient failures
+    (http_common.get_with_retry).
+
     Returns (html, url_used) for the first candidate that loads, or
     (None, None) if every candidate fails.
     """
     for url in build_external_docs_url_candidates(version, config):
         fetch_url, _ = urldefrag(url)
         try:
-            response = session.get(fetch_url, timeout=timeout)
-            response.raise_for_status()
+            # transient failures (timeouts, 429, 5xx) are retried a few times; a 404 is not
+            response = http_common.get_with_retry(session, fetch_url, timeout=timeout)
         except requests.HTTPError:
             continue  # try the next candidate (e.g. alternate version prefix)
         except requests.RequestException:

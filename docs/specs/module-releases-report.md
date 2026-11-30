@@ -1,7 +1,7 @@
 # Module Releases Report — Implementation Spec (for review)
 
-Status: **draft, not yet implemented.** Design for a new `/module-releases-report` command.
-Nothing here has been built yet.
+Status: **implemented** (`scripts/report_module_releases.py`, `/module-releases-report`).
+Originally written as a pre-implementation design; see the `--all-publishers` extension at the end.
 
 Revision note: this is the third revision. Rev 2 added per-release change/contribution counts.
 Rev 3 (this one) incorporates a review pass in which several rev-2 assumptions were tested
@@ -21,20 +21,20 @@ one row per release.
 | `release_date` | `2026-08-06` | **UTC** date of `created_at` (see [Date basis](#date-basis)) |
 | `num_changes` | `4` | top-level changelog bullets for that version; blank if no bullets could be sourced |
 | `num_community_contributions` | `1` | bullets credited to a handle in the `community` list |
-| `num_unknown_contributions` | `0` | bullets credited to a handle in **neither** list in `config/internal_contributors.yaml` |
+| `num_unknown_contributions` | `0` | bullets credited to a handle in **neither** list in `config/perforce_contributors.yaml` |
 
 **On `num_unknown_contributions`:** this uses the meaning `05_count_contributions.py` already
 established — a GitHub handle *was* resolved for the bullet, but it isn't classified yet in
-[config/internal_contributors.yaml](config/internal_contributors.yaml), so it needs a human to
-file it as internal or community. It is a **to-do counter**, and a nonzero value means
+[config/perforce_contributors.yaml](../../config/perforce_contributors.yaml), so it needs a human to
+file it as Perforce or community. It is a **to-do counter**, and a nonzero value means
 `num_community_contributions` may be undercounting until the config is updated.
 
 Note this deliberately does *not* count bullets that carry no attribution at all (measured:
 23 of 245 bullets in the default window have no PR link — pure-maintenance entries with nobody
 to credit). Those are counted in `num_changes` only. Consequence: the columns don't sum —
-`num_changes` ≥ community + unknown, with the remainder being internal-authored plus
+`num_changes` ≥ community + unknown, with the remainder being Perforce-authored, bot-authored and
 unattributed changes. If you'd rather `num_unknown_contributions` also absorb the
-no-attribution bullets, or want internal/unattributed as their own columns, say so and it's a
+no-attribution bullets, or want Perforce/unattributed as their own columns, say so and it's a
 one-line change.
 
 Other behavior:
@@ -172,7 +172,7 @@ scripts/
     changelog_parse.py           # NEW — extracted parsing half of 02_fetch_release_notes.py
     external_docs.py             # NEW — extracted MadCap/generic docs parsing from 02
     contributor_classification.py # NEW — extracted from 05_count_contributions.py
-    posts_attribution_cache.py   # NEW — mines posts/*.md for resolved PR→author credits
+    posts_attribution_cache.py   # NEW — mines posts/puppetlabs-modules-roundup/*.md for resolved PR→author credits
   01_discover_modules.py         # refactored to use lib/release_sources.py (behavior-preserving)
   02_fetch_release_notes.py      # refactored to use lib/changelog_parse.py + lib/external_docs.py
   05_count_contributions.py      # refactored to use lib/contributor_classification.py
@@ -256,8 +256,8 @@ Extracted from `05_count_contributions.py`, behavior unchanged:
 
 ```python
 ATTRIBUTION_RE = re.compile(r"\[([A-Za-z0-9_-]+)\]\(https://github\.com/([A-Za-z0-9_-]+)\)")
-def load_classification(config_path) -> Tuple[set, set]
-def classify_handle(handle, internal_set, community_set) -> str  # internal|community|unknown
+def load_classification(config_path) -> Tuple[set, set, set]  # perforce, community, bots
+def classify_handle(handle, perforce_set, community_set, bots_set=frozenset()) -> str  # perforce|community|bot|unknown
 ```
 
 `05` keeps its post-scanning loop and imports these instead of defining them locally.
@@ -271,7 +271,7 @@ than accidental.
 
 ```python
 def build_pr_author_cache(posts_dir=Path("posts")) -> Dict[str, str]:
-    """Scan posts/*.md for '[#N](pull-url) ([login](...))' pairs → {pr_url: login}.
+    """Scan posts_dir/puppetlabs-modules-roundup/*.md for '[#N](pull-url) ([login](...))' pairs → {pr_url: login}.
     No network calls."""
 ```
 
@@ -313,7 +313,7 @@ Usage:
    Always write the header row, even when there are no rows.
 8. Print a summary: resolved range, row count, distinct module count, sums of each count column,
    attribution resolution breakdown (inline / posts cache / live / unresolved), any `unknown`
-   handles to classify in `config/internal_contributors.yaml`, and any releases that produced
+   handles to classify in `config/perforce_contributors.yaml`, and any releases that produced
    blank counts and why.
 
 ### `.claude/commands/module-releases-report.md`
@@ -348,10 +348,10 @@ script with defaults (it resolves and reports the exact range) or ask for a cust
 
 Rev 2 omitted these; the repo documents this pipeline by convention:
 
-- [CLAUDE.md](CLAUDE.md) — add the command to the command table and `report_module_releases.py`
+- [CLAUDE.md](../../CLAUDE.md) — add the command to the command table and `report_module_releases.py`
   to Key Files; note it's a standalone report, not a pipeline stage.
-- [scripts/README.md](scripts/README.md) — per-script section matching the existing style.
-- [data/SCHEMA.md](data/SCHEMA.md) — document the CSV schema and the blank-vs-zero rule.
+- [scripts/README.md](../../scripts/README.md) — per-script section matching the existing style.
+- [data/SCHEMA.md](../../data/SCHEMA.md) — document the CSV schema and the blank-vs-zero rule.
 
 ## Verification plan
 
@@ -389,8 +389,8 @@ Management asked to compare puppetlabs against other Forge publishers, specifica
   own run summary does bucket into those three groups for a quick terminal read.
 - `num_community_contributions`/`num_unknown_contributions` are computed **only** for
   `publisher == 'puppetlabs'` rows, always blank otherwise. Two reasons, both structural rather
-  than effort-driven: `config/internal_contributors.yaml` is curated against Puppet/Perforce
-  staff and has no meaning for a Vox Pupuli or independent maintainer's contributors; and
+  than effort-driven: `config/perforce_contributors.yaml` is curated against Perforce Puppet
+  employees and has no meaning for a Vox Pupuli or independent maintainer's contributors; and
   resolving attribution for the whole catalog's changelog bullets would need far more live
   GitHub lookups than the unauthenticated 60/hour limit tolerates (measured: still only 5 live
   lookups for a full YTD `--all-publishers` run, because that's exactly the count that already

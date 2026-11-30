@@ -1,0 +1,36 @@
+# Human-labelled answer key for the "New Modules on Puppet Forge" filter rules.
+#
+# Each entry says what the filter SHOULD decide for a module, as judged by a person
+# reviewing the module itself. It grows as calibration reviews happen, and it is the
+# regression harness for rule changes:
+#
+#     python scripts/new_modules_discover.py --check-labels
+#
+# re-runs the rules over every labelled module and reports any disagreement. A rule
+# edit that fixes this month's escapee must not break a previously labelled month.
+# (A normal discover run also checks the labelled modules it happens to evaluate and
+# lists disagreements in its filter report.)
+#
+# Format, keyed by module slug ("owner-name"):
+#
+#   slug: {expected: include|exclude, reason: "why", labelled: YYYY-MM-DD}
+#
+# `expected` is the decision for the rule engine alone: eligibility, quality and
+# transfer/fork rules, but not force_include / force_exclude overrides.
+#
+# Illustrative entries, from the design spec. They are examples of the format, not
+# reviewed labels, so they stay commented out. Replace them with real labels (and the
+# date you made the call) as you review filter reports:
+#
+# puppet-cups:                        {expected: exclude, reason: "Vox Pupuli adoption of leoarnold/cups", labelled: YYYY-MM-DD}
+# datajt-proxmox_virtual_environment: {expected: include, reason: "genuinely new", labelled: YYYY-MM-DD}
+#
+# A label states WHAT the rules should decide, not which rule decides it. --check-labels makes live
+# requests (Forge, and for a module that every other rule includes, its source URL), so a label that
+# depends on the outside world (the Q4 label below) can flip if that world changes. Re-check it, and
+# re-label it, if its repository is ever made public.
+#
+# An empty mapping is valid: --check-labels then reports that nothing is labelled yet.
+
+saksham-nginx: {expected: exclude, reason: "Q4_source_unreachable: the declared source repository answers 404 (private or blocked), so the module isn't meant for collaboration and its Source link is dead. Passes every other rule. If this label starts failing, the repository may have gone public.", labelled: 2026-11-27}
+

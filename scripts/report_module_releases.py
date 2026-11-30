@@ -9,7 +9,7 @@ pipeline's parsing/classification logic (via scripts/lib/) but has its own
 data flow: it talks to Forge's v3/modules JSON API directly rather than
 scraping HTML, since that API already returns every module's full release
 history (and, for Forge-hosted changelogs, the full changelog markdown)
-inline. See MODULE_RELEASES_REPORT_SPEC.md for the full design rationale.
+inline. See docs/specs/module-releases-report.md for the full design rationale.
 
 --all-publishers extends the same report to every Forge publisher, for
 comparing puppetlabs against Vox Pupuli (owner slug `puppet`) and everyone
@@ -47,8 +47,8 @@ counts. See "Blank vs. zero" / "Row visibility" in the spec.
 default). `publisher` is always the raw Forge owner slug (e.g. puppetlabs,
 puppet for Vox Pupuli, or an individual maintainer's username) -- pivot/
 bucket it downstream as needed. Contribution counts (community/unknown) are
-only ever computed for puppetlabs releases: config/internal_contributors.yaml
-is curated against Puppet/Perforce staff and doesn't generalize to other
+only ever computed for puppetlabs releases: config/perforce_contributors.yaml
+is curated against Perforce employees and doesn't generalize to other
 publishers' contributors, and resolving attribution for the whole catalog's
 changelog bullets would need far more live GitHub lookups than the
 unauthenticated 60/hour limit allows. Those two columns are always blank for
@@ -87,7 +87,7 @@ from lib import (
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RELEASE_SOURCES_CONFIG = REPO_ROOT / "config" / "release_notes_sources.yaml"
-DEFAULT_CONTRIBUTORS_CONFIG = REPO_ROOT / "config" / "internal_contributors.yaml"
+DEFAULT_CONTRIBUTORS_CONFIG = REPO_ROOT / "config" / "perforce_contributors.yaml"
 DEFAULT_POSTS_DIR = REPO_ROOT / "posts"
 DEFAULT_DATA_DIR = REPO_ROOT / "data"
 
@@ -145,7 +145,7 @@ class ReleaseRow:
 class AttributionResolver:
     """Resolves a changelog bullet to a classified contribution.
 
-    Resolution order: inline credit already in the bullet -> the posts/*.md
+    Resolution order: inline credit already in the bullet -> the posts/puppetlabs-modules-roundup/*.md
     attribution cache -> a live GitHub lookup (unless the circuit breaker has
     tripped or live lookups are disabled). Tracks resolution-source stats and
     unknown handles for the run summary.
@@ -155,14 +155,16 @@ class AttributionResolver:
         self,
         session: requests.Session,
         posts_cache: Dict[str, str],
-        internal_set: set,
+        perforce_set: set,
         community_set: set,
         allow_live_lookups: bool = True,
+        bots_set: frozenset = frozenset(),
     ):
         self.session = session
         self.posts_cache = posts_cache
-        self.internal_set = internal_set
+        self.perforce_set = perforce_set
         self.community_set = community_set
+        self.bots_set = bots_set
         self.allow_live_lookups = allow_live_lookups
         self.breaker_tripped = False
         self._live_cache: Dict[str, Optional[str]] = {}
@@ -170,7 +172,7 @@ class AttributionResolver:
         self.unknown_handles: set = set()
 
     def resolve(self, bullet: str) -> Optional[str]:
-        """Returns 'community' | 'internal' | 'unknown', or None if no
+        """Returns 'community' | 'perforce' | 'bot' | 'unknown', or None if no
         attribution is possible/resolvable for this bullet at all."""
         handle = None
 
@@ -211,9 +213,11 @@ class AttributionResolver:
         if handle is None:
             return None
 
-        result = contributor_classification.classify_handle(handle, self.internal_set, self.community_set)
+        result = contributor_classification.classify_handle(handle, self.perforce_set, self.community_set, self.bots_set)
         if result == 'unknown':
-            self.unknown_handles.add(handle)
+            # GitHub handles are case-insensitive: list one person once, however the changelogs spell the handle.
+            if handle.lower() not in {known.lower() for known in self.unknown_handles}:
+                self.unknown_handles.add(handle)
         return result
 
 
@@ -306,8 +310,8 @@ def build_rows(
     for module in modules:
         name = module.get('name', '')
         publisher = (module.get('owner') or {}).get('slug', '')
-        # Contribution classification is curated against Puppet/Perforce
-        # staff (config/internal_contributors.yaml) and doesn't generalize
+        # Contribution classification is curated against Perforce
+        # employees (config/perforce_contributors.yaml) and doesn't generalize
         # to other publishers' contributors, so it's only ever computed for
         # puppetlabs releases -- see the --all-publishers module docstring.
         classify_attribution = publisher == 'puppetlabs'
@@ -473,7 +477,7 @@ def print_summary(
     if resolver.breaker_tripped:
         print("NOTE: GitHub rate limit was hit; some contributions may be undercounted.")
     if resolver.unknown_handles:
-        _print_name_list("Unknown handles (add to config/internal_contributors.yaml)", resolver.unknown_handles)
+        _print_name_list("Unknown handles (add to config/perforce_contributors.yaml)", resolver.unknown_handles)
 
     if len(distinct_publishers) > 1:
         print("\nBy publisher:")
@@ -532,12 +536,12 @@ def main():
     parser.add_argument(
         '--contributors-config',
         default=str(DEFAULT_CONTRIBUTORS_CONFIG),
-        help='Path to internal_contributors.yaml',
+        help='Path to perforce_contributors.yaml',
     )
     parser.add_argument(
         '--posts-dir',
         default=str(DEFAULT_POSTS_DIR),
-        help='Path to posts/ directory used to seed the PR-author attribution cache',
+        help='Path to posts/ directory; its puppetlabs-modules-roundup/ folder seeds the PR-author attribution cache',
     )
     parser.add_argument(
         '--no-github-lookups',
@@ -564,14 +568,23 @@ def main():
     print(f"Resolved range: {start_date.isoformat()} to {end_date.isoformat()}", file=sys.stderr)
 
     release_sources_config = load_release_sources_config(Path(args.config))
-    internal_set, community_set = contributor_classification.load_classification(Path(args.contributors_config))
+    try:
+        perforce_set, community_set, bots_set = contributor_classification.load_classification(
+            Path(args.contributors_config))
+    except ValueError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        sys.exit(1)
 
-    posts_cache = posts_attribution_cache.build_pr_author_cache(Path(args.posts_dir))
+    try:
+        posts_cache = posts_attribution_cache.build_pr_author_cache(Path(args.posts_dir))
+    except FileNotFoundError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        sys.exit(1)
     print(f"Mined {len(posts_cache)} PR->author credits from {args.posts_dir}", file=sys.stderr)
 
     session = http_common.make_session()
     resolver = AttributionResolver(
-        session, posts_cache, internal_set, community_set,
+        session, posts_cache, perforce_set, community_set, bots_set=bots_set,
         allow_live_lookups=not args.no_github_lookups,
     )
 

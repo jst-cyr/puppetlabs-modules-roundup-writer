@@ -1,8 +1,9 @@
 # Polishing the generated post (Step 6)
 
 Stage 4 produces a structurally valid post with generic template prose. Every published
-roundup in `posts/` has been rewritten past that point. Read the two most recent posts before
-editing — they define the voice.
+roundup in `posts/puppetlabs-modules-roundup/` has been rewritten past that point. Read the two most
+recent roundup posts there (file names ending `Puppetlabs Modules Roundup.md`) before editing — they
+define the voice. Ignore `posts/new-modules-on-puppet-forge/`; that's a different article.
 
 ## What to rewrite
 
@@ -38,7 +39,7 @@ context where a bullet is cryptic on its own.
   links — all script-generated from verified data. If one looks wrong, fix the upstream JSON
   and regenerate rather than editing the post.
 - The **AI Disclosure** section. Its text is emitted verbatim by `AI_DISCLOSURE` in
-  `scripts/04_generate_roundup.py` and mirrored in `MONTHLY_ROUNDUP_TEMPLATE.md`. If it ever
+  `scripts/04_generate_roundup.py` and mirrored in `templates/monthly-roundup.md`. If it ever
   needs changing, change both and say so — they must stay identical.
 
 ## Pre-ship checklist
@@ -57,3 +58,9 @@ Per `AGENTS.md`, verify:
 - [ ] Tone is factual, not promotional.
 - [ ] Filename is `{year}-{MM} {Month} {year} Puppetlabs Modules Roundup.md` with the target
       month's `MM`.
+- [ ] `04_generate_roundup.py --validate "<post>" --release-notes <json>` exits 0 (add
+      `--allow-link URL` for each link you added by hand). It checks the structure above plus the
+      injection backstop: no Liquid markers (`{%`, `%}`, `{{`, `}}`), raw HTML or comments (write
+      `\<number>` for a literal `<number>`), images, `[text] (url)` links, link targets or bare URLs
+      other than a GitHub PR, issue or profile, a Forge module page or a help.puppet.com page,
+      email addresses, reference-style link definitions, or invisible characters. Run it again after every hand edit.

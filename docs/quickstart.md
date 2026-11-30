@@ -36,31 +36,19 @@ Notes:
 
 ## 4) Generate highlights candidates
 
-### Option A: Claude (recommended)
+Have an agent (or write it yourself) read `data/march_2026_release_notes_raw.json`, pick out the themes,
+breaking changes, major features and security updates, and write the highlights YAML. The schema and
+selection rules are in `.claude/skills/monthly-roundup/references/highlights-yaml.md`.
 
-Ask Claude to read `data/march_2026_release_notes_raw.json`, analyze the release notes, and write `data/march_2026_highlights_candidates.yaml` directly. See `CLAUDE.md` for the required YAML structure and analysis rules.
-
-Then validate:
-
-```powershell
-python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json --from-file data/march_2026_highlights_candidates.yaml
-```
-
-### Option B: GitHub Copilot (original workflow)
-
-```powershell
-python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json
-```
-
-Then:
-- Copy the prompt from terminal output.
-- Open Copilot chat in VS Code with Ctrl+I.
-- Paste prompt and get YAML output.
-- Save YAML to a file, then load it:
+Then validate it and install it where Stage 4 reads it. `--from-file` is the YAML you wrote; it is copied to
+`data/march_2026_highlights_candidates.yaml` (or to `--output`):
 
 ```powershell
 python scripts/03_extract_highlights.py --input data/march_2026_release_notes_raw.json --from-file highlight_results.yaml
 ```
+
+Problems with the content (an empty file, a theme with no `affected_modules`) print as warnings and the script
+still exits 0, so read its output. A file that is not a mapping with the required keys exits 1.
 
 Expected output file:
 - data/march_2026_highlights_candidates.yaml
@@ -74,7 +62,7 @@ python scripts/04_generate_roundup.py --highlights data/march_2026_highlights_ca
 ```
 
 Expected output file:
-- posts/2026-03 March 2026 Puppetlabs Modules Roundup.md
+- posts/puppetlabs-modules-roundup/2026-03 March 2026 Puppetlabs Modules Roundup.md
 
 Notes:
 - Stage 4 uses a special release line for brand new modules (typically `1.0.0`): `🌟 ***New Module:*** YYYY-MM-DD (🌐 View on the Forge)`.

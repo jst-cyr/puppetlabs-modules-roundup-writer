@@ -1,0 +1,123 @@
+# Filter configuration for the "New Modules on Puppet Forge" article.
+#
+# Read by scripts/lib/new_module_filters.py (the rule engine) and by
+# scripts/new_modules_discover.py. Design: docs/specs/new-modules-roundup.md.
+#
+# Every missing key falls back to the default in new_module_filters.DEFAULT_CONFIG,
+# so this file only needs to list what you want to change. Corrections should go
+# into rules and thresholds here, plus a label in config/new_modules_labels.yaml,
+# rather than into per-module overrides (see force_include / force_exclude below).
+
+# Calibration is a mode switch. While true, the /new-modules skill stops after
+# discovery and presents the filter report for review. Keep it on for the first six
+# live monthly posts, then review the correction history and --check-labels before
+# turning it off. calibration_started is the month of the first live post; the
+# discover summary uses it to say which live month of the six a run is in.
+calibration_mode: true
+calibration_started: 2026-11-01
+calibration_months: 6
+
+# Publishers out of scope for this article (the puppetlabs roundup covers them).
+excluded_owners:
+  - puppetlabs
+
+# Rule toggles. Turning a rule off removes it from every run. The rule IDs are
+# stable and appear in the filter report and the discovery JSON.
+rules:
+  S1_excluded_owner: true
+  E1_all_releases_deleted: true
+  E2_deprecated: true
+  E3_no_puppet_compat: true
+  Q1_placeholder_name: true
+  Q2_readme_too_short: true
+  Q3_no_source: true
+  Q4_source_unreachable: true
+  T1_supersedes_existing: true
+  T2_continues_version_line: true
+  T3_declared_fork: true
+  T4_mature_debut: true
+  W1_same_name_exists: true
+  W2_pre_forge_history: true
+  W3_fork_phrase_unlinked: true
+  W4_major_debut_alone: true
+  W5_new_account: true
+
+thresholds:
+  # Q2: README shorter than this many characters (whitespace-trimmed) is excluded.
+  readme_min_chars: 500
+  # T4 / W4: a debut version whose major is at least this looks like a mature module.
+  mature_debut_major: 2
+  # T3: a fork phrase only counts when a link follows within this many characters.
+  fork_phrase_link_window_chars: 80
+
+patterns:
+  # Q1: module names that look like test uploads (matched case-insensitively against the module name).
+  placeholder_name: '^(test|hello_?world|example|demo|sample|my_?module|foo|bar|tmp|temp)\d*$'
+  # T3 / W3: phrases that announce a fork or continuation. Matched on word boundaries.
+  fork_phrases:
+    - fork of
+    - forked from
+    - continuation of
+    - successor to
+    - migrated from
+    - previously published as
+
+# Q4_source_unreachable: the one rule that makes network requests besides Forge. After every other rule has
+# passed, the module's declared source URL (the one the post links as "Source") is requested; a definitive
+# 404 or 410 excludes the module (a private or blocked repository is a module not meant for collaboration, and the
+# Source link would be dead). Anything else (timeouts, connection or TLS errors, 5xx, 429, 403, a failed DNS
+# lookup, a URL refused by the safety checks) is only a signal in the filter report. To turn the check off, set
+# rules.Q4_source_unreachable to false. Details: docs/specs/new-modules-roundup.md ("Q4").
+source_check:
+  timeout_seconds: 8      # connect and read timeout for each request
+  max_redirects: 3        # redirects followed by hand, each one re-validated (at most 10)
+  delay_seconds: 0.5      # wait before every request to the source host
+
+# Eligibility: a module is featured only when it shows it is ready for Puppet.
+# `puppet` is the metadata key Forge uses for a Puppet version range. It is not a
+# product name, so the post labels it through requirement_labels. Puppet Enterprise
+# includes Puppet Core, so a Puppet Core version range also tells readers which Puppet
+# Enterprise versions match. Only the endorsements in waive_endorsements stand in for a
+# declared requirement: both describe testing against Puppet, whereas `approved` is a
+# documentation review and `partner` says who published the module.
+eligibility:
+  puppet_requirement_names: [puppet]
+  requirement_labels:
+    puppet: Puppet Core
+  waive_endorsements: [validated, supported]
+
+# Catch-up: modules first published in the lookback window that qualify now and have
+# never been featured appear once in a later post, marked "Published earlier". There is
+# no cap. series_start is the earliest debut date the series will ever consider.
+catch_up:
+  lookback_months: 12
+  series_start: 2026-01-01
+
+# Maximum length, in characters, of each piece of text written for the post. The generator refuses
+# longer text. The limits also bound the work done when the post is checked for hidden links.
+content_limits:
+  description_max_chars: 600
+  highlight_max_chars: 200
+  write_up_max_chars: 3000
+  title_max_chars: 120
+
+# Written text (descriptions, highlights, spotlight titles and write-ups) is plain prose.
+# After NFKC normalisation it may contain only letters, numbers, spaces and combining marks (any script)
+# plus the punctuation below. Anything else is REFUSED, never stripped. Nothing in this set can make a
+# link, image, Liquid tag, HTML tag, heading, emphasis, code span or fence in any Markdown dialect, so the
+# config refuses to load if this list includes any of: [ ] { } < > ` * _ # | ~ ^ backslash @ =
+content_allowed_punctuation: ".,;:!?'\"-()/&%+$’“”–—"
+
+# Overrides are a last resort, for something that slips into the article and that no
+# general rule can catch without collateral damage. When a rule can catch it, change the
+# rule instead. Each entry needs a slug and a reason. Every override that changes an
+# outcome is listed in the filter report.
+#
+# force_exclude:
+#   - slug: owner-module_name
+#     reason: "Off-topic upload: not a Puppet module"
+# force_include:
+#   - slug: owner-module_name
+#     reason: "Reviewed by hand: genuinely new work despite the rule that fired"
+force_include: []
+force_exclude: []
