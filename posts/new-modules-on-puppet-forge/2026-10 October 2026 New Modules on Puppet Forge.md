@@ -8,7 +8,7 @@ While the monthly roundup helps our community know what is being published by Pe
 
 Similar to how we launched the Puppetlabs modules roundup with a [big recap post](https://dev.to/puppet/puppetlabs-modules-roundup-july-to-november-2025-4m02), we're going to kick off this series with a big recap of 2026 so far and the new modules that have made the year.
 
-In this kickoff article, we have **36 new modules** being featured from **28 publishers**. That includes 6 modules just in the month of October, and another 30 from earlier in the year. 
+In this kickoff article, we have **34 new modules** being featured from **27 publishers**. That includes 5 modules just in the month of October, and another 29 from earlier in the year. 
 
 ## How Modules Make This List
 
@@ -74,16 +74,6 @@ Installs HOMER 7, the VoIP capture and troubleshooting platform, from the QXIP S
 
 ---
 
-### arakmar/borgmatic 1.0.0
-
-🌟 ***First release:*** 2026-10-13 · 👤 [Yoann Laissus](https://forge.puppet.com/modules/arakmar) · 🌐 [View on the Forge](https://forge.puppet.com/modules/arakmar/borgmatic) · 💻 [Source](https://github.com/Arakmar/puppet-borgmatic)
-
-Manages borgmatic on the hosts being backed up, and the Borg repositories they back up to on the backup servers. On a client it installs borgmatic, writes configuration files that borgmatic validates and runs them from systemd timers. On a server it installs Borg and manages the directory that holds the repositories.
-
-🧩 Supports: RedHat, CentOS, Rocky, AlmaLinux, Debian, Ubuntu, Archlinux · Puppet Core >= 8.0.0 < 9.0.0
-
----
-
 ### kfrlabs/windowspowershell 3.0.0
 
 🌟 ***First release:*** 2026-10-09 · 👤 [kfrlabs](https://forge.puppet.com/modules/kfrlabs) · 🌐 [View on the Forge](https://forge.puppet.com/modules/kfrlabs/windowspowershell) · 💻 [Source](https://github.com/kfrlabs/windowspowershell)
@@ -133,16 +123,6 @@ Installs NetworkManager, configures its config file, starts the service and crea
 Installs and configures headscale, the self-hosted implementation of the Tailscale control server. On Debian and Ubuntu it installs the official package, and on the RedHat family and other Linux systems it downloads the release binary and manages the system user and a hardened systemd unit.
 
 🧩 Supports: Debian, Ubuntu, RedHat, Rocky, AlmaLinux, OracleLinux, CentOS, Archlinux · Puppet Core >= 8.0.0 < 9.0.0
-
----
-
-### arakmar/nagios 1.0.2
-
-🌟 ***First release:*** 2026-09-14 · 👤 [Yoann Laissus](https://forge.puppet.com/modules/arakmar) · 🌐 [View on the Forge](https://forge.puppet.com/modules/arakmar/nagios) · 💻 [Source](https://github.com/Arakmar/puppet-nagios)
-
-Manages a Nagios 4 server and builds its object configuration from resources declared across the infrastructure. Monitored nodes export host, service, service dependency and host extended info resources, and the server collects them through the concat module. Several servers can coexist, each collecting only its own objects.
-
-🧩 Supports: RedHat, CentOS, Rocky, AlmaLinux, Debian, Ubuntu, Archlinux · Puppet Core >= 7.0.0 < 9.0.0
 
 ---
 
@@ -258,7 +238,7 @@ Installs, configures and manages the dnscrypt-proxy service, which protects DNS 
 
 ### jackdpeterson/codedeploy 1.0.0
 
-🌟 ***First release:*** 2026-05-05 · 👤 [Jack Peterson](https://forge.puppet.com/modules/jackdpeterson) · 🌐 [View on the Forge](https://forge.puppet.com/modules/jackdpeterson/codedeploy)
+🌟 ***First release:*** 2026-05-05 · 👤 [Jack Peterson](https://forge.puppet.com/modules/jackdpeterson) · 🌐 [View on the Forge](https://forge.puppet.com/modules/jackdpeterson/codedeploy) · 💻 [Source](https://github.com/jackdpeterson/puppet-codedeploy)
 
 Installs and enables the AWS CodeDeploy agent, which deploys applications to AWS instances from S3 or GitHub. The module downloads the agent package from the regional S3 bucket, configures it and makes sure the service is running.
 
@@ -282,7 +262,7 @@ Installs and manages Ollama, the local LLM runtime. It manages the service, can 
 
 ### ULHPC/warewulf 1.1.1
 
-🌟 ***First release:*** 2026-04-27 · 👤 [ULHPC DevOps Team](https://forge.puppet.com/modules/ULHPC) · 🌐 [View on the Forge](https://forge.puppet.com/modules/ULHPC/warewulf)
+🌟 ***First release:*** 2026-04-27 · 👤 [ULHPC DevOps Team](https://forge.puppet.com/modules/ULHPC) · 🌐 [View on the Forge](https://forge.puppet.com/modules/ULHPC/warewulf) · 💻 [Source](https://github.com/ULHPC/puppet-warewulf)
 
 Manages Warewulf, a stateless and diskless container operating system provisioning system for large clusters of bare metal and virtual systems. The module is designed to be configured with Hiera.
 
@@ -322,7 +302,7 @@ Identifies unused classes, types, functions, templates and static files in your 
 
 ### joy/homebrew 0.1.0
 
-🌟 ***First release:*** 2026-03-20 · 👤 [Joyful Lee](https://forge.puppet.com/modules/joy) · 🌐 [View on the Forge](https://forge.puppet.com/modules/joy/homebrew) · 💻 [Source](https://github.com/puppetjoy/puppet-homebrew.git)
+🌟 ***First release:*** 2026-03-20 · 👤 [Joyful Lee](https://forge.puppet.com/modules/joy) · 🌐 [View on the Forge](https://forge.puppet.com/modules/joy/homebrew) · 💻 [Source](https://github.com/puppetjoy/puppet-homebrew)
 
 Manages Homebrew on macOS, installing or removing it through the supported macOS package. It adds a package provider for formulae and casks, a defined type for taps and a service provider that manages formula services. The module is intentionally narrow, covering macOS on arm64 with Homebrew under /opt/homebrew.
 
@@ -397,7 +377,7 @@ Deploys the inventory-md application, a Python tool for keeping a home inventory
 
 ### simp/compliance_engine 1.2.0
 
-🌟 ***First release:*** 2026-01-15 · 👤 [SIMP](https://forge.puppet.com/modules/simp) · 🌐 [View on the Forge](https://forge.puppet.com/modules/simp/compliance_engine) · 💻 [Source](https://github.com/simp/rubygem-simp-compliance_engine.git)
+🌟 ***First release:*** 2026-01-15 · 👤 [SIMP](https://forge.puppet.com/modules/simp) · 🌐 [View on the Forge](https://forge.puppet.com/modules/simp/compliance_engine) · 💻 [Source](https://github.com/simp/rubygem-simp-compliance_engine)
 
 Works with Sicura Compliance Engine data and exposes it as a Hiera backend. It also provides a command line tool that can dump the compliance data, dump it as Hiera data and open an interactive shell for inspecting it.
 
