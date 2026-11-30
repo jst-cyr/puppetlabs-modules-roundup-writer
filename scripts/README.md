@@ -472,7 +472,9 @@ TLS or DNS failure, an `http` source, and any URL refused by the safety checks (
 than 443, credentials in the URL, an IP-address host, a host that resolves to a loopback, private,
 link-local or other non-public address, including on a redirect hop). Redirects are followed by hand and
 re-validated at every hop, the body is never downloaded, and no cookies or credentials are sent.
-A module with no source is excluded by Q3 as before. The discover summary reports how many source
+A module with no usable https source URL is excluded by Q3. That URL comes from one shared helper
+(`derive_source_url`): `metadata.source`, else `metadata.project_page`, else `homepage_url`, with SSH and scp-style
+git addresses converted to https and a trailing `.git` or `/` removed. The post's Source link and Q4's request use it too. The discover summary reports how many source
 links could not be checked. Every Q4 exclusion is also listed, with its source URL and status, in the filter
 report's "Excluded for unreachable source: review" section and in the summary, because a 404 can be a
 private repository, a vendor publishing with a private repository, or a deleted one, and a person should

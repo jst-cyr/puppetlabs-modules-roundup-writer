@@ -31,11 +31,14 @@ def test_source_urls_must_be_plain_http_urls_with_no_way_to_close_or_open_markup
 
 def test_a_hostile_source_url_is_dropped_and_never_reaches_the_post(tmp_path):
     for source in CORPUS["source_urls_reject"]:
-        discovery = discovery_for(hostile(source=source))
+        record = discovery_for(hostile(source=source))["modules"][0]
+        assert record["decision"] == "exclude" and record["rule_hits"][0]["rule"] == "Q3_no_source", source   # no usable link
+        discovery = discovery_for(hostile(source=source, project_page=SOURCE))      # a clean project page takes over
         record = discovery["modules"][0]
-        assert record["decision"] == "include" and record["source_url"] is None, source     # Q3 needs only non-empty
+        assert record["decision"] == "include" and record["source_url"] == SOURCE, source
         post = post_for(discovery)
-        assert not any(bad in post for bad in ("phish.example", "evil.example", "<img", "\U0001F4BB")), source
+        assert not any(bad in post for bad in ("phish.example", "evil.example", "<img")), source
+        assert f"[Source]({SOURCE})" in post, source
         assert "[View on the Forge]" in post and failures(post, discovery, tmp_path) == [], source
 
 

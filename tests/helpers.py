@@ -46,6 +46,8 @@ def make_module(
     tasks: int = 0,
     plans: int = 0,
     summary: str = "Manages a made-up widget service.",
+    project_page: Optional[str] = None,
+    homepage_url: Optional[str] = None,
 ) -> Dict[str, Any]:
     """A module dict shaped like a v3 API record."""
     releases = releases if releases is not None else [release("1.0.0", "2026-11-06")]
@@ -68,6 +70,7 @@ def make_module(
                 ],
                 "dependencies": [{"name": "example/base", "version_requirement": ">= 1.0.0"}],
                 "source": source,
+                "project_page": project_page,
                 "summary": summary,
                 "license": "Apache-2.0",
             },
@@ -86,6 +89,7 @@ def make_module(
         "deprecated_for": deprecated_for,
         "superseded_by": superseded_by,
         "endorsement": endorsement,
+        "homepage_url": homepage_url,
         "supported": endorsement == "supported",
         "releases": releases,
         "current_release": current,

@@ -58,6 +58,58 @@ def safe_url(value: Any) -> Optional[str]:
     return text
 
 
+_SCP_RE = re.compile(r'^(?:[A-Za-z0-9._-]+@)?(?P<host>[A-Za-z0-9.-]+):(?P<path>[A-Za-z0-9._~-][A-Za-z0-9._~/-]*)$')
+_GIT_SCHEMES = ('ssh', 'git', 'git+ssh', 'ssh+git', 'git+https', 'git+http')
+
+
+def _source_candidate(value: Any) -> Optional[str]:
+    """One declared address as a safe http(s) URL: SSH, git:// and git+https forms converted, .git and '/' stripped."""
+    text = str(value or '').strip()
+    if not text:
+        return None
+    if '://' in text:
+        try:
+            parts = urlsplit(text)
+            scheme, host, path = parts.scheme.lower(), parts.hostname, parts.path
+        except ValueError:
+            return None
+        if scheme in ('http', 'https'):
+            url = text
+        elif scheme in _GIT_SCHEMES and host:                 # credentials and any port are dropped
+            url = f'https://{host}{path}'
+        else:
+            return None
+    else:
+        match = _SCP_RE.match(text)                           # git@host:owner/repo.git
+        if not match or '.' not in match.group('host') or match.group('path')[0] == '/':
+            return None
+        url = f"https://{match.group('host')}/{match.group('path')}"
+    url = url.rstrip('/')
+    if url.endswith('.git'):
+        url = url[:-len('.git')].rstrip('/')
+    return safe_url(url)
+
+
+def derive_source_url(module: Any) -> Optional[str]:
+    """The https source URL the post links for a Forge module record, or None when none can be derived.
+
+    Tries metadata.source, then metadata.project_page, then the module's homepage_url. An https URL passes
+    through; an SSH, scp-style (git@host:owner/repo), ssh://, git:// or git+https address becomes
+    https://host/owner/repo. A trailing '.git' and '/' are removed and the result must pass safe_url.
+    An http URL is used only when no candidate gives https. Discovery's source_url and rule Q4's request use
+    this one function, so the link in the post is the URL that was checked.
+    """
+    module = module if isinstance(module, dict) else {}
+    current = module.get('current_release')
+    metadata = (current.get('metadata') if isinstance(current, dict) else None) or {}
+    if not isinstance(metadata, dict):
+        metadata = {}
+    found = [url for url in (_source_candidate(v) for v in (
+        metadata.get('source'), metadata.get('project_page'), module.get('homepage_url'))) if url]
+    https = [url for url in found if url.lower().startswith('https://')]
+    return (https or found or [None])[0]
+
+
 def safe_author_name(name: Any, username: str) -> str:
     """A display name cleaned of control characters, or the username when nothing usable is left.
 

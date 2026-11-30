@@ -343,7 +343,7 @@ Records with `decision: "include"` add:
 | `window_version`, `window_version_date` | string or null | Newest non-deleted release created inside the window, which the post shows. `null` for `catch_up` records |
 | `latest_version` | string | The current latest version. A `catch_up` module shows this |
 | `releases_in_window` | int | Non-deleted releases created in the window (0 for `catch_up`) |
-| `source_url` | string or null | `metadata.source`, kept only if it is a plain http(s) URL with no spaces, brackets, parentheses, quotes or other markup characters, else `null` (the post then omits the Source link) |
+| `source_url` | string or null | The module's https source URL, from `derive_source_url`: `metadata.source`, else `metadata.project_page`, else `homepage_url`; SSH, scp-style and `git://` addresses are converted to https and a trailing `.git` or `/` is removed. Kept only if it is a plain URL with no spaces, brackets, parentheses, quotes or other markup characters. Included modules always have one (Q3 excludes the rest) |
 | `summary`, `license` | string or null | From the module's metadata |
 | `operatingsystems` | list | Distinct `operatingsystem` names from `operatingsystem_support`, keeping only names made of letters, digits, spaces and `. _ + -` |
 | `puppet_requirement` | string or null | The version range declared for the `puppet` requirement, or `null` (also `null` when the range holds anything but version characters) |

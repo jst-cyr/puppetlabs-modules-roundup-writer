@@ -16,7 +16,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from . import new_module_filters as nmf
 from .new_module_safety import (
-    safe_author_name, safe_os_name, safe_url, safe_version_requirement,
+    derive_source_url, safe_author_name, safe_os_name, safe_version_requirement,
 )
 
 KIND_DEBUT = 'debut'
@@ -250,7 +250,7 @@ def build_record(
         'window_version_date': window_version_date,
         'latest_version': current.get('version'),
         'releases_in_window': len(in_window) if kind == KIND_DEBUT else 0,
-        'source_url': safe_url(metadata.get('source')),
+        'source_url': derive_source_url(module),
         'summary': metadata.get('summary'),
         'license': metadata.get('license'),
         'operatingsystems': [n for n in map(safe_os_name, _operating_systems(metadata)) if n],

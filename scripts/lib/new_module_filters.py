@@ -36,6 +36,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 import yaml
 
 from . import date_utils
+from .new_module_safety import derive_source_url
 
 EXCLUDE = 'exclude'
 SIGNAL = 'signal'
@@ -448,9 +449,10 @@ def rule_q2(inp: ModuleInputs, cfg: Dict[str, Any]) -> Optional[RuleResult]:
 
 
 def rule_q3(inp: ModuleInputs, cfg: Dict[str, Any]) -> Optional[RuleResult]:
-    metadata = (inp.module.get('current_release') or {}).get('metadata') or {}
-    if not str(metadata.get('source') or '').strip():
-        return RuleResult('Q3_no_source', EXCLUDE, "metadata.source is empty")
+    if derive_source_url(inp.module) is None:
+        return RuleResult('Q3_no_source', EXCLUDE,
+                          "no usable https source URL (metadata.source, metadata.project_page and homepage_url "
+                          "are empty or not a public https or git address)")
     return None
 
 

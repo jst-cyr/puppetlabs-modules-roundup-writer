@@ -47,7 +47,7 @@ from urllib3.util import parse_url
 
 from . import http_common
 from . import new_module_filters as nmf
-from .new_module_safety import safe_url
+from .new_module_safety import derive_source_url, safe_url
 
 RULE_ID = 'Q4_source_unreachable'
 
@@ -231,9 +231,8 @@ def check_source_url(
 
 
 def module_source_url(module: Dict[str, Any]) -> Optional[str]:
-    """The source URL the post would link for this module (the same safe_url check), or None."""
-    metadata = (module.get('current_release') or {}).get('metadata') or {}
-    return safe_url(metadata.get('source'))
+    """The source URL the post would link for this module (the shared derive_source_url helper), or None."""
+    return derive_source_url(module)
 
 
 def source_rule_result(
@@ -244,7 +243,7 @@ def source_rule_result(
 ) -> Optional[nmf.RuleResult]:
     """Run Q4 for one module: an exclude hit on a definitive not-found, a signal when inconclusive, else None.
 
-    A module with no usable source URL is left alone (Q3 and the missing Source link already cover it).
+    A module with no usable source URL is left alone here: Q3 excludes it (Q3 uses the same derive_source_url).
     `cache` shares one result between modules that declare the same URL.
     """
     if not nmf.rule_enabled(cfg, RULE_ID):

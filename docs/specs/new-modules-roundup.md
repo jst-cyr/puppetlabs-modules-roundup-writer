@@ -332,7 +332,7 @@ fetch. A module that fails E3 and isn't a catch-up candidate costs nothing furth
 |---|---|---|---|
 | `Q1_placeholder_name` | Module name matches the placeholder pattern | `^(test\|hello_?world\|example\|demo\|sample\|my_?module\|foo\|bar\|tmp\|temp)\d*$` | 3 (`joseph/test`, `joseph/test2`, `saksham/helloworld`) |
 | `Q2_readme_too_short` | README is shorter than N characters (whitespace-trimmed) | 500 | 5: the three above, plus `icann/debian` (284 chars) and `puppet/cups` (0 chars; also excluded by T2) |
-| `Q3_no_source` | `metadata.source` is empty | — | 0 |
+| `Q3_no_source` | No usable https source URL can be derived: `metadata.source`, then `metadata.project_page`, then `homepage_url`, with SSH and scp-style git addresses converted to https and `.git` stripped (`derive_source_url` in `new_module_safety.py`) | — | 0 |
 | `Q4_source_unreachable` | The declared source URL (the one the post links as "Source") answers 404 or 410. Needs the network, so it runs last (see below) | `source_check` in config | 5 in the November 2026 run (for example `saksham/nginx`, and `beyondtrust/passwordsafe`, a vendor namespace: see "Review flag" below) |
 
 `Q2` has a practical justification as well as a quality one. A 2–3 sentence description
@@ -351,9 +351,10 @@ Q4 is the only rule that makes requests beyond the Forge, so it isn't a pure fun
 [scripts/lib/new_module_source_check.py](../../scripts/lib/new_module_source_check.py), the
 discover script runs it **last**, and only for modules that every other rule would include, for
 debut and catch-up modules alike. That keeps the request count small (one per surviving module,
-and one per distinct URL). A module with no usable source URL is not checked: an empty
-`metadata.source` is already excluded by Q3, and one that is not a safe link is simply posted
-without a Source link, as before.
+and one per distinct URL). A module with no usable source URL is not checked: Q3 already
+excludes it. Q3, the Source link in the post and Q4's request all use the same URL, derived by
+`derive_source_url` (an SSH address such as `git@github.com:owner/repo.git` becomes
+`https://github.com/owner/repo`), so the link the post shows is exactly the one Q4 checked.
 
 How the answer is classified. **Only a definitive not-found excludes.**
 
