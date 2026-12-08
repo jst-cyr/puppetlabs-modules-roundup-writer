@@ -2,46 +2,31 @@
 
 **Tags:** #puppet
 
-November 2026 brought releases from 19 Puppetlabs modules (mysql, pe_databases and peadm each shipped more than once). The biggest story is platform support: Ubuntu 24.04 and 26.04 support reached six core modules within two days, while Puppet 9 readiness moved forward in puppet_agent, pe_databases and Continuous Delivery for Puppet Enterprise. Two major-version releases, three removals or deprecations in minor releases, and a credentials-in-logs fix for Continuous Delivery are worth a closer look before you upgrade.
+November 2026 brought updates to 19 Puppetlabs modules, including multiple releases from mysql, pe_databases and peadm. Six modules gained Ubuntu 24.04 or 26.04 support, while Puppet 9 readiness moved forward with several modules, including PDK template updates that will better support newer versions. There are a few major-version releases and deprecations that are worth a closer look before you upgrade.
 
 ## Highlighted Updates
 
-### Ubuntu 24.04 and 26.04 Support Lands in Six Core Modules
+### Ubuntu 24.04 and 26.04 Support Lands in Six Modules
 
-Ubuntu 26.04 support arrived in apt, postgresql and stdlib, and Ubuntu 24.04 support in apache, docker and facter_task, all on November 25 and 26. apt also deprecated `apt_key` as part of its 26.04 work, so check any manifests that still use it. Around the edges, the puppet_agent install task picked up Ubuntu 26.04 on aarch64, and pe_databases now lists Ubuntu 22.04, 24.04 and 26.04 as supported.
+Ubuntu 26.04 support arrived in `apt`, `postgresql` and `stdlib`, and Ubuntu 24.04 support was added for  `apache`, `docker` and `facter_task`. The `apt` release also deprecated `apt_key` as part of its Ubuntu 26.04 work, so check any manifests that still use it. Around the edges, the `puppet_agent` install task picked up Ubuntu 26.04 on aarch64, and `pe_databases` now lists Ubuntu 22.04, 24.04 and 26.04 as supported.
 
 - Affected modules: apache, apt, docker, facter_task, postgresql, stdlib.
 
 ### Puppet 9 Readiness Continues
 
-The Puppet 9 work from earlier months reached three more modules. puppet_agent 4.29.0 adds `puppetcore9` install support and is marked compatible with Puppet 9. pe_databases 5.0.0 adds Puppet 9 support (and drops Puppet 7). Continuous Delivery for Puppet Enterprise 5.19.1 lets you select the `puppet-dev-tools:puppet9` image as a custom job image to test Puppet 9 code; the default image is unchanged.
+The Puppet 9 work from earlier months reached three more modules. `puppet_agent` 4.29.0 adds install support for Puppet Core 9 and is now marked compatible with Puppet version 9. `pe_databases` 5.0.0 added Puppet Core 9 support and also dropped Puppet 7, continuing the pattern this year of rolling forward to the latest versions. Continuous Delivery for Puppet Enterprise 5.19.1 also added the `puppet-dev-tools:puppet9` image as a custom job image to test Puppet Core 9 code; the default image is unchanged.
 
 - Affected modules: puppet_agent, pe_databases, cd4peadm.
 
 ### Breaking Changes and Removals
 
-Five releases carry changes that can affect an upgrade. Two are major versions; the other three removed or deprecated something in a minor release, so don't rely on the version number alone to spot them.
+Five releases carry changes that can affect an upgrade. 
 
-- mysql 18.0.0: removes the SSL settings from `default_options`, so any configuration that relied on those defaults needs to set them explicitly after upgrading.
-- pe_databases 5.0.0: requires Puppet 8.0.0 or later (Puppet 9 is now supported) and removes RedHat 7, CentOS 7, OracleLinux 7, Scientific 7, Ubuntu 18.04 and 20.04, and SLES 12.
-- puppet_agent 4.29.0: removes support for macOS 11, 12 and 13.
-- apt 11.5.0: deprecates `apt_key` and fails with a clear message when `apt-key` is not available.
-- apache 13.6.0: removes the `apache::fastcgi::server` defined type, which the changelog describes as broken.
-
-### Security-Related Updates
-
-Continuous Delivery for Puppet Enterprise is the one to act on; the other two are smaller fixes.
-
-- cd4peadm: Continuous Delivery for Puppet Enterprise 5.19.1 stops writing root administrator and database passwords in plaintext to logs, a problem in versions 5.0.0 through 5.19.0. Upgrading does not remove passwords that were already logged, so rotate the credentials and clean up the logs afterward. The same release updates NGINX to 1.30.7 to address five security vulnerabilities.
-- apache: apache 13.6.0 stops `apache::mod::php` from adding an end-of-life openSUSE repository with auto-trusted keys on SLES nodes.
-- stdlib: stdlib 10.2.0 makes `pw_hash` check the requested algorithm instead of MD5.
-
-### Other Features Worth a Look
-
-- Security Compliance Management (comply and complyadm 3.10.0) can be upgraded in air-gapped environments from image archives, adds an authenticated version endpoint, and adds a Windows-only `priority_class` setting to lower the priority of compliance scan processes.
-- peadm 3.41.0 improves `peadm::migrate` (download mode and installer sources, and the PE license now carries over to the new primary) and adds a task that lists compiler ICAs and their state, alongside support for PE 2023.8.14, 2025.12.2 and 2026.0.2.
-- pwshlib 2.1.2 speeds up DSC calls and fixes comparison of embedded CIM instances and empty strings.
-- docker 10.6.0: `docker::registry` now accepts a Sensitive password.
+- `mysql` 18.0.0: removed the SSL settings from `default_options`, so any configuration that relied on those defaults needs to set them explicitly after upgrading.
+- `pe_databases` 5.0.0: Puppet 7 support was removed with a minimum requirement of Puppet 8. (Puppet Core 9 is now also supported in this release). Several EOL platforms were also removed: RedHat 7, CentOS 7, OracleLinux 7, Scientific 7, Ubuntu 18.04 and 20.04, and SLES 12.
+- `puppet_agent` 4.29.0: removed support for macOS 11, 12 and 13.
+- `apt` 11.5.0: deprecated `apt_key` and fails with a clear message when `apt-key` is not available.
+- `apache` 13.6.0: removed the `apache::fastcgi::server` defined type, which was already broken.
 
 ## What Updates Happened to Puppetlabs Modules in November 2026?
 
@@ -53,7 +38,7 @@ The following is an alphabetical listing of modules which received updates in No
 
 📅 Latest release: 2026-11-26 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/apache))
 
-This release adds Ubuntu 24.04 support, stops `apache::mod::php` from adding an end-of-life openSUSE repository with auto-trusted keys on SLES nodes, and removes the broken `apache::fastcgi::server`.
+This release adds Ubuntu 24.04 support along with some targeted fixes to resolve module issues.
 
 - Add support for Ubuntu 24.04 [#2585](https://github.com/puppetlabs/puppetlabs-apache/pull/2585) ([fetzerms](https://github.com/fetzerms))
 - (MODULES-12075) apache::mod::php adds an EOL openSUSE repo with auto-trusted keys on customer SLES nodes [#2663](https://github.com/puppetlabs/puppetlabs-apache/pull/2663) ([imaqsood](https://github.com/imaqsood))
@@ -65,7 +50,7 @@ This release adds Ubuntu 24.04 support, stops `apache::mod::php` from adding an 
 
 📅 Latest release: 2026-11-25 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/apt))
 
-This release adds Ubuntu 26.04 support, which comes with the deprecation of `apt_key`, and adds support for Debian 13 "trixie".
+This release adds support for Ubuntu 26.04 and Debian 13, 
 
 - (MODULES-12068) Ubuntu 26.04 support: deprecate apt_key and fail clearly without apt-key [#1337](https://github.com/puppetlabs/puppetlabs-apt/pull/1337) ([SugatD](https://github.com/SugatD))
 - Add support for Debian 13 "trixie" [#1272](https://github.com/puppetlabs/puppetlabs-apt/pull/1272) ([kenyon](https://github.com/kenyon))
@@ -76,7 +61,7 @@ This release adds Ubuntu 26.04 support, which comes with the deprecation of `apt
 
 📅 Latest release: 2026-11-30 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/ca_extend))
 
-This release re-signs filesystem CA certificates with a Ruby helper that preserves certificate extensions.
+Extending a filesystem CA certificate no longer drops its pathlen constraint, extension criticality or custom extensions: a new Ruby helper replaces the `openssl ca` re-sign, keeping the serial and every extension and changing only the expiry date.
 
 - \(PE-48316\) Re-sign filesystem CA certificates with a Ruby helper that preserves extensions [#98](https://github.com/puppetlabs/ca_extend/pull/98) ([jonathannewman](https://github.com/jonathannewman))
 
@@ -161,7 +146,7 @@ This release makes `set_config` honor the default separator.
 
 📅 Latest release: 2026-11-17 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/lvm))
 
-This release replaces deprecated `Facter::Util` calls.
+This release replaces deprecated `Facter::Util::Resolution.which` with `Facter::::Execution.which`.
 
 - Replace deprecated Facter::Util calls [#403](https://github.com/puppetlabs/puppetlabs-lvm/pull/403) ([bastelfreak](https://github.com/bastelfreak))
 
@@ -173,7 +158,7 @@ This release replaces deprecated `Facter::Util` calls.
 
 This major release removes the SSL settings from `default_options` and adds support for the ALL grant on MySQL 8.0.33 and later.
 
-Includes monthly releases: 18.0.0 (2026-11-05), 17.4.1 (2026-11-04).
+There were two releases this month for these changes: 18.0.0 (2026-11-05), 17.4.1 (2026-11-04).
 
 - Remove SSL settings from default_options [#1714](https://github.com/puppetlabs/puppetlabs-mysql/pull/1714) ([cruelsmith](https://github.com/cruelsmith))
 - Add support for ALL grant on mysql >= 8.0.33 (add the new TELEMETRY_L… [#1760](https://github.com/puppetlabs/puppetlabs-mysql/pull/1760) ([bronachfalls](https://github.com/bronachfalls))
@@ -184,7 +169,7 @@ Includes monthly releases: 18.0.0 (2026-11-05), 17.4.1 (2026-11-04).
 
 📅 Latest release: 2026-11-20 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/pe_databases))
 
-This major release raises the minimum Puppet version to 8.0.0, adds Puppet 9 support, and aligns the supported operating systems with what Puppet Enterprise supports and what CI tests.
+This major release raises the minimum Puppet version to 8.0.0, adding Puppet Core 9 support, and aligns the supported operating systems with what Puppet Enterprise supports and what CI tests.
 
 Includes monthly releases: 5.0.0 (2026-11-20), 4.2.0 (2026-11-13).
 
@@ -206,7 +191,7 @@ Includes monthly releases: 5.0.0 (2026-11-20), 4.2.0 (2026-11-13).
 
 📅 Latest release: 2026-11-10 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/pe_status_check))
 
-This release uses TCP-only `ss` and inode matching for the S0041 and S0042 checks.
+The S0041 and S0042 checksnow only query TCP sockets and match by socket inode. This fixes "unrecognized netlink" SELinux warnings on newer kernels and checks `pe-puppetserver` instead of matching any process with "java" in its name.
 
 - \(PE-47146\) Use TCP-only ss and inode matching for S0041/S0042 [#254](https://github.com/puppetlabs/puppetlabs-pe_status_check/pull/254) ([beechtom](https://github.com/beechtom))
 
@@ -276,7 +261,7 @@ This release adds Ubuntu 26.04 support.
 
 📅 Latest release: 2026-11-11 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/puppet_agent))
 
-This release adds `puppetcore9` install support, marks the module compatible with Puppet 9, allows stdlib 10.x, and removes macOS 11, 12 and 13 support.
+This release adds support for Puppet Core 9, allows stdlib 10.x, and removes macOS 11, 12 and 13 support.
 
 - (PA-7783) Recognize Raspbian as a Debian platform in install task [#855](https://github.com/puppetlabs/puppetlabs-puppet_agent/pull/855) ([span786](https://github.com/span786))
 - Add puppetcore9 install support [#850](https://github.com/puppetlabs/puppetlabs-puppet_agent/pull/850) ([cthorn42](https://github.com/cthorn42))
@@ -304,7 +289,7 @@ This release speeds up DSC calls and fixes how embedded CIM instances and empty 
 
 📅 Latest release: 2026-11-25 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/stdlib))
 
-This release adds Ubuntu 26.04 support and makes `pw_hash` check the requested algorithm instead of MD5.
+This release adds Ubuntu 26.04 support and fixes `pw_hash` "system does not support enhanced salts" errors for systems that lack MD5. 
 
 - feat: add support for ubuntu2604 [#1484](https://github.com/puppetlabs/puppetlabs-stdlib/pull/1484) ([Tonguechaude](https://github.com/Tonguechaude))
 - (maint) Check the requested algorithm in pw_hash instead of MD5 [#1505](https://github.com/puppetlabs/puppetlabs-stdlib/pull/1505) ([span786](https://github.com/span786))
@@ -315,13 +300,13 @@ This release adds Ubuntu 26.04 support and makes `pw_hash` check the requested a
 
 📅 Latest release: 2026-11-16 (🌐 [View on the Forge](https://forge.puppet.com/modules/puppetlabs/yaml))
 
-This release removes a duplicate `description` entry from metadata.json.
+This tiny release removes a duplicate `description` entry from metadata.json.
 
 - Remove duplicate 'description' in metadata.json [#13](https://github.com/puppetlabs/puppetlabs-yaml/pull/13) ([gavindidrichsen](https://github.com/gavindidrichsen))
 
 ## Until Next Time!
 
-That closes out November 2026. If you run Continuous Delivery for Puppet Enterprise, the credentials fix in 5.19.1 deserves the closest look, since upgrading does not clean up passwords already in your logs. mysql 18.0.0 and pe_databases 5.0.0 are the other upgrades to test before you roll them out, and it is worth a quick check for `apt_key` usage now that apt has deprecated it.
+That closes out November 2026. If you run Continuous Delivery for Puppet Enterprise, the credentials fix in 5.19.1 deserves the closest look, since upgrading does not clean up passwords already in your logs. `mysql` 18.0.0 and `pe_databases` 5.0.0 are the other upgrades to test before you roll them out, and it is worth a quick check for `apt_key` usage now that apt has deprecated it.
 
 If you have feedback on the roundup format or want a deeper look at a specific module area, the Perforce Community Slack is still the best place to continue the conversation.
 
