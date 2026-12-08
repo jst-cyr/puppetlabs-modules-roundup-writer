@@ -120,4 +120,6 @@ content_allowed_punctuation: ".,;:!?'\"-()/&%+$’“”–—"
 #   - slug: owner-module_name
 #     reason: "Reviewed by hand: genuinely new work despite the rule that fired"
 force_include: []
-force_exclude: []
+force_exclude:
+  - slug: overlookinfra-mcollective_agent_file_transfer
+    reason: "Declares puppet >= 8 < 10 but depends on choria/mcollective, which checks for a non-OpenVox implementation and fails on Puppet (Principal, 2026-12-08). No Validated badge. Remove once a harness rule covers it."

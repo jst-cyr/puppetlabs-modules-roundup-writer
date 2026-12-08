@@ -44,6 +44,8 @@ perforce:
   - tvpartytonight
   - bronachfalls
   - coreymbe
+  - cthorn42
+  - isaac-jha
 
 # Contributors who are not known to work at Perforce Puppet. Listing them
 # explicitly (instead of leaving them unclassified) lets the scripts tell
@@ -101,6 +103,11 @@ community:
   - bovy89
   - antaflos
   - vchepkov
+  - Clebam
+  - Tonguechaude
+  - fetzerms
+  - Scholdan
+  - cruelsmith
 
 # Automation accounts. They are people in neither group, so they are reported
 # separately and counted in neither the Perforce nor the community totals.
