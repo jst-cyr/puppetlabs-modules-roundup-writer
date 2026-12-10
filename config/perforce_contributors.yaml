@@ -46,6 +46,7 @@ perforce:
   - coreymbe
   - cthorn42
   - isaac-jha
+  - danielmackle
 
 # Contributors who are not known to work at Perforce Puppet. Listing them
 # explicitly (instead of leaving them unclassified) lets the scripts tell
@@ -114,3 +115,4 @@ community:
 bots:
   - copilot-swe-agent
   - github-actions
+  - ia-content
